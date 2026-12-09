@@ -8,6 +8,12 @@ describe("activity-scrubber", () => {
     ).toBe("Add sqlite-vec retrieval path");
   });
 
+  it("never republishes work org names, even on public repos", () => {
+    expect(
+      scrubActivityText("Sync Herzog-LLC deploy hooks", false, "Pull request")
+    ).toBe("Pull request");
+  });
+
   it("redacts emails in private titles", () => {
     const out = scrubActivityText(
       "Fix login for user@example.com",
