@@ -70,6 +70,7 @@ const SPECS = {
   keytypist: { kind: "term", cmd: "keytypist --help", label: "terminal output" },
   fivebyfive: { kind: "poster", label: "generated poster" },
   "pace-gallery": { kind: "poster", label: "generated poster" },
+  blip: { kind: "poster", label: "generated poster" },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -161,7 +162,13 @@ async function build(browser, slug) {
 await mkdir(OUT, { recursive: true });
 const want = process.argv.slice(2);
 const slugs = want.length ? want : Object.keys(SPECS);
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+    : process.env.PLAYWRIGHT_CHANNEL
+      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
+      : {},
+);
 try {
   for (const s of slugs) {
     if (!SPECS[s]) throw new Error(`no spec for ${s}`);

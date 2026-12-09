@@ -395,6 +395,20 @@ const pluginsBar: Motif = () => (
   </g>
 );
 
+const blip: Motif = () => (
+  <g>
+    {box(28, 54, 264, 28, "rule")}
+    {box(40, 60, 20, 16, "line")}
+    {path("M68 68 h120", "rule")}
+    {box(48, 96, 124, 58, "dash")}
+    {path("M60 114 h80 M60 128 h56 M60 142 h92", "rule")}
+    {box(188, 100, 78, 16, "fill")}
+    {path("M198 138 h50", "rule")}
+    {path("M220 82 V210", "line")}
+    {path("M204 94 H236", "rule")}
+  </g>
+);
+
 const a0plugins: Motif = () => (
   <g>
     {box(120, 70, 80, 40, "line")}
@@ -527,6 +541,7 @@ export const SLUG_MOTIFS: Record<string, Motif> = {
   snapdex,
   keytypist,
   "omarchy-plugins": pluginsBar,
+  blip,
   "agent-zero-plugins": a0plugins,
   "harbor-openrouter-ios-client": harbor,
   "pace-gallery": paceGallery,

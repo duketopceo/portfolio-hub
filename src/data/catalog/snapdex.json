@@ -3,8 +3,8 @@
   "order": 70,
   "curated": {
     "displayName": "Snapdex",
-    "tagline": "Vision-model indexer that auto-renames Wayland screenshots by date and caption",
-    "description": "Auto-renames and indexes Wayland screenshots with a vision model, filing them by date and caption and writing a markdown catalog.",
+    "tagline": "Auto-rename and index Wayland screenshots with a vision model",
+    "description": "Captions each Omarchy screenshot with one low-detail OpenRouter vision request, files it into a dated Library with a descriptive snake_case name, and writes a markdown index.",
     "category": "ai",
     "capability": "retrieval-memory",
     "type": "app",
@@ -12,16 +12,17 @@
     "private": false,
     "techStack": [
       "Python",
+      "OpenRouter",
+      "Pillow",
       "Wayland",
-      "vision-model",
-      "markdown"
+      "Omarchy"
     ],
     "highlights": [
-      "Auto-renames screenshots by date and caption",
-      "Filing-by-date plus a caption index",
-      "Writes a readable markdown catalog"
+      "One vision request per image with retries and a safe fallback name",
+      "Dated YYYY/MM Library with collision-safe names",
+      "Markdown index of every capture"
     ],
-    "architecture": "Screenshot event → vision-model caption → dated file + markdown catalog",
+    "architecture": "Screenshot inbox → OpenRouter vision caption → dated Library + index.md",
     "media": {
       "release": "to-record",
       "demo": "to-record"
