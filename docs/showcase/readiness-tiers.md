@@ -66,6 +66,7 @@ Private entries are tiered, but the evidence lines use only what the catalog mar
 | `jev-compact` | C | Public library, 11 commits; no UI or live demo. | Before and after context size with tombstones in a terminal. |
 | `pinetree-solari-demo` | C | Public prototype, 2 commits. | Pricing page in, CSV and JSON out. |
 | `snapdex` | C | Public CLI, 3 commits; works on Wayland, no release. | A screenshot saved and renamed by date and caption. |
+| `blip` | C | Public Omarchy bar widget, 535 commits, Mac SSH gateway; no release asset in catalog. | Bar popout showing an iMessage thread synced through the Mac gateway. |
 | `keytypist` | C | Public terminal tool, 2 commits, install.sh. | TUI predicting the next key as a sentence is typed. |
 | `fivebyfive` | C | Public firmware, 2 commits; hardware only. | Keys and knobs lighting a layer change on the board. |
 | `pace-gallery` | C | Public static grid of component cards, 2 commits. | Scroll of the component grid with hover states. |

@@ -11,14 +11,14 @@ Groups were derived from what each project is, using its catalog description and
 | Evals & routing | `evals-routing` | 4 | 4 |
 | Retrieval & memory | `retrieval-memory` | 2 | 5 |
 | Agents & computer use | `agents-computer-use` | 6 | 6 |
-| Desktop & dev tools | `desktop-devtools` | new | 5 |
+| Desktop & dev tools | `desktop-devtools` | new | 6 |
 | Platforms & web | `platforms-web` | new | 5 |
 | Mobile apps | `mobile-apps` | new | 4 |
 | Hardware, sim & infra | `hardware-sim` | new | 6 |
 | Products | `products` | 16 | retired |
 | Tooling & infra | `tooling-infra` | 8 | retired |
 
-Total 35 listed projects (Bartlett Permits was removed on 2026-11-15, which took Platforms & web from 6 to 5).
+Total 36 listed projects (Blip added in the Nov 2026 refresh; Bartlett Permits was removed on 2026-11-15).
 
 ## Colour
 
@@ -48,6 +48,7 @@ Groups carry no colour (owner decision, 2026-11-15). A group is told apart by it
 | `omarchy-plugins` | `tooling-infra` | `desktop-devtools` | Linux desktop bar widgets; it was in Tooling & infra. |
 | `omaseal` | `tooling-infra` | `desktop-devtools` | Keyring manager for the Linux desktop and agents; it was in Tooling & infra. |
 | `wordink` | `products` | `desktop-devtools` | Dictation app for Linux, macOS and Windows desktops; it was in Products. |
+| `blip` | `new` | `desktop-devtools` | Omarchy bar widget for iMessage via a Mac SSH gateway; added with the Nov 2026 catalog refresh. |
 | `pace-gallery` | `products` | `platforms-web` | Public static web gallery; it was in Products. |
 | `pace-server` | `products` | `platforms-web` | Production platform (gateway, auth, billing); it was in Products. |
 | `personal-blog` | `products` | `platforms-web` | Hosted writing site; it was in Products. |
