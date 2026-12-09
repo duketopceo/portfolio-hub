@@ -6,6 +6,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { catalogFileNames } from "./lib/catalog-files.mjs";
+
+// Import-free TypeScript, loaded under Node's native type stripping, so the
+// PDF uses the same ranking code as the web page, JSON and Markdown.
+const { buildRanking, orderByRank, DEFAULT_PIN_COUNT } = await import("../src/lib/ranking-core.ts");
+const { RANKING_PINS } = await import("../src/data/ranking-pins.ts");
+
+const MAX_PAGES = 2;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const resumeTsPath = join(root, "src/data/resume.ts");
@@ -19,6 +27,23 @@ function loadResumeData() {
     `${js}\nreturn { SITE, resumeRevisionDate, basics, skills, projects, work, education, awards };`,
   );
   return fn();
+}
+
+/** Résumé projects in ranking order: the same rule as src/lib/resume-order.ts. */
+function rankProjectsForResume(projects) {
+  const catalogDir = join(root, "src/data/catalog");
+  const listed = catalogFileNames(catalogDir).map((f) => {
+    const e = JSON.parse(readFileSync(join(catalogDir, f), "utf8"));
+    return {
+      slug: e.slug,
+      displayName: e.curated.displayName,
+      parentSlug: e.curated.parentSlug,
+      era: e.curated.era,
+    };
+  });
+  const snapshot = JSON.parse(readFileSync(join(root, "src/data/ranking-snapshot.json"), "utf8"));
+  const ranked = buildRanking(listed, { snapshot, pins: RANKING_PINS, pinCount: DEFAULT_PIN_COUNT });
+  return orderByRank(projects, (p) => p.slugs, ranked);
 }
 
 function escapeHtml(str) {
@@ -127,7 +152,7 @@ function buildHtml(data, { email, phone }) {
   }
   html, body {
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    color: #111827;
+    color: #111111;
     background: #ffffff;
     font-size: 7.8pt;
     line-height: 1.22;
@@ -136,11 +161,11 @@ function buildHtml(data, { email, phone }) {
     -webkit-print-color-adjust: exact;
   }
   a {
-    color: #1d4ed8;
+    color: #111111;
     text-decoration: none;
   }
   header {
-    border-bottom: 1.5px solid #1e3a8a;
+    border-bottom: 1.5px solid #333333;
     padding-bottom: 4px;
     margin-bottom: 5px;
   }
@@ -148,25 +173,25 @@ function buildHtml(data, { email, phone }) {
     font-size: 16pt;
     font-weight: 800;
     letter-spacing: 0.02em;
-    color: #0f172a;
+    color: #111111;
     line-height: 1.05;
     text-transform: uppercase;
   }
   .headline {
     font-size: 8.4pt;
     font-weight: 700;
-    color: #1e293b;
+    color: #222222;
     margin-top: 1.5px;
   }
   .contact {
     font-size: 7.55pt;
-    color: #475569;
+    color: #555555;
     margin-top: 1.5px;
   }
   .summary {
     font-size: 7.75pt;
     line-height: 1.22;
-    color: #1f2937;
+    color: #222222;
     margin-bottom: 5px;
   }
   section {
@@ -177,8 +202,8 @@ function buildHtml(data, { email, phone }) {
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.07em;
-    color: #1e40af;
-    border-bottom: 0.75px solid #cbd5e1;
+    color: #111111;
+    border-bottom: 0.75px solid #cccccc;
     padding-bottom: 1px;
     margin-bottom: 3px;
   }
@@ -203,15 +228,15 @@ function buildHtml(data, { email, phone }) {
   .proj-name {
     font-weight: 700;
     font-size: 8.0pt;
-    color: #0f172a;
+    color: #111111;
   }
   .proj-link {
-    color: #0f172a;
+    color: #111111;
     text-decoration: none;
   }
   .proj-stack {
     font-size: 7.25pt;
-    color: #475569;
+    color: #555555;
     white-space: nowrap;
   }
   .bullets {
@@ -222,7 +247,7 @@ function buildHtml(data, { email, phone }) {
   .bullets li {
     font-size: 7.6pt;
     line-height: 1.19;
-    color: #1f2937;
+    color: #222222;
     margin-bottom: 1px;
   }
   .role {
@@ -237,16 +262,16 @@ function buildHtml(data, { email, phone }) {
   .role-title {
     font-weight: 700;
     font-size: 7.95pt;
-    color: #0f172a;
+    color: #111111;
   }
   .role-company {
     font-weight: 600;
     font-size: 7.85pt;
-    color: #334155;
+    color: #333333;
   }
   .role-meta {
     font-size: 7.3pt;
-    color: #475569;
+    color: #555555;
     white-space: nowrap;
   }
   .edu-row {
@@ -254,7 +279,7 @@ function buildHtml(data, { email, phone }) {
     justify-content: space-between;
     align-items: baseline;
     font-size: 7.65pt;
-    color: #1f2937;
+    color: #222222;
     margin-bottom: 1px;
   }
 </style>
@@ -302,6 +327,7 @@ async function main() {
       : join(root, "public/resume.pdf");
 
   const data = loadResumeData();
+  data.projects = rankProjectsForResume(data.projects);
   const email = process.env.RESUME_EMAIL || data.basics.email;
   const phone = process.env.RESUME_PHONE || "";
 
@@ -315,6 +341,10 @@ async function main() {
       printBackground: true,
       preferCSSPageSize: true,
     });
+    const pages = (pdfBuffer.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    if (pages < 1 || pages > MAX_PAGES) {
+      throw new Error(`resume PDF is ${pages} pages; expected 1 to ${MAX_PAGES}`);
+    }
     writeFileSync(outPath, pdfBuffer);
     console.log(`Wrote ${outPath} (${pdfBuffer.length} bytes)`);
   } finally {

@@ -1,11 +1,12 @@
 {
   "slug": "blip",
-  "order": 70,
+  "order": 69,
   "curated": {
     "displayName": "Blip",
     "tagline": "iMessage in the Omarchy bar, with your Mac as the gateway",
     "description": "Omarchy bar widget that reads and sends iMessage from Linux, including group chats, read receipts and desktop toasts. A Mac signed into Apple ID acts as the gateway over SSH; the Linux side is a thin QuickShell and Bun client.",
     "category": "apps",
+    "capability": "desktop-dev",
     "type": "app",
     "featured": false,
     "techStack": ["TypeScript", "Bun", "QML", "QuickShell", "Omarchy"],
@@ -16,7 +17,7 @@
       "Dims and waits gracefully when the Mac sleeps"
     ],
     "architecture": "Mac (Messages) → SSH gateway → Bun client → QuickShell bar widget",
-    "media": { "release": "n/a", "demo": "n/a" }
+    "media": { "release": "to-record", "demo": "to-record" }
   },
   "github": { "repoName": "blip", "owner": "duketopceo" }
 }

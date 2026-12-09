@@ -9,14 +9,13 @@ import {
   fetchShowcaseMd,
   enrichProjectActivity,
 } from "@/lib/github";
-import {
-  sortPortfolioOrbit,
-  getOrbitAdjacent,
-} from "@/lib/project-completeness";
+import { getOrbitAdjacent } from "@/lib/project-completeness";
+import { rankProjects } from "@/lib/ranking";
 import { isProjectLive } from "@/lib/deployments";
 import { componentsOf } from "@/lib/catalog";
 import { catColors } from "@/lib/utils";
 import { categoryMeta } from "@/data/projects";
+import { capabilityAccent, capabilityLabel } from "@/data/capability-meta";
 import DemoEmbed from "@/components/DemoEmbed";
 import {
   ProjectHero,
@@ -25,10 +24,15 @@ import {
   DossierBody,
   ProjectMediaSection,
   ComponentsList,
+  DossierEvidence,
+  DossierSection,
 } from "@/components/dossier";
 import { DossierDemoSection } from "@/components/dossier/demo/DossierDemoSection";
 import { getProjectActivityTimeline } from "@/lib/github-activity";
 import { MediaFrame, PageShell } from "@/components/design";
+import ShowcaseExplainer from "@/components/showcase/ShowcaseExplainer";
+import ThemedPoster from "@/components/showcase/ThemedPoster";
+import { isShowcaseEligible } from "@/lib/showcase";
 
 export const revalidate = 3600;
 export const dynamicParams = false;
@@ -59,7 +63,7 @@ export default async function ProjectDetailPage({
   const { slug } = await params;
   const sourceProjects = await getEnrichedProjects();
   const registryIndex = sourceProjects.findIndex((p) => p.slug === slug);
-  const allProjects = sortPortfolioOrbit(sourceProjects);
+  const allProjects = rankProjects(sourceProjects);
   const adjacent = getOrbitAdjacent(allProjects, slug);
   if (!adjacent) notFound();
 
@@ -83,7 +87,11 @@ export default async function ProjectDetailPage({
       : null,
   ]);
 
-  const meta = categoryMeta[project.category];
+  const categoryEntry = categoryMeta[project.category];
+  const meta = categoryEntry && {
+    ...categoryEntry,
+    label: capabilityLabel(project, categoryEntry.label),
+  };
   const hasDemo = isProjectLive(project);
   const embedUrl = project.liveUrl || project.demoUrl || "";
   const isExternalEmbed =
@@ -91,10 +99,10 @@ export default async function ProjectDetailPage({
   const useIframeEmbed =
     isExternalEmbed && !project.demoOffline && project.embeddable === true;
 
-  const accentColor = catColors[project.category] || "#2dd4bf";
+  const accentColor = capabilityAccent(project, catColors);
 
   const relatedProjects = allProjects
-    .filter((p) => p.category === project.category && p.slug !== project.slug)
+    .filter((p) => p.capability === project.capability && p.slug !== project.slug)
     .slice(0, 3);
 
   const pageStyle = {
@@ -110,10 +118,32 @@ export default async function ProjectDetailPage({
         registryIndex={registryIndex}
       />
 
+      <PageShell className="dossier-page__explain">
+        <DossierSection
+          title="What it is"
+          id={`dossier-about-${project.slug}`}
+          surface="glass"
+        >
+          <ShowcaseExplainer project={project} accentColor={accentColor} />
+        </DossierSection>
+      </PageShell>
+
+      <DossierEvidence measured={project.measured} />
+
       <ProjectMediaSection
         media={project.media}
         title={project.displayName}
         slug={project.slug}
+        fallbackPoster={
+          isShowcaseEligible(project.slug) ? (
+            <ThemedPoster
+              slug={project.slug}
+              name={project.displayName}
+              capability={project.capability}
+              accent={accentColor}
+            />
+          ) : undefined
+        }
       />
 
       {githubActivity && (

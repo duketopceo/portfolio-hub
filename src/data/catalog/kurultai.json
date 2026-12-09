@@ -4,14 +4,16 @@
   "curated": {
     "displayName": "Kurultai",
     "tagline": "Rust knowledge brain — MCP retrieval, Vite/React 3D graph, OpenRouter Kimi swarm",
+    "outcome": "A Rust retrieval daemon that gives agents hybrid search and memory over notes, transcripts and repositories through MCP.",
     "description": "Kurultai is a Rust + axum knowledge layer with MCP tools, SQLite storage (FTS5, sqlite-vec; sqlCipher/lock patterns where evidenced — not PostgreSQL), and a Vite/React 3D brain visualizing 2000+ nodes. OpenRouter Kimi swarm handles multi-agent retrieval. Built for open, showcasable knowledge infrastructure — heterogeneous sources through connectors, agent-native retrieval without another siloed RAG stack.",
     "category": "ai",
+    "capability": "retrieval-memory",
     "type": "platform",
     "featured": true,
     "planetVisual": {
       "size": "xl",
       "shape": "sphere",
-      "color": "#A78BFA",
+      "color": "#FFFFFF",
       "rings": [
         {
           "opacity": 0.32,
@@ -57,8 +59,11 @@
     "private": false,
     "media": {
       "release": {
-        "url": "https://media.luke-the-duke.com/demos/kurultai-launch.mp4",
-        "transcript": "A launch film for Kurultai, the Rust knowledge brain with MCP retrieval and a 3D graph view."
+        "url": "https://media.luke-the-duke.com/demos/kurultai-demo.mp4",
+        "poster": "https://media.luke-the-duke.com/demos/kurultai-demo-poster.jpg",
+        "captions": "/media/captions/kurultai-demo.vtt",
+        "transcript": "A narrated walkthrough of Kurultai: a question flies the 3D graph to the matching document, search merges keyword and vector rankings, an agent connects over MCP, and the same tools work from a terminal. Everything is stored in one local SQLite file.",
+        "sanitized": true
       },
       "demo": "to-record"
     },
@@ -68,7 +73,41 @@
       "Vite/React 3D brain over 2000+ knowledge nodes",
       "OpenRouter Kimi swarm for multi-agent retrieval"
     ],
-    "architecture": "Source connectors → SQLite (FTS5 + sqlite-vec) → axum API → MCP tools → Vite/React 3D brain + OpenRouter swarm"
+    "architecture": "Source connectors → SQLite (FTS5 + sqlite-vec) → axum API → MCP tools → Vite/React 3D brain + OpenRouter swarm",
+    "showcaseCard": {
+      "tier": "A",
+      "thumbnail": "/media/thumbs/kurultai.webp",
+      "thumbnailAlt": "Frame from the Kurultai explainer: a search for hybrid retrieval over the 3D brain graph.",
+      "skills": [
+        "Rust",
+        "SQLite",
+        "axum",
+        "FTS5",
+        "sqlite-vec",
+        "MCP",
+        "Vite",
+        "React",
+        "OpenRouter"
+      ],
+      "roadmap": {
+        "started": {
+          "date": "2026-07-18",
+          "summary": "First commit: one shared brain for every agent on a machine."
+        },
+        "done": [
+          "Solo stage: hybrid search, 8 MCP tools, daemon and Brain UI, connectors, export and import",
+          "Team stage: personal, team and company scopes, Postgres store, device keys, acceptance suite",
+          "Company stage seed: ontology graph and proposal queue"
+        ],
+        "next": [
+          "Brain explorer to 100 percent",
+          "RBAC on search and ask",
+          "Slack, webhook and Notion connectors",
+          "A second person joining a hub without an engineer"
+        ],
+        "source": "kurultai ROADMAP.md (read 2026-11-14); first commit from git log"
+      }
+    }
   },
   "github": {
     "repoName": "kurultai",

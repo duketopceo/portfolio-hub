@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   // Keep worktree builds rooted here when the parent checkout also has a lockfile.
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
 
+  // Dev only: Next blocks the HMR socket from any origin but localhost, and without
+  // it the dev client never hydrates (no effects run, so the background stays on
+  // its static plate). The dev server is opened as 127.0.0.1.
+  allowedDevOrigins: ["127.0.0.1"],
+
   // three.js stack needs transpilation under Turbopack
   transpilePackages: ["three", "@react-three/fiber", "@react-three/drei"],
 
@@ -30,7 +35,9 @@ const nextConfig: NextConfig = {
       "img-src 'self' data: blob: https://avatars.githubusercontent.com https://raw.githubusercontent.com https://camo.githubusercontent.com https://media.luke-the-duke.com",
       "media-src 'self' https://media.luke-the-duke.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://analytics.pacehq.io",
+      // openrouter.ai: the /openrouter live smoke test posts the visitor's own,
+      // session-only key straight from the browser to OpenRouter. No server hop.
+      "connect-src 'self' https://analytics.pacehq.io https://openrouter.ai",
       "frame-src 'self' https://*.luke-the-duke.com https://open.spotify.com",
       "worker-src 'self' blob:",
       "manifest-src 'self'",

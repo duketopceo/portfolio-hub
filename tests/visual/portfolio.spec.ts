@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dropHttpsUpgradeFromDocuments, stubThirdParty } from "./stubs";
+import { stubLivePulls } from "./stubs-pulls";
 
 const routes = [
   { path: "/", name: "home" },
   { path: "/projects", name: "projects" },
+  { path: "/projects/sphere", name: "projects-sphere" },
   { path: "/projects/khan", name: "project-dossier" },
   { path: "/projects/kate", name: "project-dossier-kate" },
   { path: "/projects/kurultai", name: "project-dossier-kurultai" },
@@ -96,6 +98,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
           width: viewport.width,
           height: viewport.height,
         });
+        if (route.name === "about") await stubLivePulls(page);
         const response = await page.goto(route.path, { waitUntil: "networkidle" });
         if (route.name === "not-found") {
           expect(response?.status()).toBe(404);
@@ -105,16 +108,12 @@ test.describe("Portfolio visual acceptance matrix", () => {
 
         await expectNoHorizontalOverflow(page);
         await expect(page.locator("main")).toBeVisible();
-        // The fixed full-viewport starfield would paint over the hero in a
-        // full-page capture; hide that decorative layer for baselines only.
+        // The fixed full-viewport cosmic background (starfield canvas
+        // and still) is animated and would paint
+        // over the hero; .cosmic-bg contains every such layer, so hide it for
+        // baselines only. Its static renditions have their own deterministic
+        // captures below (reduced motion / WebGL disabled).
         await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
-        // The home orbit tour advances focus on a timer; pause it so the
-        // baseline always shows the same project.
-        const tourButton = page.locator(".poster__tour");
-        if (await tourButton.isVisible()) {
-          await tourButton.click();
-          await page.mouse.move(0, 0);
-        }
         await expect(page).toHaveScreenshot(
           `${route.name}-${viewport.name}.png`,
           { fullPage: true, mask: masked.map((selector) => page.locator(selector)) },
@@ -171,6 +170,127 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(Array.from(emails)).toEqual([publicAlias]);
   });
 
+  // Five lead cards: cards in one row share one height; on a phone they stack and
+// each takes the height its proof needs.
+  for (const viewport of viewports) {
+    for (const path of ["/", "/projects"]) {
+      test(`lead cards share one height: ${path} ${viewport.name}`, async ({ page }) => {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.goto(path, { waitUntil: "networkidle" });
+        const boxes = await page
+          .locator(".lead-card")
+          .evaluateAll((cards) =>
+            cards.map((c) => {
+              const r = c.getBoundingClientRect();
+              return { top: Math.round(r.top + window.scrollY), height: Math.round(r.height) };
+            }),
+          );
+        expect(boxes).toHaveLength(5);
+        if (viewport.width >= 900) {
+          const rows = new Map<number, number[]>();
+          for (const b of boxes) rows.set(b.top, [...(rows.get(b.top) ?? []), b.height]);
+          expect(rows.size).toBe(2);
+          for (const heights of rows.values()) expect(new Set(heights).size).toBe(1);
+        }
+      });
+    }
+  }
+
+  // Phones and tablets (touch contexts, so the coarse-pointer rules apply). Home and
+  // one dossier get baselines; every viewport must have no horizontal scroll, tap
+  // targets of 44 px or more, a gravity map that picks a group by tap, and exactly
+  // one visible rendering of the map (chosen by CSS, so no flash of the wrong one).
+  const touchViewports = [
+    { name: "iphone-375", width: 375, height: 812 },
+    { name: "iphone-430", width: 430, height: 932 },
+    { name: "ipad-mini-744", width: 744, height: 1133 },
+    { name: "ipad-820", width: 820, height: 1180 },
+    { name: "ipad-pro-portrait-1024", width: 1024, height: 1366 },
+    { name: "ipad-pro-landscape-1366", width: 1366, height: 1024 },
+    { name: "ipad-landscape-1180", width: 1180, height: 820 },
+  ] as const;
+
+  for (const viewport of touchViewports) {
+    test(`touch layout ${viewport.name}`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({
+        baseURL,
+        viewport: { width: viewport.width, height: viewport.height },
+        deviceScaleFactor: 1,
+        isMobile: true,
+        hasTouch: true,
+        colorScheme: "dark",
+      });
+      const page = await context.newPage();
+      try {
+        await stubThirdParty(page);
+        await dropHttpsUpgradeFromDocuments(page);
+        for (const [path, name] of [
+          ["/", "home"],
+          ["/projects/orchestral", "dossier-orchestral"],
+        ] as const) {
+          await page.goto(path, { waitUntil: "networkidle" });
+          await expectNoHorizontalOverflow(page);
+          const tooSmall = await page.evaluate(() => {
+            const out: string[] = [];
+            const sel = 'a[href], button, summary, [role="button"]';
+            for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+              const cs = getComputedStyle(el);
+              if (cs.display === "none" || cs.visibility === "hidden" || cs.pointerEvents === "none") continue;
+              if (el.closest(".sr-only") || el.getAttribute("tabindex") === "-1" || el.closest("svg")) continue;
+              if (el.closest('[aria-hidden="true"]')) continue;
+              if (cs.display === "inline" && el.closest("p, li, dd, td, figcaption")) continue;
+              const b = el.getBoundingClientRect();
+              if (b.width === 0 || b.height === 0) continue;
+              if (b.height < 43.5 || b.width < 43.5) out.push(`${el.tagName}.${el.className} ${Math.round(b.width)}x${Math.round(b.height)}`);
+            }
+            return out;
+          });
+          expect(tooSmall, `${path} small tap targets`).toEqual([]);
+          if (name === "home") {
+            // One map visible; the group centres are at least 44 CSS px to tap.
+            const visible = await page.locator("figure svg:visible").count();
+            expect(visible).toBe(1);
+            const hit = await page
+              .locator('figure svg:visible [role="button"] circle')
+              .first()
+              .evaluate((c) => {
+                const r = c.getBoundingClientRect();
+                return Math.min(r.width, r.height);
+              });
+            expect(hit).toBeGreaterThanOrEqual(43.5);
+          }
+          await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
+          await expect(page).toHaveScreenshot(`touch-${name}-${viewport.name}.png`, {
+            fullPage: true,
+            mask: masked.map((selector) => page.locator(selector)),
+          });
+        }
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test("tapping a group on the touch map filters the grid", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    try {
+      await stubThirdParty(page);
+      await dropHttpsUpgradeFromDocuments(page);
+      await page.goto("/", { waitUntil: "networkidle" });
+      await page.locator('figure svg:visible [role="button"]').first().tap();
+      await expect(page).toHaveURL(/group=/);
+      await expect(page.locator("#project-catalog")).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
   test("no intro overlay or card torch on first visit", async ({
     browser,
     baseURL,
@@ -186,42 +306,177 @@ test.describe("Portfolio visual acceptance matrix", () => {
     }
   });
 
-  test("default motion renders pixels in every home WebGL layer", async ({
+  // The test browser renders WebGL in software (SwiftShader), so the cosmic
+  // background correctly stays on its static plate; ?cosmos=live is the QA
+  // override that forces the live scene.
+  test("default test browser (software GL) keeps the static background plate", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    const canvases = page.locator("canvas");
-    await expect(canvases).toHaveCount(2);
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+    await expect(page.locator(".cosmic-bg .cosmos-stars-still")).toHaveCount(1);
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+  });
 
-    for (let index = 0; index < 2; index += 1) {
-      const canvas = canvases.nth(index);
-      await canvas.scrollIntoViewIfNeeded();
-      await expect(canvas).toBeVisible();
-      await expect
-        .poll(() =>
-          canvas.evaluate((element) => {
-            const source = element as HTMLCanvasElement;
-            const probe = document.createElement("canvas");
-            probe.width = Math.max(1, Math.min(320, source.width));
-            probe.height = Math.max(1, Math.min(180, source.height));
-            const context = probe.getContext("2d");
-            if (!context) return 0;
-            context.drawImage(source, 0, 0, probe.width, probe.height);
-            const pixels = context.getImageData(
-              0,
-              0,
-              probe.width,
-              probe.height,
-            ).data;
-            let painted = 0;
-            for (let i = 3; i < pixels.length; i += 4) {
-              if (pixels[i] > 0) painted += 1;
-            }
-            return painted;
-          }),
-        )
-        .toBeGreaterThan(100);
-    }
+  test("?cosmos=live mounts the canvas and flips data-cosmos to live", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "live", { timeout: 30_000 });
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(1, { timeout: 30_000 });
+  });
+
+  test("live background draws the starfield in its one WebGL canvas", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", { timeout: 60_000 });
+    // The canvas does not preserve its drawing buffer, so reading it directly
+    // is timing-dependent. Put it over magenta instead: stars add white light,
+    // so they show as pixels with a green channel (magenta has none).
+    await page.addStyleTag({
+      content:
+        ".cosmic-bg{background:#f0f !important} .cosmic-bg__scrim,.cosmic-bg__vignette,.cosmic-bg__noise,.cosmos-plate{display:none !important}",
+    });
+    await expect
+      .poll(
+        async () => {
+          const png = await page.locator(".cosmic-bg").screenshot();
+          return page.evaluate(async (b64) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${b64}`;
+            await img.decode();
+            const c = document.createElement("canvas");
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext("2d");
+            if (!g) return 0;
+            g.drawImage(img, 0, 0);
+            const d = g.getImageData(0, 0, c.width, c.height).data;
+            let lit = 0;
+            for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 60) lit += 1;
+            return lit;
+          }, png.toString("base64"));
+        },
+        { timeout: 30_000 },
+      )
+      .toBeGreaterThan(500);
+  });
+
+  test("live background is exactly one WebGL canvas and one starfield plate on every page", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.goto("/about?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
+    // The background is stars only: no second canvas, no central object, no planets, no grid.
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(1);
+    await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
+    await expect(page.locator(".cosmos-body, .cosmos-svg, .cosmos-dust, .cosmic-bg__grid")).toHaveCount(0);
+  });
+
+  // Software GL here runs the live scene at about 10 fps, well under budget:
+  // the monitor must step quality down, then hand the stage to the plate.
+  test("live scene steps quality down and then switches to the static plate when frames stay slow", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const tierLogs: string[] = [];
+    page.on("console", (m) => {
+      if (m.text().startsWith("[cosmos]")) tierLogs.push(m.text());
+    });
+    await page.goto("/about?cosmos=live", { waitUntil: "networkidle" });
+    const bg = page.locator(".cosmic-bg");
+    // Each rung down thins the starfield; the last hands over to the still.
+    await expect(bg).toHaveAttribute("data-cosmos-tier", "high", { timeout: 60_000 });
+    await expect(bg).toHaveAttribute("data-cosmos-tier", "low", { timeout: 60_000 });
+    await expect(bg).toHaveAttribute("data-cosmos-tier", "plate", { timeout: 60_000 });
+    await expect(bg).toHaveAttribute("data-scene", "plate");
+    await expect(bg).toHaveAttribute("data-cosmos", "static");
+    await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(0);
+    expect(tierLogs.some((l) => l.includes("full -> high"))).toBe(true);
+    expect(tierLogs.some((l) => l.includes("high -> low"))).toBe(true);
+    expect(tierLogs.some((l) => l.includes("low -> plate"))).toBe(true);
+  });
+
+  test("live scene hands back to the static plate when WebGL context is lost", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.goto("/about?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", {
+      timeout: 60_000,
+    });
+    await page.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>(".cosmic-bg canvas[data-engine]");
+      const gl = (c?.getContext("webgl2") ?? c?.getContext("webgl")) as WebGLRenderingContext | null;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "plate", {
+      timeout: 15_000,
+    });
+  });
+
+  // Deterministic captures of the static renditions (SVG + CSS): reduced
+  // motion, and WebGL unavailable. No pixel tolerance games: nothing here
+  // animates (animations are disabled for CSS, and no canvas mounts).
+  const staticCaptures = [
+    { name: "home-desktop", path: "/", width: 1440, height: 900, scroll: 0 },
+    { name: "home-mobile", path: "/", width: 390, height: 844, scroll: 0 },
+    { name: "home-desktop-scrolled", path: "/", width: 1440, height: 900, scroll: 900 },
+    { name: "about-desktop", path: "/about", width: 1440, height: 900, scroll: 0 },
+  ] as const;
+
+  for (const capture of staticCaptures) {
+    test(`static cosmic background, reduced motion: ${capture.name}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: capture.width, height: capture.height });
+      await page.goto(capture.path, { waitUntil: "networkidle" });
+      await expect(page.locator("canvas")).toHaveCount(0);
+      await page.evaluate((y) => window.scrollTo(0, y), capture.scroll);
+      await page.addStyleTag({
+        content: "main, header, footer { visibility: hidden !important; }",
+      });
+      await expect(page.locator(".cosmic-bg")).toHaveScreenshot(
+        `cosmos-reduced-${capture.name}.png`,
+      );
+    });
+  }
+
+  for (const capture of staticCaptures.filter((c) => c.scroll === 0 && c.name !== "about-desktop")) {
+    test(`static cosmic background, WebGL unavailable: ${capture.name}`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+          if (/webgl/i.test(type)) return null;
+          return (original as (...a: unknown[]) => unknown).call(this, type, ...rest);
+        } as typeof original;
+      });
+      await page.setViewportSize({ width: capture.width, height: capture.height });
+      await page.goto(capture.path, { waitUntil: "networkidle" });
+      await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+      await page.addStyleTag({
+        content: "main, header, footer { visibility: hidden !important; }",
+      });
+      await expect(page.locator(".cosmic-bg")).toHaveScreenshot(
+        `cosmos-nowebgl-${capture.name}.png`,
+      );
+    });
+  }
+
+  test("the static starfield is a still: no central object, no animation", async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        if (/webgl/i.test(type)) return null;
+        return (original as (...a: unknown[]) => unknown).call(this, type, ...rest);
+      } as typeof original;
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+    await expect(page.locator(".cosmic-bg .cosmos-stars-still")).toHaveCount(1);
+    await expect(page.locator(".cosmic-bg svg")).toHaveCount(0);
   });
 
   test("reduced motion creates no WebGL canvases", async ({ page }) => {
@@ -230,12 +485,12 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expect(page.locator("canvas")).toHaveCount(0);
   });
 
-  // The site-wide starfield (SiteBackground) is one canvas on every route and
-  // is not a new effect; the /hire backdrop (R18) is the second.
+  // The cosmic background only mounts a canvas when live (not in this
+  // software-GL browser); the /hire backdrop (R18) is the only canvas here.
   test("hire backdrop renders one canvas with motion", async ({ page }) => {
     await page.goto("/hire", { waitUntil: "networkidle" });
     await expect(page.locator(".hire-backdrop canvas")).toHaveCount(1);
-    await expect(page.locator("canvas")).toHaveCount(2);
+    await expect(page.locator("canvas")).toHaveCount(1);
   });
 
   test("hire backdrop creates no canvas under reduced motion", async ({
@@ -254,112 +509,89 @@ test.describe("Portfolio visual acceptance matrix", () => {
     });
     await page.goto("/hire", { waitUntil: "networkidle" });
     await expect(page.locator(".hire-backdrop")).toHaveCount(0);
-    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toHaveCount(0);
   });
 
-  test("home is a poster: hero, planet map, activity, closing row", async ({
+  test("home is the landing: words, gravity map, the card grid, the signal and a closing row", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText(/Luke\s*Kimball/i);
-    await expect(page.locator(".solar-system")).toHaveCount(1);
-    await expect(page.locator('.solar-system a[href^="/projects/"]').first()).toBeAttached();
-    await expect(page.locator(".home-lead__card")).toHaveCount(0);
+    await expect(page.locator(".solar-system")).toHaveCount(0);
+    await expect(page.locator('.landing__map svg[aria-label^="Lead projects"]:visible')).toHaveCount(1);
+    await expect(page.locator(".landing__map svg:visible [role=button][data-umami-event=gravity-group]")).toHaveCount(7);
+    await expect(page.locator(".lead-card")).toHaveCount(5);
     await expect(page.locator(".home-transmissions")).toHaveCount(1);
+    await expect(page.locator(".category-group").first()).toBeAttached();
     await expect(page.locator(".home-close")).toHaveCount(1);
-    await expect(page.locator(".home-catalog__item")).toHaveCount(0);
-    await expect(page.locator(".sheet__plate")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /See the work/ })).toHaveAttribute(
+    const order = await page.evaluate(() => {
+      const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
+      return [top(".landing__map"), top(".lead-card"), top(".category-group"), top(".home-transmissions"), top(".home-close")];
+    });
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    await expect(page.locator(".landing__actions").getByRole("link", { name: /Resume/ })).toHaveAttribute(
       "href",
-      "/projects",
+      "/resume",
     );
   });
 
-  test("home hero, actions, and map sit above the fold at 1440x900", async ({
+  test("home words take the left quarter and the map the right three quarters at 1440x900", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     for (const locator of [
       page.locator("h1"),
-      page.getByRole("link", { name: /See the work/ }),
-      page.getByRole("link", { name: "Resume", exact: true }).first(),
+      page.locator(".landing__actions").getByRole("link", { name: /Resume/ }),
+      page.locator(".landing__actions").getByRole("link", { name: "Hire" }),
+      page.locator(".landing__map svg:visible"),
     ]) {
       const box = await locator.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.y).toBeGreaterThanOrEqual(0);
       expect(box!.y + box!.height).toBeLessThanOrEqual(900);
     }
-    // The map must be mostly on screen, not just its top edge.
-    const stage = await page.locator(".solar-system__stage").boundingBox();
-    expect(stage).not.toBeNull();
-    expect(Math.min(900, stage!.y + stage!.height) - stage!.y).toBeGreaterThan(
-      stage!.height * 0.6,
-    );
+    const words = await page.locator(".landing__words").boundingBox();
+    const map = await page.locator(".landing__map").boundingBox();
+    expect(words!.width / 1440).toBeCloseTo(0.25, 1);
+    expect(map!.width / 1440).toBeCloseTo(0.75, 1);
+    expect(map!.x).toBeGreaterThanOrEqual(words!.x + words!.width - 1);
   });
 
-  test("planet markers link to dossiers and arrow keys move the focus card", async ({
-    page,
-  }) => {
+  test("home has no horizontal overflow at phone width, words first, then the map", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
-    const links = page.locator(
-      '.solar-system a.planet-node[href^="/projects/"]:visible',
-    );
-    await expect(links).toHaveCount(5);
-    const title = page.locator(".solar-focus-card__title");
-    const first = await title.textContent();
-    await page.locator('.solar-system a.planet-node[tabindex="0"]:visible').focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(title).not.toHaveText(first ?? "");
-    // DOM focus follows the selection: the focused marker is the card's project.
-    await expect(page.locator("a.planet-node:focus")).toHaveAttribute(
-      "href",
-      (await page.locator(".solar-focus-card").getAttribute("href")) ?? "",
-    );
-    await expect(page.locator(".solar-focus-card")).toHaveAttribute(
-      "href",
-      /^\/projects\//,
-    );
+    await expectNoHorizontalOverflow(page);
+    const [words, map] = await page.evaluate(() => [
+      document.querySelector(".landing__words")!.getBoundingClientRect().top,
+      document.querySelector(".landing__map")!.getBoundingClientRect().top,
+    ]);
+    expect(words).toBeLessThan(map);
   });
 
-  test("using the map stops the orbit tour and only Play resumes it", async ({
-    page,
-  }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    const tour = page.locator(".poster__tour");
-    await expect(tour).toHaveText("Pause tour");
-    await page.getByRole("button", { name: "Next project in orbit order" }).click();
-    await expect(tour).toHaveText("Play tour");
-    await tour.click();
-    await expect(tour).toHaveText("Pause tour");
-    // Play really resumes: the card advances on its own, with the pointer and
-    // focus still on the tour button.
-    const title = page.locator(".solar-focus-card__title");
-    const before = await title.textContent();
-    await expect(title).not.toHaveText(before ?? "", { timeout: 9_000 });
-  });
-
-  test("reduced motion keeps the full plate, with no tour or running animation", async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator("canvas")).toHaveCount(0);
-    await expect(
-      page.locator('.solar-plate a.planet-node[href^="/projects/"]'),
-    ).toHaveCount(5);
-    await expect(page.locator(".solar-plate--hidden")).toHaveCount(0);
-    await expect(page.locator(".poster__tour")).toBeHidden();
-    const running = await page.evaluate(() =>
-      document
-        .querySelector(".poster")!
-        .getAnimations({ subtree: true })
-        .filter((a) => (a as CSSAnimation).animationName)
-        .map((a) => (a as CSSAnimation).animationName),
-    );
-    expect(running).toEqual([]);
-  });
+  // The 25/75 landing: stacked (words above the map) in portrait, side by side in landscape from 1024px.
+  for (const [width, height, sideBySide] of [
+    [744, 1133, false],
+    [820, 1180, false],
+    [1024, 1366, false],
+    [1180, 820, true],
+    [1366, 1024, true],
+  ] as const) {
+    test(`landing is ${sideBySide ? "side by side" : "stacked"} at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/", { waitUntil: "networkidle" });
+      const words = (await page.locator(".landing__words").boundingBox())!;
+      const map = (await page.locator(".landing__map").boundingBox())!;
+      if (sideBySide) {
+        expect(map.x).toBeGreaterThanOrEqual(words.x + words.width - 1);
+        const svg = (await page.locator(".landing__map svg:visible").boundingBox())!;
+        expect(svg.y + svg.height).toBeLessThanOrEqual(height);
+      } else {
+        expect(map.y).toBeGreaterThanOrEqual(words.y + words.height - 1);
+      }
+    });
+  }
 
   test("home has no horizontal overflow at tablet width", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });

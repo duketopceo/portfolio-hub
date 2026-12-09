@@ -1,27 +1,33 @@
 import Link from "next/link";
 import { EnrichedProject } from "@/lib/types";
-import { formatMonthYear, languageColors, catColors } from "@/lib/utils";
+import { formatMonthYear, languageColors, LANGUAGE_DOT, catColors } from "@/lib/utils";
 import { categoryMeta } from "@/data/category-meta";
+import { capabilityAccent, capabilityLabel } from "@/data/capability-meta";
 import { isProjectLive } from "@/lib/deployments";
 import { getCategoryIcon } from "./Icons";
 import DemoLink from "./DemoLink";
 import GithubLink from "./GithubLink";
+import ShowcaseMedia from "./showcase/ShowcaseMedia";
+import { cardOf, isShowcaseEligible } from "@/lib/showcase";
 
 interface ProjectCardProps {
   project: EnrichedProject;
   /** Stable registry index — position in projects.ts source order. */
   registryIndex?: number;
+  /** Show the themed thumbnail above the card body. Off in full-width lists (About). */
+  media?: boolean;
 }
 
 export default function ProjectCard({
   project,
   registryIndex,
+  media = true,
 }: ProjectCardProps) {
   const meta = categoryMeta[project.category];
   const hasDemo = isProjectLive(project);
   const demoUrl = project.liveUrl || project.demoUrl;
   const langColor = project.language
-    ? languageColors[project.language] || "#6B7280"
+    ? languageColors[project.language] || LANGUAGE_DOT
     : null;
   const topics = project.private ? [] : (project.topics ?? []).slice(0, 3);
   const forks = project.private ? 0 : (project.forks ?? 0);
@@ -29,13 +35,36 @@ export default function ProjectCard({
   const updated = formatMonthYear(project.lastUpdated);
   const release = project.private ? undefined : project.latestRelease;
   const releasedOn = release ? formatMonthYear(release.publishedAt) : "";
-  const accentColor = catColors[project.category] || "#2DD4BF";
+  const accentColor = capabilityAccent(project, catColors);
+  const showMedia = media && isShowcaseEligible(project.slug);
 
   return (
     <article
       className="cosmic-project-card group relative"
       style={{ "--card-accent": accentColor } as React.CSSProperties}
+      data-showcase-host
     >
+      {showMedia && (
+        <Link
+          href={`/projects/${project.slug}`}
+          className="cosmic-project-card__thumb"
+          prefetch={false}
+          tabIndex={-1}
+          aria-hidden="true"
+          data-umami-event="survey-file-open"
+          data-umami-event-slug={project.slug}
+          data-umami-event-source="project-card-thumb"
+        >
+          <ShowcaseMedia
+            slug={project.slug}
+            name={project.displayName}
+            capability={project.capability}
+            accent={accentColor}
+            card={cardOf(project)}
+            mode="hover"
+          />
+        </Link>
+      )}
       <Link
         href={`/projects/${project.slug}`}
         className="cosmic-project-card__main flex flex-col flex-1 text-left w-full"
@@ -51,7 +80,7 @@ export default function ProjectCard({
             </div>
             <div className="cosmic-project-card__labels">
               <span className="cosmic-card-category">
-                {meta?.label || project.category}
+                {capabilityLabel(project, meta?.label)}
               </span>
               {project.private && (
                 <span className="cosmic-card-pill cosmic-card-pill--private">
@@ -97,7 +126,7 @@ export default function ProjectCard({
               <span className="cosmic-card-pill">
                 <span
                   className="cosmic-card-pill__dot"
-                  style={{ backgroundColor: langColor || "#6B7280" }}
+                  style={{ backgroundColor: langColor || LANGUAGE_DOT }}
                 />
                 {project.language}
               </span>
