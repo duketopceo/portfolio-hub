@@ -2,17 +2,20 @@
 
 type ProjectDemoVideoProps = {
   src: string;
+  poster?: string;
   title: string;
 };
 
-export default function ProjectDemoVideo({ src, title }: ProjectDemoVideoProps) {
+export default function ProjectDemoVideo({ src, poster, title }: ProjectDemoVideoProps) {
+  // Never render a <video> without a playable source.
+  if (!src || !src.trim()) return null;
   return (
     <div className="demo-frame">
       <div className="demo-frame__header">
         <div className="demo-frame__header-text">
-          <span className="demo-frame__url">Walkthrough recording</span>
+          <span className="demo-frame__url">Product film</span>
           <span className="demo-frame__hint">
-            Offline demo — no API keys shown
+            Recorded demo — no live credentials shown
           </span>
         </div>
         <a
@@ -24,10 +27,14 @@ export default function ProjectDemoVideo({ src, title }: ProjectDemoVideoProps) 
           open ↗
         </a>
       </div>
+      {/* No autoplay anywhere: playback is always user-initiated, so
+          prefers-reduced-motion is respected by construction. */}
       <video
         controls
+        muted
         playsInline
-        preload="metadata"
+        preload="none"
+        poster={poster}
         className="w-full"
         style={{
           display: "block",

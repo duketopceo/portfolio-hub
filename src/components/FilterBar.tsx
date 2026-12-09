@@ -1,197 +1,161 @@
 "use client";
 
-import { useState } from "react";
-import { EnrichedProject, ProjectCategory } from "@/lib/types";
-import { catColors } from "@/lib/utils";
-import { categoryMeta } from "@/data/projects";
+import { GROUP_ACTIVE_EVENT, GROUP_EVENT } from "@/lib/gravity-map";
+import { useEffect, useState } from "react";
+import { EnrichedProject } from "@/lib/types";
+import {
+  CAPABILITY_IDS,
+  capabilityMeta,
+  isCapabilityId,
+  type CapabilityId,
+} from "@/data/capability-meta";
 import ProjectCard from "./ProjectCard";
-import PullRequestsPanel from "./PullRequestsPanel";
+import LeadProjectCard from "./LeadProjectCard";
+import CapabilityGroups from "./CapabilityGroups";
+import { leadProjects } from "@/lib/ranking-core";
 
 interface FilterBarProps {
+  /** Ranked order (src/lib/ranking.ts). */
   projects: EnrichedProject[];
+  /** Catalog order, for each card's stable CI number. */
+  registrySlugs: string[];
 }
 
-const categories: { key: ProjectCategory | "all"; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "finance", label: "Finance" },
-  { key: "ai", label: "AI" },
-  { key: "osint", label: "OSINT" },
-  { key: "data", label: "Data" },
-  { key: "infra", label: "Infra" },
-  { key: "apps", label: "Apps" },
+const groups: { key: CapabilityId | "all"; label: string; color: string }[] = [
+  { key: "all", label: "All", color: "var(--color-accent)" },
+  ...CAPABILITY_IDS.map((id) => ({
+    key: id,
+    label: capabilityMeta[id].label,
+    color: capabilityMeta[id].color,
+  })),
 ];
 
-const sortLabels: Record<"recent" | "name" | "stars", string> = {
-  recent: "Recent",
-  name: "Name",
-  stars: "Stars",
-};
+export default function FilterBar({ projects, registrySlugs }: FilterBarProps) {
+  const [activeGroup, setActiveGroup] = useState<CapabilityId | "all">("all");
 
-export default function FilterBar({ projects }: FilterBarProps) {
-  const [mainView, setMainView] = useState<"catalog" | "prs">("catalog");
-  const [activeCategory, setActiveCategory] = useState<
-    ProjectCategory | "all"
-  >("all");
-  const [sortBy, setSortBy] = useState<"recent" | "name" | "stars">("recent");
+  // /projects?group=<id> (the home "See all" links) opens on that group;
+  // anything else, including the retired ?category=, is ignored.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("group");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the query string only exists in the browser; reading it during render would mismatch the static HTML.
+    if (isCapabilityId(wanted)) setActiveGroup(wanted);
+    // The gravity map (?map=gravity) asks for a group with this event.
+    const onGroup = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (isCapabilityId(id)) setActiveGroup(id);
+    };
+    window.addEventListener(GROUP_EVENT, onGroup);
+    return () => window.removeEventListener(GROUP_EVENT, onGroup);
+  }, []);
 
-  const filtered = projects
-    .filter(
-      (p) => activeCategory === "all" || p.category === activeCategory
-    )
-    .sort((a, b) => {
-      if (sortBy === "recent")
-        return (
-          new Date(b.lastUpdated).getTime() -
-          new Date(a.lastUpdated).getTime()
-        );
-      if (sortBy === "stars") return b.stars - a.stars;
-      return a.displayName.localeCompare(b.displayName);
-    });
+  // Tell the gravity map which group is showing so it can mark it.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(GROUP_ACTIVE_EVENT, { detail: activeGroup }));
+  }, [activeGroup]);
+
+  // `projects` arrives in ranking order; filtering keeps that order.
+  const filtered = projects.filter(
+    (p) => activeGroup === "all" || p.capability === activeGroup
+  );
+  const showBands = activeGroup === "all";
+  const registryIndex = new Map(registrySlugs.map((slug, i) => [slug, i] as const));
 
   const scopeLabel =
-    activeCategory !== "all"
-      ? categoryMeta[activeCategory]?.label || activeCategory
+    activeGroup !== "all"
+      ? capabilityMeta[activeGroup].label
       : null;
 
   return (
-    <div className="catalog-panel">
+    <div className="catalog-panel" id="project-catalog">
       <div className="catalog-toolbar catalog-toolbar--stacked">
-        <div
-          className="catalog-view-toggle"
-          role="tablist"
-          aria-label="Projects or pull requests"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mainView === "catalog"}
-            className={`catalog-view-toggle__btn${mainView === "catalog" ? " catalog-view-toggle__btn--active" : ""}`}
-            onClick={() => setMainView("catalog")}
-            data-umami-event="catalog-view"
-            data-umami-event-view="catalog"
+        <div className="catalog-toolbar__row">
+          <div
+            className="catalog-pills filter-pills-row"
+            role="group"
+            aria-label="Filter by capability"
           >
-            Registry
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mainView === "prs"}
-            className={`catalog-view-toggle__btn${mainView === "prs" ? " catalog-view-toggle__btn--active" : ""}`}
-            onClick={() => setMainView("prs")}
-            data-umami-event="catalog-view"
-            data-umami-event-view="prs"
-          >
-            Open PRs
-          </button>
-        </div>
-
-        {mainView === "catalog" && (
-          <div className="catalog-toolbar__row">
-            <div
-              className="catalog-pills filter-pills-row"
-              role="tablist"
-              aria-label="Filter by category"
-            >
-              {categories.map((cat) => {
-                const count =
-                  cat.key === "all"
-                    ? projects.length
-                    : projects.filter((p) => p.category === cat.key).length;
-                if (count === 0 && cat.key !== "all") return null;
-                const active = activeCategory === cat.key;
-                const pillColor = catColors[cat.key] || "#2DD4BF";
-                return (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    id={`catalog-tab-${cat.key}`}
-                    onClick={() => setActiveCategory(cat.key)}
-                    data-umami-event="catalog-filter"
-                    data-umami-event-category={cat.key}
-                    className={`catalog-pill${active ? " catalog-pill--active" : ""}`}
-                    style={
-                      { "--pill-accent": pillColor } as React.CSSProperties
-                    }
-                  >
-                    <span className="catalog-pill__label">{cat.label}</span>
-                    <span className="catalog-pill__count" aria-label={`${count} projects`}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              className="catalog-sort"
-              role="group"
-              aria-label="Sort projects"
-            >
-              {(["recent", "name", "stars"] as const).map((opt) => (
+            {groups.map((cat) => {
+              const count =
+                cat.key === "all"
+                  ? projects.length
+                  : projects.filter((p) => p.capability === cat.key).length;
+              if (count === 0 && cat.key !== "all") return null;
+              const active = activeGroup === cat.key;
+                            return (
                 <button
-                  key={opt}
+                  key={cat.key}
                   type="button"
-                  onClick={() => setSortBy(opt)}
-                  data-umami-event="catalog-sort"
-                  data-umami-event-sort={opt}
-                  className={`catalog-sort__btn${sortBy === opt ? " catalog-sort__btn--active" : ""}`}
+                  aria-pressed={active}
+                  id={`catalog-filter-${cat.key}`}
+                  onClick={() => setActiveGroup(cat.key)}
+                  data-umami-event="catalog-filter"
+                  data-umami-event-group={cat.key}
+                  className={`catalog-pill${active ? " catalog-pill--active" : ""}`}
+                  style={
+                    { "--pill-accent": cat.color } as React.CSSProperties
+                  }
                 >
-                  {sortLabels[opt]}
+                  <span className="catalog-pill__label">{cat.label}</span>
+                  <span className="catalog-pill__count" aria-label={`${count} projects`}>
+                    {count}
+                  </span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
+
+        </div>
       </div>
 
-      {mainView === "catalog" ? (
+      <p className="catalog-results-meta" aria-live="polite">
+        <span className="catalog-results-meta__n">{filtered.length}</span>
+        <span>
+          {" "}
+          project{filtered.length !== 1 ? "s" : ""} shown
+        </span>
+        {scopeLabel && (
+          <span className="catalog-results-meta__scope">
+            {" "}
+            · {scopeLabel}
+          </span>
+        )}
+        {!scopeLabel && <span> · ranked, strongest first</span>}
+      </p>
+
+      {filtered.length === 0 ? (
+        <div className="catalog-empty">
+          <p>No projects match this filter.</p>
+          <button
+            type="button"
+            className="detail-cta detail-cta--secondary"
+            onClick={() => setActiveGroup("all")}
+          >
+            Clear filter
+          </button>
+        </div>
+      ) : showBands ? (
         <>
-          <p className="catalog-results-meta">
-            <span className="catalog-results-meta__n">{filtered.length}</span>
-            <span>
-              {" "}
-              project{filtered.length !== 1 ? "s" : ""} shown
-            </span>
-            {scopeLabel && (
-              <span className="catalog-results-meta__scope">
-                {" "}
-                · {scopeLabel}
-              </span>
-            )}
-          </p>
-
-          <div className="catalog-grid">
-            {filtered.map((project, i) => (
-              <div
-                key={project.slug}
-                className="animate-fade-up"
-                style={{ animationDelay: `${i * 40}ms` }}
-              >
-                <ProjectCard
-                  project={project}
-                  registryIndex={projects.findIndex(
-                    (p) => p.slug === project.slug
-                  )}
-                />
-              </div>
-            ))}
-          </div>
-
-          {filtered.length === 0 && (
-            <div className="catalog-empty">
-              No projects in this category.
+          <section className="projects-leads" aria-labelledby="projects-leads-heading">
+            <h2 id="projects-leads-heading" className="category-group__title">
+              Lead work
+            </h2>
+            <div className="lead-grid">
+              {leadProjects(filtered).map((p, i) => (
+                <LeadProjectCard key={p.slug} project={p} rank={i + 1} />
+              ))}
             </div>
-          )}
+          </section>
+          <CapabilityGroups ranked={filtered} registrySlugs={registrySlugs} />
         </>
       ) : (
-        <div className="catalog-pr-panel">
-          <p className="catalog-results-meta catalog-results-meta--prs">
-            Open pull requests across all catalog repositories (GitHub token
-            required for private repos).
-          </p>
-          <PullRequestsPanel />
+        <div className="catalog-grid">
+          {filtered.map((project) => (
+            <ProjectCard
+              key={project.slug}
+              project={project}
+              registryIndex={registryIndex.get(project.slug) ?? -1}
+            />
+          ))}
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
-const port = 3100;
+const rawPort = process.env.VISUAL_TEST_PORT;
+const parsed = rawPort === undefined ? NaN : Number(rawPort);
+const port = Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535 ? parsed : 3100;
 
 export default defineConfig({
   testDir: "./tests/visual",
@@ -25,7 +27,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `npm run build && PORT=${port} node scripts/start-standalone.mjs`,
+    command: `ACTIVITY_USE_FIXTURES=1 npm run build && ACTIVITY_USE_FIXTURES=1 PORT=${port} node scripts/start-standalone.mjs`,
     url: `http://127.0.0.1:${port}`,
     timeout: 180_000,
   },

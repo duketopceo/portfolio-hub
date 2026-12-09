@@ -26,11 +26,11 @@ I build OpenRouter-native systems that compound — agent harnesses, knowledge l
 
 ## What Cosmic Intelligence is
 
-**Cosmic Intelligence** is the brand and design system for this portfolio — Star Chart survey-plate dark UI, one teal signal, modular “worlds” on orbital rails, and dossier pages for each repository. It is the canonical hub; other projects in the ecosystem link back here.
+**Cosmic Intelligence** is the brand and design system for this portfolio — deep-space dark UI, white-on-black Star Chart survey plates, modular “worlds” on orbital rails, and dossier pages for each repository. It is the canonical hub; other projects in the ecosystem link back here.
 
 The homepage is not a flat project list. It is a **solar map**:
 
-- **Primary orbit** — five featured systems (Khan, Kurultai, Pace Server, OpenRouter Demos, Stratum Engine)
+- **Primary orbit** — five featured systems (Pace Server, Argus, Tallyline, Kurultai, Orchestral)
 - **Secondary orbit** — the remaining catalog worlds on offset double rings (same planet module, scaled down)
 - **Activity strip** — GitHub App history ingested (~90 days), displayed as condensed charts + grouped PRs with a **7d / 30d / 90d** range toggle
 
@@ -55,6 +55,10 @@ All projects live in **`src/data/projects.ts`** — the single source of truth. 
 **Activity pipeline:** GitHub App → `src/lib/github-activity.ts` (~90d ingest, ISR) → `src/lib/activity-aggregate.ts` (by day/week, by PR) → `ActivityCondensedPanel`.
 
 ---
+
+The five lead planets on `/` are 3D bodies described by a declarative
+`planetVisual` spec in each catalog JSON file. To add, restyle or swap a
+planet, see [docs/planets.md](docs/planets.md).
 
 ## Local development
 

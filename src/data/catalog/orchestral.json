@@ -1,0 +1,111 @@
+{
+  "slug": "orchestral",
+  "order": 39,
+  "curated": {
+    "displayName": "Orchestral",
+    "tagline": "OpenRouter eval harness for cheap orchestrator + worker stacks",
+    "outcome": "Measures whether cheap orchestrator and worker models pass real tasks, and prices every pass.",
+    "measured": [
+      {
+        "label": "Pass rate",
+        "value": "14 of 16 runs (88%)",
+        "source": "Orchestral run group planner-fix-2026-11-10, after the planner list-plan fix (duketopceo/orchestral PR #211)",
+        "measuredOn": "2026-11-10",
+        "method": "Cheapest pairing in the model catalog (deepseek-v4-flash-0731 orchestrating glm-5.3-flash), 4 tasks x 4 replicates, mechanical verdict with no LLM judge. Counted over all 16 runs started (passed / total). The two failures are both constraint-product-blurb validation failures. Before the fix, the same measurement scored 11 of 16 (69%) because 4 api-order-lookup runs died on a top-level JSON list plan."
+      },
+      {
+        "label": "Cost per pass",
+        "value": "$0.0012",
+        "source": "Orchestral run group planner-fix-2026-11-10, after the planner list-plan fix (duketopceo/orchestral PR #211)",
+        "measuredOn": "2026-11-10",
+        "method": "Total OpenRouter-reported cost of the group ($0.0162 over 16 runs) divided by the 14 passes, billed to the dedicated Orchestral eval key."
+      }
+    ],
+    "description": "Eval harness that tests whether a cheap orchestrator plus cheap workers can produce frontier-quality output through OpenRouter routing.",
+    "category": "ai",
+    "capability": "evals-routing",
+    "type": "experiment",
+    "featured": true,
+    "planetVisual": {
+      "size": "lg",
+      "shape": "sphere",
+      "color": "#FFFFFF",
+      "moons": [
+        {
+          "label": "OpenRouter",
+          "kind": "stack"
+        },
+        {
+          "label": "Eval",
+          "kind": "stack"
+        }
+      ],
+      "surface": "cratered",
+      "seed": 43,
+      "tilt": -18,
+      "rotationSpeed": 0.06
+    },
+    "techStack": [
+      "Python",
+      "OpenRouter",
+      "Eval",
+      "LLM"
+    ],
+    "private": false,
+    "media": {
+      "release": {
+        "url": "https://media.luke-the-duke.com/demos/orchestral-explainer-2026-11-15.mp4",
+        "poster": "https://media.luke-the-duke.com/demos/orchestral-explainer-2026-11-15-poster.jpg",
+        "captions": "/media/captions/orchestral-demo.vtt",
+        "transcript": "A narrated walkthrough of Orchestral: a cheap planner and six cheap workers handle an invoice-extraction task, every call is priced, and a plain pass/fail check scores the run. It then compares two planner teams and shows sixteen runs of the cheapest team, 14 of 16 passed.",
+        "sanitized": true
+      },
+      "demo": {
+        "url": "https://media.luke-the-duke.com/demos/orchestral-demo.mp4",
+        "poster": "https://media.luke-the-duke.com/demos/orchestral-demo-poster.jpg",
+        "transcript": "A 20-second terminal recording: orchestral's leaderboard ranks orchestrator and worker pairings by pass rate and cost per pass, then the pairings report shows quality per dollar. Model names are anonymized.",
+        "sanitized": true
+      }
+    },
+    "highlights": [
+      "Orchestrator + worker eval design",
+      "OpenRouter multi-model routing",
+      "Cost-quality frontier measurement"
+    ],
+    "architecture": "Prompt bench → orchestrator → worker pool → scoring → report",
+    "showcaseCard": {
+      "tier": "A",
+      "thumbnail": "/media/thumbs/orchestral.webp",
+      "thumbnailAlt": "Frame from the Orchestral explainer: sixteen runs of the cheapest team, 14 of 16 passed.",
+      "skills": [
+        "Python",
+        "OpenRouter",
+        "Eval",
+        "LLM"
+      ],
+      "roadmap": {
+        "started": {
+          "date": "2026-09-09",
+          "summary": "First commit: an eval harness asking whether a cheap planner plus cheap workers matches frontier output through OpenRouter."
+        },
+        "done": [
+          "Core harness: YAML specs, plan, delegate, assemble, per-pair scoring and cost metering",
+          "Anti-gaming stack: spec anchors, holdout set, audit gate, tautology detection",
+          "Observatory SPA and isolated execution through a CubeSandbox adapter",
+          "Fail-closed publication and spec self-check",
+          "v3 task family machinery with pinned real-repo fixtures"
+        ],
+        "next": [
+          "Gauntlet reels: a video artifact per model run",
+          "Jev A/B lane: the headline experiment, run it",
+          "v3 task curation and calibration"
+        ],
+        "source": "orchestral ROADMAP.md (updated 2026-10-13, read 2026-11-14); first commit from git log"
+      }
+    }
+  },
+  "github": {
+    "repoName": "orchestral",
+    "owner": "duketopceo"
+  }
+}

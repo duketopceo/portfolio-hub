@@ -1,0 +1,136 @@
+{
+  "slug": "argus",
+  "order": 2,
+  "curated": {
+    "displayName": "Argus",
+    "tagline": "Vision-model E2E testing — record once, fingerprint-cache every step, heal on drift, cost-metered per run",
+    "outcome": "Vision-model end-to-end tests that replay free from cache, heal only when the UI drifts, and report a dollar figure per run.",
+    "measured": [
+      {
+        "label": "Cold run, gemini-2.5-flash-lite",
+        "value": "$0.0014, 3 of 3 pass",
+        "source": "Argus eval report docs/evals/2026-09-30.md (evals/results/2026-09-30T06-28-49-359Z.json)",
+        "measuredOn": "2026-09-30",
+        "method": "Argus's own eval suite: 3 tasks against a static fixture with an empty cache; vision spend metered per call from OpenRouter cost. One run per model; this is the run matching the committed report, and two other recorded runs of the suite cost $0.0016 and $0.0379 for gemini-2.5-flash-lite."
+      },
+      {
+        "label": "Cold run, kimi-k2.5",
+        "value": "$0.088, 2 of 3 pass",
+        "source": "Argus eval report docs/evals/2026-09-30.md (evals/results/2026-09-30T06-28-49-359Z.json)",
+        "measuredOn": "2026-09-30",
+        "method": "Same suite and fixture, empty cache, one run. Two of three tasks passed; the failures are listed in the report."
+      },
+      {
+        "label": "Warm replay vision calls",
+        "value": "0 of 6",
+        "source": "Argus eval report docs/evals/2026-09-30.md (evals/results/2026-09-30T06-28-49-359Z.json)",
+        "measuredOn": "2026-09-30",
+        "method": "gemini-2.5-flash-lite re-run on the fingerprint cache: the cold run made 6 vision calls, the warm run 0. The kimi-k2.5 warm run made 4 calls."
+      }
+    ],
+    "description": "Argus is an open-source, self-hosted vision-model E2E harness — the open TestDriver alternative. Record a flow once, replay near-free on fingerprint cache, heal only on UI drift, and report results as a check + comment on the GitHub PR. Every vision call is metered from OpenRouter per-call cost into a per-run dollar figure. A grounding specialist model can drive element location verified against the DOM, and an opt-in sandbox lane reproduces code-review findings in a hardened network-less container — a finding that fails on head and passes on base is stamped reproduced.",
+    "category": "ai",
+    "capability": "evals-routing",
+    "type": "library",
+    "featured": true,
+    "planetVisual": {
+      "size": "lg",
+      "shape": "sphere",
+      "color": "#FFFFFF",
+      "rings": [
+        {
+          "opacity": 0.24,
+          "tilt": -16,
+          "inner": 1.45,
+          "outer": 1.78,
+          "bands": 1
+        }
+      ],
+      "moons": [
+        {
+          "label": "Playwright",
+          "kind": "stack"
+        },
+        {
+          "label": "OpenRouter",
+          "kind": "stack"
+        }
+      ],
+      "surface": "ice",
+      "seed": 31,
+      "tilt": 22,
+      "rotationSpeed": -0.07,
+      "atmosphere": {
+        "strength": 0.24
+      }
+    },
+    "demoUrl": "/projects/argus#demo",
+    "media": {
+      "release": {
+        "url": "https://media.luke-the-duke.com/launch/argus-16x9.mp4",
+        "poster": "https://media.luke-the-duke.com/launch/argus-poster.jpg",
+        "transcript": "A launch film for Argus, the vision-model end-to-end testing tool that records once and heals on drift."
+      },
+      "demo": "to-record"
+    },
+    "techStack": [
+      "TypeScript",
+      "Playwright",
+      "OpenRouter",
+      "GitHub Actions",
+      "Docker"
+    ],
+    "private": false,
+    "highlights": [
+      "Cache-first replay — zero vision calls on unchanged UI",
+      "Cost-explicit — per-run dollar figure on the PR report",
+      "Heal-on-drift with reviewable cache diffs",
+      "Sandbox lane reproduces review findings, stamped not suspected",
+      "CodeRabbit-style review surface — formal GitHub reviews that satisfy required-approvals",
+      "Published npm package argus-reviewer-e2e (v0.3.x)"
+    ],
+    "architecture": "Record (Playwright + vision model) → fingerprint cache → replay/heal → GitHub check + formal review with per-call cost ledger",
+    "businessContext": "Selector-based E2E is brittle and vision E2E is expensive. Argus makes vision testing cost-predictable: cache hits are free, heals are reviewable, and every run carries an exact dollar figure.",
+    "scopeAndScale": "Published npm package (argus-reviewer-e2e), GitHub Action runner, self-hosted. BYOK via OPENROUTER_API_KEY with hard budget caps.",
+    "engineeringDecisions": [
+      "Fingerprint cache over re-invocation — Vision calls only on drift, not every run",
+      "DOM-verified grounding — Model coordinate output checked against the DOM before any click",
+      "Cost ledger first-class — Per-call OpenRouter pricing rolled into the run report"
+    ],
+    "showcaseCard": {
+      "tier": "A",
+      "thumbnail": "/media/thumbs/argus.webp",
+      "thumbnailAlt": "Argus verdict comment on a pull request: findings, lanes and the metered spend.",
+      "skills": [
+        "TypeScript",
+        "Playwright",
+        "OpenRouter",
+        "GitHub Actions",
+        "Docker"
+      ],
+      "roadmap": {
+        "started": {
+          "date": "2026-09-08",
+          "summary": "First commit: an execution-backed pull request reviewer."
+        },
+        "done": [
+          "Proof and adoption: demo assets, npm trusted publishing, clean-install smoke in CI",
+          "Execution-backed review: probe lane and sandbox regression probes",
+          "v0.5.0: nit consolidation, deterministic rules lane, scan, eval corpus, incremental review",
+          "GitHub App onboarding and init --pr"
+        ],
+        "next": [
+          "Live Agent Zero verification, blocked on the upstream marketplace listing",
+          "Runner health dashboard",
+          "Org spend alerts and caps",
+          "GitHub Enterprise support"
+        ],
+        "source": "Argus ROADMAP.md status snapshot 2026-10-11 (read 2026-11-14); first commit from git log"
+      }
+    }
+  },
+  "github": {
+    "repoName": "Argus",
+    "owner": "duketopceo"
+  }
+}

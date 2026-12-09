@@ -1,3 +1,5 @@
+import type { CapabilityId } from "@/data/capability-meta";
+import type { PlanetAtmosphereSpec, PlanetSurface } from "@/lib/planet-spec";
 export interface GitHubRepo {
   name: string;
   /** Owner login. Required to key repos by owner+name — a name-only key lets a
@@ -54,19 +56,115 @@ export interface PlanetMoonConfig {
 
 export interface PlanetRingConfig {
   color?: string;
+  /** Overall visibility 0..1. */
   opacity?: number;
-  /** Ellipse tilt in degrees */
+  /** Inclination off the planet's equatorial plane, degrees. */
   tilt?: number;
+  /** Inner / outer edge as multiples of the planet radius. */
+  inner?: number;
+  outer?: number;
+  /** Dark gaps cut into the ring (0..8). */
+  bands?: number;
 }
 
-/** Per-world visual module config for homepage orbits. */
+/**
+ * PlanetSpec: per-world visual module config for the homepage orbit map,
+ * authored as `curated.planetVisual` in the catalog JSON. Every field is
+ * optional; `resolvePlanetVisual` fills deterministic defaults. See
+ * docs/planets.md.
+ */
 export interface PlanetVisualConfig {
   size?: PlanetSize;
+  /** Static-plate/line-art silhouette only; 3D bodies are always spheres. */
   shape?: PlanetShape;
-  /** Override category accent hex */
+  /** Override category accent hex (the base of the derived palette). */
   color?: string;
+  /** Procedural surface type. */
+  surface?: PlanetSurface;
+  /** Explicit [low, mid, high] colours, overriding the derived palette. */
+  palette?: [string, string, string];
+  /** Noise seed; same seed gives the same planet. Defaults from the slug. */
+  seed?: number;
+  /** Axial tilt in degrees. */
+  tilt?: number;
+  /** Spin in radians per second; negative spins the other way. */
+  rotationSpeed?: number;
+  /** Thin lit-limb rim, drawn inside the silhouette (never an outer glow). */
+  atmosphere?: PlanetAtmosphereSpec;
   rings?: PlanetRingConfig[];
   moons?: PlanetMoonConfig[];
+}
+
+/** One recorded video. `captions` is a path under the site origin. */
+export interface MediaAsset {
+  url: string;
+  poster?: string;
+  captions?: string;
+  transcript: string;
+}
+
+/** Present, still to be recorded, or not applicable. */
+export type MediaSlot = MediaAsset | "to-record" | "n/a";
+
+/** The video asset in a slot, or null when it is unrecorded or not applicable. */
+export function mediaAsset(slot: MediaSlot): MediaAsset | null {
+  return typeof slot === "string" ? null : slot;
+}
+
+export type MediaKind = "release" | "demo";
+
+export interface ProjectMedia {
+  release: MediaSlot;
+  demo: MediaSlot;
+}
+
+/** Hand-written showcase copy for a private project. Never fetched at runtime. */
+export interface ProjectShowcase {
+  whatItIs: string;
+  whoItsFor: string;
+  whatLukeBuilt: string;
+  stack: string[];
+  status: string;
+  problem?: string;
+  approach?: string;
+  architecture?: string;
+  outcomes?: string;
+}
+
+/** Readiness tier: A full video, B short video of at least 15 s, C GIF only. */
+export type ShowcaseTier = "A" | "B" | "C";
+
+export interface ShowcaseLoop {
+  url: string;
+  poster: string;
+  alt: string;
+}
+
+export interface ShowcaseRoadmap {
+  started: { date: string; summary: string };
+  done: string[];
+  next: string[];
+  source: string;
+}
+
+/** Showcase card slots; every field but `tier` is optional. */
+export interface ShowcaseCardData {
+  tier: ShowcaseTier;
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  gif?: ShowcaseLoop;
+  video?: MediaAsset;
+  skills?: string[];
+  roadmap?: ShowcaseRoadmap;
+}
+
+/** A recorded measurement: where, when and how it was taken travel with the value. */
+export interface ProjectMeasure {
+  label: string;
+  value: string;
+  source: string;
+  measuredOn: string;
+  method: string;
 }
 
 export interface ProjectConfig {
@@ -78,8 +176,14 @@ export interface ProjectConfig {
   tagline: string;
   description: string;
   category: ProjectCategory;
+  /** Capability group; present on every listed entry. */
+  capability?: CapabilityId;
   type: ProjectType;
   featured: boolean;
+  /** One factual sentence shown first on lead cards. */
+  outcome?: string;
+  /** Recorded measurements; absent when none could be measured honestly. */
+  measured?: ProjectMeasure[];
   /**
    * Homepage orbit tier. Default: featured five → secondary orbit for the rest.
    * Set `catalog-only` to keep a project off the homepage rings (grid/dossier only).
@@ -90,8 +194,17 @@ export interface ProjectConfig {
   liveUrl?: string;
   /** Embeddable demo URL (for iframe preview) — may differ from liveUrl */
   demoUrl?: string;
-  /** Hosted walkthrough video (e.g. R2 mp4) for project dossier */
-  demoVideoUrl?: string;
+  /** Release video and demo recording for the dossier; shown on private
+   *  entries too. Video assets live on the existing media host only. */
+  media: ProjectMedia;
+  /** Hand-written card shown in place of activity/README on private entries. */
+  showcase?: ProjectShowcase;
+  /** Showcase card slots: tier, loop, skills, roadmap (docs/showcase). */
+  showcaseCard?: ShowcaseCardData;
+  /** Marks this entry as a component of the named parent: no dossier of its own. */
+  parentSlug?: string;
+  /** Marks archived work listed under "earlier work" on /projects: no dossier. */
+  era?: "earlier";
   /** If true, liveUrl can be iframed on the detail page */
   embeddable?: boolean;
   /** If true, the demo subdomain is offline — show a static preview instead of iframe */
@@ -116,6 +229,12 @@ export interface ProjectConfig {
   finishLine?: string;
 }
 
+export interface LatestRelease {
+  tag: string;
+  publishedAt: string;
+  url: string;
+}
+
 export interface EnrichedProject extends ProjectConfig {
   repo: GitHubRepo | null;
   lastUpdated: string;
@@ -124,8 +243,12 @@ export interface EnrichedProject extends ProjectConfig {
   languages: string[];
   stars: number;
   forks: number;
+  /** Public repo topics for card chips. Always empty for private entries. */
+  topics?: string[];
   /** Open issues count from GitHub when token can read the repo */
   openIssuesCount: number;
+  /** Latest published GitHub release. Public repos only; never set for private entries. */
+  latestRelease?: LatestRelease;
   /** Combined CI status when checks API available */
   ciStatus: "success" | "failure" | "pending" | "unknown" | null;
   /**

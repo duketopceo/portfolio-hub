@@ -1,0 +1,57 @@
+/* Cosmic background: deep space and stars. The live WebGL starfield
+   (components/scene/Starfield.tsx) draws over a pre-rendered SVG still made by
+   the same generator; the scrim and vignette sit above both. BRAND.md "Motion
+   & Canvas Layers". Everything here is decorative; the canvas never carries
+   meaning. */
+
+.cosmos-plate {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* The container query below switches the still by aspect ratio. */
+  container-type: size;
+  transition: opacity 900ms ease;
+}
+
+/* Static starfield: a pre-rendered SVG still (scripts/generate-starfield-still.mjs).
+   Wide for landscape, tall for portrait. */
+.cosmos-stars-still {
+  position: absolute;
+  inset: 0;
+  background: url("/brand/starfield-still-wide.svg") center / cover no-repeat;
+  pointer-events: none;
+}
+
+@container (max-aspect-ratio: 20/21) {
+  .cosmos-stars-still {
+    background-image: url("/brand/starfield-still-tall.svg");
+  }
+}
+
+/* Hand the stage to the WebGL scene only after its first rendered frame. */
+.cosmic-bg[data-scene="live"] .cosmos-plate {
+  opacity: 0;
+}
+
+/* Legibility layers over both renditions: a soft overall dim, a little more
+   toward the side edges. */
+.cosmic-bg__scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.2) 36%, rgba(0, 0, 0, 0.2) 64%, rgba(0, 0, 0, 0.5)),
+    rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-plate {
+    transition: none;
+  }
+}
+
+@media print {
+  .cosmos-plate {
+    display: none;
+  }
+}

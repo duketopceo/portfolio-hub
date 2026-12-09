@@ -1,0 +1,107 @@
+{
+  "slug": "tallyline",
+  "order": 54,
+  "curated": {
+    "displayName": "Tallyline",
+    "tagline": "Self-hostable, agent-native issue tracker where humans and agents share one board",
+    "outcome": "An agent-native issue tracker where people and agents move work through one state machine, live at tallyline.app.",
+    "description": "Self-hostable, agent-native issue tracker where humans and AI agents work the same board. Issues move through one state machine whether a person or an agent moves them, and every change is written to an append-only event log with the actor's identity. Agents reach the board through an MCP server, a CLI with JSON output, or a REST API. AGPL-3.0, with the MCP server and CLI under MIT.",
+    "category": "apps",
+    "capability": "platforms-web",
+    "type": "platform",
+    "featured": true,
+    "planetVisual": {
+      "size": "lg",
+      "shape": "sphere",
+      "color": "#FFFFFF",
+      "surface": "rocky",
+      "seed": 11,
+      "tilt": 16,
+      "rotationSpeed": 0.08,
+      "atmosphere": {
+        "strength": 0.14
+      },
+      "rings": [],
+      "moons": [
+        {
+          "label": "MCP",
+          "kind": "stack"
+        },
+        {
+          "label": "Postgres",
+          "kind": "stack"
+        },
+        {
+          "label": "tallyline",
+          "kind": "live",
+          "href": "https://tallyline.app"
+        }
+      ]
+    },
+    "liveUrl": "https://tallyline.app",
+    "techStack": [
+      "TypeScript",
+      "Next.js",
+      "Hono",
+      "Postgres",
+      "MCP",
+      "Docker"
+    ],
+    "private": false,
+    "highlights": [
+      "Humans and agents move issues through one state machine, with an append-only event log attributed to the actor",
+      "Three ways in for agents: an MCP server (stdio and Streamable HTTP), a CLI with --json output, and a REST API with an OpenAPI document",
+      "Keyboard-first web app: issue list, board, triage inbox, review queue, cycles, insights and a roadmap timeline",
+      "Self-hostable with Docker Compose and Postgres; AGPL-3.0, MCP server and CLI under MIT",
+      "v1.0.0 shipped 2026-10-10"
+    ],
+    "architecture": "Web UI, agents (MCP, CLI, REST), GitHub App and Slack → Hono API (state machine, auth, scopes) → Postgres (issues + event log) → signed webhooks and agent harness dispatch",
+    "media": {
+      "release": {
+        "url": "https://media.luke-the-duke.com/demos/tallyline-demo.mp4",
+        "poster": "https://media.luke-the-duke.com/demos/tallyline-demo-poster.jpg",
+        "captions": "/media/captions/tallyline-demo.vtt",
+        "transcript": "A narrated walkthrough of Tallyline: a person moves a ticket with the keyboard, an agent claims, comments on and moves a ticket through the MCP server with every action logged, then the roadmap and client overview. It closes on the licence (AGPL-3.0) and stack.",
+        "sanitized": true
+      },
+      "demo": "to-record"
+    },
+    "showcaseCard": {
+      "tier": "A",
+      "thumbnail": "/media/thumbs/tallyline.webp",
+      "thumbnailAlt": "Frame from the Tallyline explainer: the board with tickets in triage, backlog, todo and in progress.",
+      "skills": [
+        "TypeScript",
+        "Next.js",
+        "Hono",
+        "Postgres",
+        "MCP",
+        "Docker"
+      ],
+      "roadmap": {
+        "started": {
+          "date": "2026-10-08",
+          "summary": "First commit: a project tracker for Luke's own projects, planned as a self-hosted Linear replacement."
+        },
+        "done": [
+          "Safety and PM-ready units: plan import, project pages, weekly cycles, search, agent inbox",
+          "CLI, installer and bring-your-own AI provider with a spend limit",
+          "Mobile server: QR pairing, push relay, delta reads",
+          "iOS app: offline outbox, widgets, share sheet, TestFlight",
+          "Release v2.0.0"
+        ],
+        "next": [
+          "Cloud beta units in review",
+          "Backups, deploys and Kate import, which need Luke",
+          "Push relay with the Apple key",
+          "External TestFlight and App Store submission"
+        ],
+        "source": "tallyline ROADMAP.md Done and Open tables (status 2026-11-05, read 2026-11-14); first commit from git log"
+      }
+    }
+  },
+  "github": {
+    "repoName": "tallyline",
+    "owner": "duketopceo"
+  }
+}

@@ -36,10 +36,13 @@ only extend `UmamiOutbound` for scroll/visibility/lifecycle signals.
 | `demo-embed-load` / `demo-launch` / `demo-open-external` | `demo`/`url` | Demo embeds and launch CTAs |
 | `intro-choice` / `intro-dismiss` | `destination` | First-visit overlay |
 | `catalog-view` | `view` | Registry ↔ Open PRs toggle |
-| `catalog-filter` | `category` | Category pills on `/projects` |
+| `signal-project` | `slug`, `state` (moving/quiet) | Project link in the home engineering-signal glance |
+| `catalog-filter` | `group` | Capability pills on `/projects` |
+| `sphere-dot-open` | `slug` | A dot on the project sphere (home and `/projects`) |
 | `catalog-sort` | `sort` | recent/name/stars |
 | `scroll-depth` | `depth` (25/50/75/100), `page` | `/projects/*`, `/demos/*` — once per threshold |
 | `dossier-section-view` | `page`, `section` | `DossierSection`/`EvidencePanel` entering viewport (deep pages only) |
+| `media-play` | `kind` (release/demo), `slug` | Play button on a dossier video |
 | `not-found` | `path` | 404 page mount |
 | `outbound-link` | `url` (host), `from` | Any external link without an explicit event |
 

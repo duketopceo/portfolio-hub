@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Archivo, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
-import WelcomeIntro from "@/components/WelcomeIntro";
-import CardTorch from "@/components/CardTorch";
 import UmamiOutbound from "@/components/UmamiOutbound";
 import { SiteBackground, SiteFooter } from "@/components/SiteChrome";
+import Footer from "@/components/Footer";
+import CosmosPlate from "@/components/cosmos/CosmosPlate";
 
 /** Star Chart system: Archivo industrial grotesk (display + body), JetBrains Mono for all meta/labels */
 const archivo = Archivo({
@@ -51,6 +51,14 @@ export const metadata: Metadata = {
   },
 };
 
+/** Edge to edge on iPhone (safe-area insets in CSS keep content clear of the notch); true-black browser chrome. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#000000",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -61,14 +69,14 @@ export default function RootLayout({
       <body
         className={`${archivo.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <SiteBackground />
-        <WelcomeIntro />
+        <SiteBackground plate={<CosmosPlate />} />
 
         <Header />
         <main className="flex-1 relative animate-page-in">{children}</main>
-        <SiteFooter />
+        <SiteFooter>
+          <Footer />
+        </SiteFooter>
         <UmamiOutbound />
-        <CardTorch />
         <Script
           src="https://analytics.pacehq.io/script.js"
           data-website-id="85c70ffd-c5dc-4f8a-a18e-b13bbe101904"

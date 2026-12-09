@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
-import { projectConfigs } from "@/data/projects";
+import { listedProjects } from "@/lib/catalog";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = "https://luke-the-duke.com";
 
-  const projectPages = projectConfigs.map((p) => ({
+  const projectPages = listedProjects().map((p) => ({
     url: `${base}/projects/${p.slug}`,
     lastModified: new Date(),
     changeFrequency: "weekly" as const,
@@ -25,49 +25,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
-      url: `${base}/openrouter`,
+      url: `${base}/projects/sphere`,
       lastModified: new Date(),
       changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${base}/demos`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${base}/demos/argus`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${base}/demos/kurultai`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${base}/demos/dayflow`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${base}/now`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
+      priority: 0.5,
     },
     {
       url: `${base}/about`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${base}/contact`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.8,

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { forbidden } from "./lib/privacy-patterns.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const scannedRoots = ["src", "public", "docs", "scripts", "tests", ".github"];
@@ -19,31 +20,12 @@ const extensions = new Set([
   ".yml",
 ]);
 const skippedNames = new Set(["package-lock.json", "bun.lock"]);
-const skippedDirectories = new Set(["__screenshots__", "node_modules"]);
-
-const forbidden = [
-  {
-    label: "personal Gmail mailbox",
-    pattern: /[a-z0-9._%+-]+@gmail\.com/i,
-  },
-  {
-    label: "employer mailbox",
-    pattern: /luke\.k@bartlettroofs\.com/i,
-  },
-  {
-    label: "telephone link",
-    pattern: /\bhref\s*=\s*["']\s*tel\s*:/i,
-  },
-  {
-    label: "phone number",
-    pattern: /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/,
-  },
-  {
-    label: "precise coordinates",
-    pattern:
-      /(?:\b-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\b|\b-?\d{1,3}\.\d{3,}\s*°\s*[NSEW]\b)/i,
-  },
-];
+const skippedDirectories = new Set([
+  "__screenshots__",
+  "node_modules",
+  ".artifacts",
+  "test-results",
+]);
 
 function lineOf(source, index) {
   return source.slice(0, index).split("\n").length;

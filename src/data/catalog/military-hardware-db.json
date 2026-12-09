@@ -1,0 +1,79 @@
+{
+  "slug": "military-hardware-db",
+  "order": 17,
+  "curated": {
+    "displayName": "Open Military Hardware DB",
+    "tagline": "Comprehensive open-source weapons systems database — air, land, sea, munitions",
+    "description": "Open-source intelligence database cataloging 183 military hardware platforms across air, land, sea, munitions, and software domains. Features a FastAPI REST API with filtering, pagination, and comparison endpoints. The React frontend provides an intelligence console with platform explorer, analytics dashboard, and side-by-side comparison tools. Includes SIPRI military expenditure data, 675 source citations, and role classification for every platform.",
+    "category": "osint",
+    "capability": "retrieval-memory",
+    "type": "library",
+    "featured": false,
+    "planetVisual": {
+      "size": "md",
+      "shape": "diamond",
+      "color": "#FFFFFF",
+      "moons": [
+        {
+          "label": "omhdb",
+          "kind": "live",
+          "href": "https://omhdb.luke-the-duke.com/#/"
+        }
+      ]
+    },
+    "liveUrl": "https://omhdb.luke-the-duke.com/#/",
+    "demoUrl": "https://omhdb.luke-the-duke.com/#/",
+    "embeddable": true,
+    "techStack": [
+      "Data",
+      "OSINT",
+      "JSON",
+      "Documentation"
+    ],
+    "private": false,
+    "demoOffline": false,
+    "highlights": [
+      "Comprehensive multi-domain weapons catalog",
+      "Structured data for research and analysis",
+      "Open-source intelligence methodology"
+    ],
+    "architecture": "SQLite database → FastAPI REST API → React intelligence console → Docker container → Swarm deployment",
+    "media": {
+      "release": "to-record",
+      "demo": "to-record"
+    },
+    "showcaseCard": {
+      "tier": "B",
+      "thumbnail": "/media/thumbs/military-hardware-db.webp",
+      "thumbnailAlt": "Generated line-diagram poster; the live site is offline and the repo has no screenshot.",
+      "skills": [
+        "Data",
+        "OSINT",
+        "JSON",
+        "Documentation"
+      ],
+      "roadmap": {
+        "started": {
+          "date": "2026-03-11",
+          "summary": "First commit: a sourced open database of military platforms."
+        },
+        "done": [
+          "v3.0.0: 183 platforms, 675 citations, REST API, intelligence console",
+          "JSON, CSV, SQLite and SQL exports",
+          "SIPRI spending, arms companies and transfers integrated",
+          "Docker deployment, CI and 51 tests"
+        ],
+        "next": [
+          "V3.1: 500+ platforms and PostgreSQL migration",
+          "V3.2: semantic search and RAG",
+          "V4.0: advanced frontend visualisations"
+        ],
+        "source": "open-military-hardware-db ROADMAP.md (read 2026-11-14); first commit from git log"
+      }
+    }
+  },
+  "github": {
+    "repoName": "open-military-hardware-db",
+    "owner": "duketopceo"
+  }
+}

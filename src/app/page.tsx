@@ -1,125 +1,150 @@
 import Link from "next/link";
 import { getEnrichedProjects } from "@/lib/github";
-import {
-  getHomepageOrbitProjects,
-  getHomepageSecondaryOrbitProjects,
-} from "@/lib/project-completeness";
-import { getHomepageActivityShowcase } from "@/lib/github-activity";
-import { isProjectLive } from "@/lib/deployments";
-import SolarSystemNav from "@/components/SolarSystemNav";
-import { HomeActivityShowcase } from "@/components/HomeActivityShowcase";
-import { HomeCatalogBelt } from "@/components/HomeCatalogBelt";
-import { HomeLeadSystems } from "@/components/HomeLeadSystems";
-import { MetricRow, PageShell } from "@/components/design";
+import { leadProjects, rankProjects } from "@/lib/ranking";
+import { getSignalActivity } from "@/lib/github-activity";
+import { buildSignalSummary } from "@/lib/signal-summary";
+import { SignalGlance } from "@/components/SignalGlance";
+import FilterBar from "@/components/FilterBar";
+import GravityMap from "@/components/GravityMap";
+import { toGravityInput } from "@/lib/gravity-map";
+import { toClientProject } from "@/lib/client-project";
+import { capabilityMeta, isCapabilityId } from "@/data/capability-meta";
+import { ActionRow, PageShell, SectionHeading } from "@/components/design";
 
 export const revalidate = 3600;
 
 export default async function Home() {
   const [all, activity] = await Promise.all([
     getEnrichedProjects(),
-    getHomepageActivityShowcase(),
+    getSignalActivity(),
   ]);
-  const primaryOrbit = getHomepageOrbitProjects(all);
-  const secondaryOrbit = getHomepageSecondaryOrbitProjects(all);
-  const liveCount = all.filter(isProjectLive).length;
-  const categories = new Set(all.map((p) => p.category));
-  const lead = primaryOrbit[0];
-  const registryIndex = all.map((p) => p.slug);
-  const indexOf = (list: typeof all) =>
-    list.map((p) => Math.max(registryIndex.indexOf(p.slug), 0));
+  const signal = buildSignalSummary(
+    activity.payloads,
+    {
+      fetchedAt: activity.fetchedAt,
+      source: activity.source,
+      publicSlugs: activity.publicSlugs,
+      totalProjects: activity.totalProjects,
+    },
+    activity.contributions
+  );
+  const ranked = rankProjects(all);
+  const leads = leadProjects(ranked);
 
   return (
-    <div>
-      {/* ── Master survey sheet — the first viewport is the chart plate ── */}
-      <section className="sheet" aria-label="Mission control — orbital survey">
-        <div className="sheet__plate corner-ticks">
-          {/* Sheet margins — registry marginalia */}
-          <div className="sheet__margins" aria-hidden="true">
-            <span>CI — ORBITAL REGISTRY</span>
-            <span className="hidden sm:inline">PROVO, UT — REMOTE US</span>
-            <span className="hidden md:inline">SURVEY 2026.09</span>
-            <span>SHEET 01 / 01</span>
-          </div>
-
-          <header className="sheet__head">
-            <p className="reg-label reg-label--accent sheet__eyebrow">
-              Engineering portfolio — Luke Kimball
-            </p>
-            <h1 className="sheet__title">
-              Cosmic
-              <br />
-              Intelligence
-            </h1>
-            <p className="sheet__tagline">Systems that compound.</p>
-          </header>
-
-          {/* The chart — primary orbit */}
-          <div className="sheet__chart">
-            <SolarSystemNav
-              key={lead?.slug ?? "orbit"}
-              projects={primaryOrbit}
-              registryIndexOf={indexOf(primaryOrbit)}
-            />
-          </div>
-
-          {/* Drafting title block — engineering convention, lower right */}
-          <dl className="sheet__titleblock" aria-label="Survey summary">
-            <MetricRow label="Bodies cataloged" value={all.length} />
-            <MetricRow label="Sectors" value={categories.size} />
-            <MetricRow
-              label="Live surfaces"
-              value={<span className="sheet__tb-live">{liveCount}</span>}
-            />
-            {lead && <MetricRow label="Lead system" value={lead.displayName} />}
-          </dl>
+    <div className="home">
+      {/* 1 — landing: the words on the left quarter, the gravity map on the right three quarters */}
+      <section className="landing" aria-labelledby="home-title">
+        <div className="landing__words">
+          <h1 id="home-title" className="landing__name">
+            Luke
+            <br />
+            Kimball
+          </h1>
+          <p className="landing__lede">
+            Applied AI engineer. I build agent runtimes and the platforms they
+            run on.
+          </p>
+          <nav className="landing__leads" aria-label="Lead projects">
+            <p className="landing__leads-title">Five lead projects</p>
+            <ol>
+              {leads.map((p) => (
+                <li key={p.slug}>
+                  <Link
+                    href={`/projects/${p.slug}`}
+                    prefetch={false}
+                    data-umami-event="home-lead-link"
+                    data-umami-event-slug={p.slug}
+                  >
+                    {p.displayName}
+                  </Link>
+                  <span className="landing__lead-group">
+                    {isCapabilityId(p.capability) ? capabilityMeta[p.capability].short : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <ActionRow className="landing__actions">
+            <Link
+              href="/resume"
+              className="detail-cta"
+              data-umami-event="home-cta"
+              data-umami-event-target="resume"
+            >
+              Resume →
+            </Link>
+            <Link
+              href="/hire"
+              className="detail-cta detail-cta--secondary"
+              data-umami-event="home-cta"
+              data-umami-event-target="hire"
+            >
+              Hire
+            </Link>
+          </ActionRow>
+        </div>
+        <div className="landing__map">
+          <GravityMap projects={toGravityInput(ranked)} variant="landing" />
         </div>
       </section>
 
       <PageShell className="home-flow" measure="wide">
-        <HomeLeadSystems
-          projects={primaryOrbit}
-          registryIndexOf={indexOf(primaryOrbit)}
-        />
+        {/* 2 — every project, one card each; a group picked on the map filters this grid */}
+        <section className="home-work" aria-labelledby="home-work-heading">
+          <SectionHeading
+            eyebrow="Work"
+            title={<span id="home-work-heading">Every project</span>}
+            description="Open a card for the dossier. Pick a group on the map above to filter."
+          />
+          <FilterBar
+            projects={ranked.map(toClientProject)}
+            registrySlugs={all.map((p) => p.slug)}
+          />
+          <Link
+            href="/projects"
+            className="detail-cta detail-cta--secondary home-work__all"
+            data-umami-event="home-cta"
+            data-umami-event-target="all-projects"
+          >
+            Work page, with earlier work →
+          </Link>
+        </section>
 
+        {/* 3 — compact activity strip */}
         <section
           className="home-transmissions"
           aria-labelledby="home-transmissions-heading"
         >
           <div className="home-section__head">
-            <p className="reg-label reg-label--accent">Transmissions</p>
             <h2 id="home-transmissions-heading">Recent engineering signal</h2>
-            <p>
-              The public activity digest stays compact, but now sits inside the
-              same registry grammar as the rest of the page.
-            </p>
           </div>
-          <HomeActivityShowcase data={activity} />
+          <SignalGlance summary={signal} />
         </section>
 
-        {secondaryOrbit.length > 0 && (
-          <HomeCatalogBelt
-            projects={secondaryOrbit}
-            registryIndexOf={indexOf(secondaryOrbit)}
-          />
-        )}
-
-        <section className="home-close" aria-labelledby="home-close-heading">
-          <p className="reg-label reg-label--accent">Next action</p>
-          <h2 id="home-close-heading">
-            Need the short version, or the operating context?
-          </h2>
-          <p>
-            The résumé gives the compressed timeline; the hire brief explains
-            what kind of systems I am best used on.
+        {/* 4 — closing action */}
+        <section className="home-close" aria-label="Next steps">
+          <p className="home-close__line">
+            Hiring for applied AI or agent infrastructure?
           </p>
-          <div className="home-close__actions">
-            <Link href="/resume" className="detail-nav-link">
-              Open résumé →
+          <ActionRow>
+            <Link
+              href="/hire"
+              className="detail-cta"
+              data-umami-event="home-cta"
+              data-umami-event-target="hire"
+            >
+              Work with me →
             </Link>
-            <Link href="/hire" className="detail-nav-link">
-              Open hire brief →
+            <Link
+              href="/about"
+              className="detail-cta detail-cta--secondary"
+              data-umami-event="home-cta"
+              data-umami-event-target="about"
+            >
+              About
             </Link>
-          </div>
+          </ActionRow>
         </section>
       </PageShell>
     </div>

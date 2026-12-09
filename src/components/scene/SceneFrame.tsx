@@ -10,8 +10,32 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Canvas, useFrame, type CameraProps, type RootState } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type CameraProps, type RootState } from "@react-three/fiber";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { framePolicy } from "@/lib/render-capability";
+import { probeWebGL } from "@/lib/webgl-probe";
+
+/** Frame-rate cap while a software rasteriser is drawing the scene. */
+const SOFTWARE_FPS = 10;
+
+/** True when WebGL here is a software rasteriser (see probeWebGL). */
+function isSoftwareRenderer(): boolean {
+  return probeWebGL() !== "gpu";
+}
+
+/**
+ * Software GL only: the Canvas runs frameloop "demand" and this drives a
+ * throttled invalidate loop, so animation stays time-based but the CPU
+ * rasteriser draws ~SOFTWARE_FPS frames per second instead of every rAF.
+ */
+function SoftwareThrottle() {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const id = window.setInterval(() => invalidate(), 1000 / SOFTWARE_FPS);
+    return () => window.clearInterval(id);
+  }, [invalidate]);
+  return null;
+}
 
 /**
  * Sibling overlay that drei <Html> markers portal into — outside the
@@ -34,6 +58,12 @@ interface SceneFrameProps {
   className?: string;
   camera?: CameraProps;
   dpr?: [number, number];
+  /**
+   * Keep the drawing buffer between frames (pixel readback, screenshots of the
+   * canvas). Costs memory bandwidth every frame; the always-on background
+   * turns it off.
+   */
+  preserveDrawingBuffer?: boolean;
   /**
    * Called once with `true` on the first rendered frame after the scene's
    * children (overlay markers included) have mounted, and with `false` if
@@ -89,7 +119,8 @@ export default function SceneFrame({
   fallback = null,
   className,
   camera,
-  dpr = [1, 2],
+  dpr = [1, 1.5],
+  preserveDrawingBuffer = true,
   onReadyChange,
 }: SceneFrameProps) {
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
@@ -98,7 +129,16 @@ export default function SceneFrame({
   // Optimistic: run the frame loop immediately. IO only ever downgrades to
   // paused when the surface scrolls out — hidden tabs throttle rAF anyway.
   const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
   const [ctxLost, setCtxLost] = useState(false);
+
+  // Hidden tab: stop the loop outright rather than lean on rAF throttling.
+  useEffect(() => {
+    const sync = () => setTabVisible(document.visibilityState !== "hidden");
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
 
   useEffect(() => {
     if (!hostEl || !motionOK) return;
@@ -131,6 +171,7 @@ export default function SceneFrame({
   }, []);
 
   const live = motionOK && !ctxLost;
+  const software = live && isSoftwareRenderer();
 
   // A live scene that dies (context loss, boundary error) must hand the
   // stage back to the SSR plate — report the drop so the host un-hides it.
@@ -141,20 +182,22 @@ export default function SceneFrame({
   const onFirstFrame = useCallback(() => onReadyChange?.(true), [onReadyChange]);
   const onSceneError = useCallback(() => onReadyChange?.(false), [onReadyChange]);
 
+  const policy = framePolicy({ inView: inView && tabVisible, software, dpr });
+
   return (
     <div ref={setHostEl} className={className}>
       {live ? (
         <SceneOverlayContext.Provider value={overlayEl}>
           <SceneBoundary plate={fallback} onError={onSceneError}>
             <Canvas
-              frameloop={inView ? "always" : "never"}
-              dpr={dpr}
+              frameloop={policy.frameloop}
+              dpr={policy.dpr}
               camera={camera}
               gl={{
-                antialias: true,
+                antialias: policy.antialias,
                 alpha: true,
                 powerPreference: "low-power",
-                preserveDrawingBuffer: true,
+                preserveDrawingBuffer,
               }}
               style={{ pointerEvents: "none" }}
               eventSource={hostEl ?? undefined}
@@ -163,6 +206,7 @@ export default function SceneFrame({
               {overlayEl ? (
                 <>
                   {children}
+                  {policy.throttle && <SoftwareThrottle />}
                   <FirstFrameSignal onFirstFrame={onFirstFrame} />
                 </>
               ) : null}

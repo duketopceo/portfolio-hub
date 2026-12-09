@@ -1,5 +1,5 @@
-import { GitHubRepo, EnrichedProject } from "./types";
-import { projectConfigs } from "@/data/projects";
+import { GitHubRepo, EnrichedProject, LatestRelease } from "./types";
+import { listedProjects } from "@/lib/catalog";
 import { applyDeploymentOverlay } from "@/lib/deployments";
 import { publicGithubUrl } from "@/lib/github-public-url";
 import { GITHUB_ACCOUNT_LOGIN, GITHUB_API_BASE } from "@/lib/github-constants";
@@ -12,6 +12,8 @@ import {
   rateLimitResetFromHeaders,
   type GithubRequestFailure,
 } from "./github-errors";
+import { scrubEmails } from "@/lib/readme-scrub";
+import { prepareReadmeHtml } from "@/lib/readme-html";
 import { fetchLatestCiState, type CiStateKind } from "@/lib/github-repo-api";
 
 export { GITHUB_ACCOUNT_LOGIN, GITHUB_API_BASE } from "@/lib/github-constants";
@@ -19,6 +21,11 @@ export { GITHUB_ACCOUNT_LOGIN, GITHUB_API_BASE } from "@/lib/github-constants";
 const GITHUB_USER = GITHUB_ACCOUNT_LOGIN;
 const GITHUB_API = GITHUB_API_BASE;
 const SHOWCASE_FILENAME = "SHOWCASE.md";
+
+/** Builds and visual tests set this so output never depends on live GitHub. */
+function fixturesEnabled(): boolean {
+  return process.env.ACTIVITY_USE_FIXTURES === "1";
+}
 
 /**
  * Headers for GitHub API requests (server-side only).
@@ -57,6 +64,7 @@ async function handleFailedGithubResponse(
  * Fetch all repos for the configured GitHub user / app installation.
  */
 export async function fetchAllRepos(): Promise<GitHubRepo[]> {
+  if (fixturesEnabled()) return [];
   const token = await getGithubAccessToken();
   const allRepos: GitHubRepo[] = [];
   let page = 1;
@@ -113,6 +121,7 @@ async function fetchRepoLanguages(
   repoName: string,
   owner: string = GITHUB_USER
 ): Promise<string[]> {
+  if (fixturesEnabled()) return [];
   const url = `${GITHUB_API}/repos/${owner}/${repoName}/languages`;
   try {
     const res = await fetch(url, {
@@ -131,13 +140,47 @@ async function fetchRepoLanguages(
 }
 
 /**
+ * Default branch and README path, needed to resolve relative image links.
+ * Best-effort: falls back to `main` and the repo root.
+ */
+async function fetchReadmeLocation(
+  repoName: string,
+  owner: string
+): Promise<{ branch: string; readmePath: string }> {
+  const headers = await githubAuthHeaders();
+  const base = `${GITHUB_API}/repos/${owner}/${encodeURIComponent(repoName)}`;
+  const get = async <T>(url: string): Promise<T | null> => {
+    try {
+      const res = await fetch(url, {
+        headers,
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(10_000),
+      });
+      return res.ok ? ((await res.json()) as T) : null;
+    } catch {
+      return null;
+    }
+  };
+  const [repo, readme] = await Promise.all([
+    get<{ default_branch?: string }>(base),
+    get<{ path?: string }>(`${base}/readme`),
+  ]);
+  return {
+    branch: repo?.default_branch || "main",
+    readmePath: readme?.path || "README.md",
+  };
+}
+
+/**
  * Fetch the README content for a public repo (rendered as HTML).
  * Never called for private repos on the dossier page.
  */
 export async function fetchReadme(
   repoName: string,
-  owner: string = GITHUB_USER
+  owner: string = GITHUB_USER,
+  projectNames: string[] = []
 ): Promise<string | null> {
+  if (fixturesEnabled()) return null;
   const url = `${GITHUB_API}/repos/${owner}/${repoName}/readme`;
 
   try {
@@ -161,7 +204,17 @@ export async function fetchReadme(
       return null;
     }
 
-    return await res.text();
+    const html = await res.text();
+    const { branch, readmePath } = await fetchReadmeLocation(repoName, owner);
+    return scrubEmails(
+      prepareReadmeHtml(html, {
+        owner,
+        repo: repoName,
+        branch,
+        readmePath,
+        projectNames: [repoName, ...projectNames],
+      })
+    );
   } catch (err) {
     const failure = failureFromUnknown(`fetchReadme ${repoName}`, err);
     logGithubFailure("fetchReadme", failure);
@@ -182,7 +235,7 @@ export async function fetchShowcaseMd(
   repoName: string,
   owner: string = GITHUB_USER
 ): Promise<string | null> {
-  if (!repoName) return null;
+  if (!repoName || fixturesEnabled()) return null;
 
   const url = `${GITHUB_API}/repos/${owner}/${encodeURIComponent(repoName)}/contents/${SHOWCASE_FILENAME}`;
 
@@ -199,9 +252,57 @@ export async function fetchShowcaseMd(
     if (data.name !== SHOWCASE_FILENAME) return null;
     if (!data.content || data.encoding !== "base64") return null;
 
-    return Buffer.from(data.content, "base64").toString("utf8");
+    return scrubEmails(Buffer.from(data.content, "base64").toString("utf8"));
   } catch {
     return null;
+  }
+}
+
+/**
+ * Latest published release for a PUBLIC repo. 404 means "no release" and every
+ * failure degrades to undefined, so a release lookup can never break a page or
+ * the build. Callers must not pass private repos (privacy gate).
+ */
+export async function fetchLatestRelease(
+  repoName: string,
+  owner: string = GITHUB_USER
+): Promise<LatestRelease | undefined> {
+  if (!repoName || fixturesEnabled()) return undefined;
+  const url = `${GITHUB_API}/repos/${owner}/${encodeURIComponent(repoName)}/releases/latest`;
+  try {
+    const res = await fetch(url, {
+      headers: await githubAuthHeaders(),
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      if (res.status !== 404) {
+        const failure = await handleFailedGithubResponse(
+          res,
+          `fetchLatestRelease ${repoName}`
+        );
+        logGithubFailure("fetchLatestRelease", failure);
+      }
+      return undefined;
+    }
+    const data = (await res.json()) as {
+      tag_name?: string;
+      published_at?: string | null;
+      html_url?: string;
+    };
+    if (!data.tag_name || !data.published_at || !data.html_url) return undefined;
+    if (!data.html_url.startsWith("https://github.com/")) return undefined;
+    return {
+      tag: data.tag_name,
+      publishedAt: data.published_at,
+      url: data.html_url,
+    };
+  } catch (err) {
+    logGithubFailure(
+      "fetchLatestRelease",
+      failureFromUnknown(`fetchLatestRelease ${repoName}`, err)
+    );
+    return undefined;
   }
 }
 
@@ -228,7 +329,7 @@ export async function getEnrichedProjects(): Promise<EnrichedProject[]> {
   }
 
   const enriched = await Promise.all(
-    projectConfigs.map(async (config) => {
+    listedProjects().map(async (config) => {
       const withDeploy = applyDeploymentOverlay(config);
       if (withDeploy.siteOnly) {
         return {
@@ -241,6 +342,7 @@ export async function getEnrichedProjects(): Promise<EnrichedProject[]> {
           languages: [],
           stars: 0,
           forks: 0,
+          topics: [],
           openIssuesCount: 0,
           ciStatus: null,
         } satisfies EnrichedProject;
@@ -262,6 +364,12 @@ export async function getEnrichedProjects(): Promise<EnrichedProject[]> {
         languages = [repo.language];
       }
 
+      const isPrivate = withDeploy.private || repo?.private === true;
+
+      const latestRelease = isPrivate
+        ? undefined
+        : await fetchLatestRelease(withDeploy.repoName, owner);
+
       return {
         ...withDeploy,
         githubUrl,
@@ -274,8 +382,10 @@ export async function getEnrichedProjects(): Promise<EnrichedProject[]> {
         languages,
         stars: repo?.stargazers_count || 0,
         forks: repo?.forks_count || 0,
+        topics: isPrivate ? [] : (repo?.topics ?? []).slice(0, 3),
         openIssuesCount: repo?.open_issues_count ?? 0,
         ciStatus,
+        ...(latestRelease ? { latestRelease } : {}),
       } satisfies EnrichedProject;
     })
   );
@@ -309,7 +419,7 @@ export async function getProjectBySlug(
 }
 
 export function getAllSlugs(): string[] {
-  return projectConfigs.map((p) => p.slug);
+  return listedProjects().map((p) => p.slug);
 }
 
 /**
@@ -318,21 +428,31 @@ export function getAllSlugs(): string[] {
 export async function enrichProjectActivity(
   project: EnrichedProject
 ): Promise<EnrichedProject> {
-  if (project.siteOnly || !project.repoName) return project;
+  if (project.siteOnly || !project.repoName || fixturesEnabled()) return project;
 
   const owner = project.repoOwner ?? GITHUB_USER;
   const languages = await fetchRepoLanguages(project.repoName, owner);
-  const repoRes = await fetch(
-    `${GITHUB_API}/repos/${owner}/${encodeURIComponent(project.repoName)}`,
-    {
-      headers: await githubAuthHeaders(),
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(10_000),
-    }
-  );
+  // A GitHub timeout or network error must degrade to the configured data, not
+  // throw: this runs at prerender, where a throw fails the whole build/ISR pass.
+  let repoRes: Response | null = null;
+  try {
+    repoRes = await fetch(
+      `${GITHUB_API}/repos/${owner}/${encodeURIComponent(project.repoName)}`,
+      {
+        headers: await githubAuthHeaders(),
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+  } catch (err) {
+    logGithubFailure(
+      "enrichProjectActivity",
+      failureFromUnknown(`enrichProjectActivity ${project.repoName}`, err)
+    );
+  }
 
   let ciStatus: EnrichedProject["ciStatus"] = null;
-  if (repoRes.ok) {
+  if (repoRes?.ok) {
     const repo = (await repoRes.json()) as GitHubRepo;
     const { ci } = await fetchLatestCiState(
       owner,

@@ -1,35 +1,70 @@
 import Link from "next/link";
 import { EnrichedProject } from "@/lib/types";
-import { formatDate, languageColors, catColors } from "@/lib/utils";
-import { categoryMeta } from "@/data/projects";
+import { formatMonthYear, languageColors, LANGUAGE_DOT, catColors } from "@/lib/utils";
+import { categoryMeta } from "@/data/category-meta";
+import { capabilityAccent, capabilityLabel } from "@/data/capability-meta";
 import { isProjectLive } from "@/lib/deployments";
-import { LockIcon, getCategoryIcon } from "./Icons";
+import { getCategoryIcon } from "./Icons";
 import DemoLink from "./DemoLink";
 import GithubLink from "./GithubLink";
+import ShowcaseMedia from "./showcase/ShowcaseMedia";
+import { cardOf, isShowcaseEligible } from "@/lib/showcase";
 
 interface ProjectCardProps {
   project: EnrichedProject;
   /** Stable registry index — position in projects.ts source order. */
   registryIndex?: number;
+  /** Show the themed thumbnail above the card body. Off in full-width lists (About). */
+  media?: boolean;
 }
 
 export default function ProjectCard({
   project,
   registryIndex,
+  media = true,
 }: ProjectCardProps) {
   const meta = categoryMeta[project.category];
   const hasDemo = isProjectLive(project);
   const demoUrl = project.liveUrl || project.demoUrl;
   const langColor = project.language
-    ? languageColors[project.language] || "#6B7280"
+    ? languageColors[project.language] || LANGUAGE_DOT
     : null;
-  const accentColor = catColors[project.category] || "#2DD4BF";
+  const topics = project.private ? [] : (project.topics ?? []).slice(0, 3);
+  const forks = project.private ? 0 : (project.forks ?? 0);
+  const issues = project.private ? 0 : (project.openIssuesCount ?? 0);
+  const updated = formatMonthYear(project.lastUpdated);
+  const release = project.private ? undefined : project.latestRelease;
+  const releasedOn = release ? formatMonthYear(release.publishedAt) : "";
+  const accentColor = capabilityAccent(project, catColors);
+  const showMedia = media && isShowcaseEligible(project.slug);
 
   return (
     <article
       className="cosmic-project-card group relative"
       style={{ "--card-accent": accentColor } as React.CSSProperties}
+      data-showcase-host
     >
+      {showMedia && (
+        <Link
+          href={`/projects/${project.slug}`}
+          className="cosmic-project-card__thumb"
+          prefetch={false}
+          tabIndex={-1}
+          aria-hidden="true"
+          data-umami-event="survey-file-open"
+          data-umami-event-slug={project.slug}
+          data-umami-event-source="project-card-thumb"
+        >
+          <ShowcaseMedia
+            slug={project.slug}
+            name={project.displayName}
+            capability={project.capability}
+            accent={accentColor}
+            card={cardOf(project)}
+            mode="hover"
+          />
+        </Link>
+      )}
       <Link
         href={`/projects/${project.slug}`}
         className="cosmic-project-card__main flex flex-col flex-1 text-left w-full"
@@ -45,26 +80,20 @@ export default function ProjectCard({
             </div>
             <div className="cosmic-project-card__labels">
               <span className="cosmic-card-category">
-                {meta?.label || project.category}
+                {capabilityLabel(project, meta?.label)}
               </span>
               {project.private && (
-                <LockIcon
-                  className="cosmic-project-card__lock w-3.5 h-3.5 opacity-50"
-                  aria-label="Private repository"
-                />
+                <span className="cosmic-card-pill cosmic-card-pill--private">
+                  Private
+                </span>
               )}
             </div>
           </div>
           <span className="cosmic-project-card__meta-right">
             {typeof registryIndex === "number" && registryIndex >= 0 && (
-              <span className="reg-num" aria-hidden="true">
+              <span className="reg-num cosmic-card-reg" aria-hidden="true">
                 CI-{String(registryIndex + 1).padStart(2, "0")}
               </span>
-            )}
-            {project.lastUpdated && (
-              <time className="cosmic-card-date" dateTime={project.lastUpdated}>
-                {formatDate(project.lastUpdated)}
-              </time>
             )}
           </span>
         </header>
@@ -77,11 +106,19 @@ export default function ProjectCard({
         </h3>
 
         <p
-          className="cosmic-card-desc line-clamp-3 break-words"
+          className="cosmic-card-desc line-clamp-2 break-words"
           title={project.tagline}
         >
           {project.tagline}
         </p>
+
+        {topics.length > 0 && (
+          <ul className="cosmic-card-topics" aria-label="Topics">
+            {topics.map((topic) => (
+              <li key={topic}>{topic}</li>
+            ))}
+          </ul>
+        )}
 
         <div className="cosmic-project-card__meta" aria-label="Project metadata">
           <div className="cosmic-project-card__pills">
@@ -89,7 +126,7 @@ export default function ProjectCard({
               <span className="cosmic-card-pill">
                 <span
                   className="cosmic-card-pill__dot"
-                  style={{ backgroundColor: langColor || "#6B7280" }}
+                  style={{ backgroundColor: langColor || LANGUAGE_DOT }}
                 />
                 {project.language}
               </span>
@@ -107,6 +144,44 @@ export default function ProjectCard({
                 {project.stars}
               </span>
             )}
+            {forks > 0 && (
+              <span
+                className="cosmic-card-pill cosmic-card-pill--muted"
+                title={`${forks} forks`}
+              >
+                <svg
+                  className="w-3.5 h-3.5 opacity-70"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  viewBox="0 0 16 16"
+                  aria-hidden
+                >
+                  <circle cx="4" cy="3" r="1.6" />
+                  <circle cx="12" cy="3" r="1.6" />
+                  <circle cx="8" cy="13" r="1.6" />
+                  <path d="M4 4.6v1.4c0 1 .8 1.8 1.8 1.8h4.4c1 0 1.8-.8 1.8-1.8V4.6M8 7.8v3.6" />
+                </svg>
+                <span className="sr-only">Forks </span>
+                {forks}
+              </span>
+            )}
+            {issues > 0 && (
+              <span className="cosmic-card-pill cosmic-card-pill--muted">
+                {issues} open {issues === 1 ? "issue" : "issues"}
+              </span>
+            )}
+            {release && (
+              <span
+                className="cosmic-card-pill cosmic-card-pill--muted"
+                data-testid="latest-release-pill"
+                data-release-url={release.url}
+                title="Latest release"
+              >
+                {release.tag}
+                {releasedOn ? ` · ${releasedOn}` : ""}
+              </span>
+            )}
             {hasDemo && (
               <span className="cosmic-card-pill cosmic-card-pill--live">
                 <span className="cosmic-card-pill__pulse" />
@@ -114,8 +189,16 @@ export default function ProjectCard({
               </span>
             )}
           </div>
+          {updated && (
+            <time
+              className="cosmic-card-date cosmic-card-updated"
+              dateTime={project.lastUpdated}
+            >
+              Updated {updated}
+            </time>
+          )}
           <span className="cosmic-project-card__chevron" aria-hidden>
-            Survey file
+            Open dossier
             <span className="cosmic-project-card__chevron-arrow">→</span>
           </span>
         </div>

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import type { CSSProperties } from "react";
-import DOMPurify from "isomorphic-dompurify";
+import { toClientProject } from "@/lib/client-project";
 import {
   getProjectBySlug,
   getAllSlugs,
@@ -10,33 +9,30 @@ import {
   fetchShowcaseMd,
   enrichProjectActivity,
 } from "@/lib/github";
-import {
-  sortPortfolioOrbit,
-  getOrbitAdjacent,
-} from "@/lib/project-completeness";
+import { getOrbitAdjacent } from "@/lib/project-completeness";
+import { rankProjects } from "@/lib/ranking";
 import { isProjectLive } from "@/lib/deployments";
-import { formatDate, catColors } from "@/lib/utils";
+import { componentsOf } from "@/lib/catalog";
+import { catColors } from "@/lib/utils";
 import { categoryMeta } from "@/data/projects";
-import { openRouterDemos, OPENROUTER_DEMOS_REPO_URL } from "@/data/openrouter-demos";
-import { CheckIcon } from "@/components/Icons";
+import { capabilityAccent, capabilityLabel } from "@/data/capability-meta";
 import DemoEmbed from "@/components/DemoEmbed";
-import ProjectDemoVideo from "@/components/ProjectDemoVideo";
 import {
-  DossierSection,
   ProjectHero,
   DossierFooterNav,
-  DossierServicesTable,
   DossierActivityTimeline,
-  DossierBackendSection,
+  DossierBody,
+  ProjectMediaSection,
+  ComponentsList,
+  DossierEvidence,
+  DossierSection,
 } from "@/components/dossier";
+import { DossierDemoSection } from "@/components/dossier/demo/DossierDemoSection";
 import { getProjectActivityTimeline } from "@/lib/github-activity";
-import {
-  EvidencePanel,
-  MediaFrame,
-  PageShell,
-  StatusMark,
-  SurveyPlate,
-} from "@/components/design";
+import { MediaFrame, PageShell } from "@/components/design";
+import ShowcaseExplainer from "@/components/showcase/ShowcaseExplainer";
+import ThemedPoster from "@/components/showcase/ThemedPoster";
+import { isShowcaseEligible } from "@/lib/showcase";
 
 export const revalidate = 3600;
 export const dynamicParams = false;
@@ -59,17 +55,6 @@ export async function generateMetadata({
   };
 }
 
-function renderShowcaseMarkdown(text: string): string {
-  const escaped = text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return escaped
-    .split(/\n\n+/)
-    .map((p) => `<p>${p.replace(/\n/g, "<br />")}</p>`)
-    .join("");
-}
-
 export default async function ProjectDetailPage({
   params,
 }: {
@@ -78,27 +63,35 @@ export default async function ProjectDetailPage({
   const { slug } = await params;
   const sourceProjects = await getEnrichedProjects();
   const registryIndex = sourceProjects.findIndex((p) => p.slug === slug);
-  const allProjects = sortPortfolioOrbit(sourceProjects);
+  const allProjects = rankProjects(sourceProjects);
   const adjacent = getOrbitAdjacent(allProjects, slug);
   if (!adjacent) notFound();
 
   const { project: baseProject, prev: prevProject, next: nextProject } =
     adjacent;
 
-  const project = await enrichProjectActivity(baseProject);
-  const githubActivity = await getProjectActivityTimeline(slug);
+  // Gating fields (private/showcase/siteOnly/repoName/repoOwner) are untouched
+  // by enrichProjectActivity, so the independent fetches can start together.
+  // `showcase` is the hand-written card; `showcaseMd` is the runtime-fetched SHOWCASE.md.
+  const hasShowcase = Boolean(baseProject.private && baseProject.showcase);
+  const [project, githubActivity, readme, showcaseMd] = await Promise.all([
+    enrichProjectActivity(baseProject),
+    hasShowcase ? null : getProjectActivityTimeline(slug),
+    !baseProject.private && !baseProject.siteOnly
+      ? fetchReadme(baseProject.repoName, baseProject.repoOwner, [
+          baseProject.displayName,
+        ])
+      : null,
+    baseProject.private && !hasShowcase && !baseProject.siteOnly
+      ? fetchShowcaseMd(baseProject.repoName, baseProject.repoOwner)
+      : null,
+  ]);
 
-  const readme =
-    !project.private && !project.siteOnly
-      ? await fetchReadme(project.repoName, project.repoOwner)
-      : null;
-
-  const showcase =
-    project.private && !project.siteOnly
-      ? await fetchShowcaseMd(project.repoName, project.repoOwner)
-      : null;
-
-  const meta = categoryMeta[project.category];
+  const categoryEntry = categoryMeta[project.category];
+  const meta = categoryEntry && {
+    ...categoryEntry,
+    label: capabilityLabel(project, categoryEntry.label),
+  };
   const hasDemo = isProjectLive(project);
   const embedUrl = project.liveUrl || project.demoUrl || "";
   const isExternalEmbed =
@@ -106,10 +99,10 @@ export default async function ProjectDetailPage({
   const useIframeEmbed =
     isExternalEmbed && !project.demoOffline && project.embeddable === true;
 
-  const accentColor = catColors[project.category] || "#2dd4bf";
+  const accentColor = capabilityAccent(project, catColors);
 
   const relatedProjects = allProjects
-    .filter((p) => p.category === project.category && p.slug !== project.slug)
+    .filter((p) => p.capability === project.capability && p.slug !== project.slug)
     .slice(0, 3);
 
   const pageStyle = {
@@ -125,238 +118,51 @@ export default async function ProjectDetailPage({
         registryIndex={registryIndex}
       />
 
-      {project.demoVideoUrl && !project.private && (
-        <PageShell className="dossier-page__demo">
-          <MediaFrame>
-            <ProjectDemoVideo
-              src={project.demoVideoUrl}
-              title={project.displayName}
-            />
-          </MediaFrame>
-        </PageShell>
-      )}
+      <PageShell className="dossier-page__explain">
+        <DossierSection
+          title="What it is"
+          id={`dossier-about-${project.slug}`}
+          surface="glass"
+        >
+          <ShowcaseExplainer project={project} accentColor={accentColor} />
+        </DossierSection>
+      </PageShell>
 
-      <DossierActivityTimeline
-        project={project}
-        activity={githubActivity}
+      <DossierEvidence measured={project.measured} />
+
+      <ProjectMediaSection
+        media={project.media}
+        title={project.displayName}
+        slug={project.slug}
+        fallbackPoster={
+          isShowcaseEligible(project.slug) ? (
+            <ThemedPoster
+              slug={project.slug}
+              name={project.displayName}
+              capability={project.capability}
+              accent={accentColor}
+            />
+          ) : undefined
+        }
       />
 
-      <div className="cosmic-page dossier-page__two-col">
-        <div className="dossier-page__main-stack">
-          <DossierSection
-            title="What it is"
-            id={`dossier-about-${slug}`}
-            surface="glass"
-          >
-            <p className="cosmic-readable">{project.description}</p>
-          </DossierSection>
+      {githubActivity && (
+        <DossierActivityTimeline
+          project={toClientProject(project)}
+          activity={githubActivity}
+        />
+      )}
 
-          <DossierSection
-            title="Backend"
-            id={`dossier-backend-${slug}`}
-            surface="glass"
-          >
-            <DossierBackendSection
-              project={project}
-              accentColor={accentColor}
-            />
-          </DossierSection>
+      <DossierBody
+        project={project}
+        accentColor={accentColor}
+        readme={readme}
+        showcaseMd={showcaseMd}
+        hasShowcase={hasShowcase}
+        relatedProjects={relatedProjects}
+      />
 
-          <DossierSection
-            title="Production services"
-            id={`dossier-services-${slug}`}
-            surface="glass"
-          >
-            <DossierServicesTable slug={slug} />
-          </DossierSection>
-
-          {slug === "openrouter" && (
-            <DossierSection
-              title="Application demos"
-              id={`dossier-demos-${slug}`}
-              surface="glass"
-            >
-              <div className="openrouter-grid openrouter-grid--dossier">
-                {openRouterDemos.map((demo) => (
-                  <article key={demo.slug} className="openrouter-card">
-                    <h3 className="openrouter-card__title">{demo.name}</h3>
-                    <span className="openrouter-card__role">{demo.role}</span>
-                    <p className="openrouter-card__summary">{demo.summary}</p>
-                    <p className="openrouter-card__note">{demo.scoring}</p>
-                    <a
-                      href={demo.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="detail-nav-link"
-                    >
-                      Source: {demo.slug}/ ↗
-                    </a>
-                  </article>
-                ))}
-              </div>
-              <p className="mt-4">
-                <a
-                  href={OPENROUTER_DEMOS_REPO_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="detail-nav-link"
-                >
-                  Full repo on GitHub ↗
-                </a>
-                {" · "}
-                <Link href="/openrouter" className="detail-nav-link">
-                  Demo showcase page →
-                </Link>
-              </p>
-            </DossierSection>
-          )}
-
-          {project.finishLine && (
-            <DossierSection
-              title="Finish line"
-              id={`dossier-finish-${slug}`}
-              surface="glass"
-            >
-              <p className="cosmic-readable">{project.finishLine}</p>
-            </DossierSection>
-          )}
-
-          {project.private && (
-            <SurveyPlate
-              className="dossier-page__private"
-              metadata={["Restricted survey", "Source withheld"]}
-            >
-              <div className="dossier-classified-banner">
-                <StatusMark tone="restricted">Restricted</StatusMark>
-                <span>Classified survey file · source withheld</span>
-              </div>
-              <EvidencePanel
-                eyebrow="Curated evidence"
-                title="Publish-safe project record"
-                trackAs="project-record"
-                description="Approved context, ownership, architecture, decisions, and outcomes without exposing private source."
-              >
-                {project.businessContext && (
-                  <div className="dossier-section">
-                    <div className="dossier-section__label">Business Context</div>
-                    <p className="dossier-section__body">
-                      {project.businessContext}
-                    </p>
-                  </div>
-                )}
-
-                {project.scopeAndScale && (
-                  <div className="dossier-section">
-                    <div className="dossier-section__label">Scope &amp; Scale</div>
-                    <p className="dossier-section__body">
-                      {project.scopeAndScale}
-                    </p>
-                  </div>
-                )}
-
-                {project.engineeringDecisions &&
-                  project.engineeringDecisions.length > 0 && (
-                    <div className="dossier-section">
-                      <div className="dossier-section__label">
-                        Engineering Decisions
-                      </div>
-                      {project.engineeringDecisions.map((d, i) => (
-                        <p key={i} className="dossier-section__body">
-                          {d}
-                        </p>
-                      ))}
-                    </div>
-                  )}
-              </EvidencePanel>
-            </SurveyPlate>
-          )}
-
-          {project.highlights && project.highlights.length > 0 && (
-            <DossierSection
-              title="Key features"
-              id={`dossier-features-${slug}`}
-              surface="glass"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {project.highlights.map((h, i) => (
-                  <div key={i} className="detail-feature-card">
-                    <span
-                      className="mt-0.5 flex-shrink-0"
-                      style={{ color: accentColor }}
-                    >
-                      <CheckIcon className="w-3.5 h-3.5" />
-                    </span>
-                    <span className="detail-feature-card__text">{h}</span>
-                  </div>
-                ))}
-              </div>
-            </DossierSection>
-          )}
-
-          {showcase && (
-            <DossierSection
-              title="Showcase"
-              id={`dossier-showcase-${slug}`}
-              surface="glass"
-            >
-              <div
-                className="prose-readme"
-                dangerouslySetInnerHTML={{
-                  __html: DOMPurify.sanitize(renderShowcaseMarkdown(showcase)),
-                }}
-              />
-            </DossierSection>
-          )}
-
-          {readme && (
-            <DossierSection
-              title="Documentation"
-              id={`dossier-readme-${slug}`}
-              surface="glass"
-            >
-              <div
-                className="prose-readme"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(readme) }}
-              />
-            </DossierSection>
-          )}
-        </div>
-
-        <aside className="dossier-page__aside space-y-6">
-          {project.lastUpdated && (
-            <div className="glass-card p-4">
-              <h2 className="detail-section-label">Last activity</h2>
-              <p className="detail-meta-value">
-                {formatDate(project.lastUpdated)}
-              </p>
-            </div>
-          )}
-
-          {relatedProjects.length > 0 && (
-            <div className="glass-card p-4">
-              <h2 className="detail-section-label">Related projects</h2>
-              <div className="space-y-1.5">
-                {relatedProjects.map((rp) => (
-                  <Link
-                    key={rp.slug}
-                    href={`/projects/${rp.slug}`}
-                    className="dossier-related-link"
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                      style={{ background: accentColor }}
-                    />
-                    <span>{rp.displayName}</span>
-                    {isProjectLive(rp) && (
-                      <span className="dossier-related-link__live">live</span>
-                    )}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-        </aside>
-      </div>
+      <DossierDemoSection slug={slug} />
 
       {useIframeEmbed && embedUrl && (
         <PageShell className="dossier-page__demo">
@@ -369,6 +175,8 @@ export default async function ProjectDetailPage({
           </MediaFrame>
         </PageShell>
       )}
+
+      <ComponentsList components={componentsOf(slug)} />
 
       <DossierFooterNav prev={prevProject} next={nextProject} />
     </article>
