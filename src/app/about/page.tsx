@@ -55,9 +55,10 @@ export default function AboutPage() {
 
         <p style={{ color: "var(--color-text-muted)", lineHeight: 1.75 }}>
           <Link href="/" className={navLinkClass}>
-            Cosmic Intelligence
+            luke-the-duke.com
           </Link>{" "}
-          at luke-the-duke.com is the public map: five lead systems, a dossier
+          is the public map, drawn in a deep-space theme called Cosmic
+          Intelligence: four flagship projects, a dossier
           for every repo, and a live GitHub activity view — ingest the history,
           display it structured, not as a fake “last week only” strip.
         </p>

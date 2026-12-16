@@ -28,6 +28,12 @@
         "method": "gemini-2.5-flash-lite re-run on the fingerprint cache: the cold run made 6 vision calls, the warm run 0. The kimi-k2.5 warm run made 4 calls."
       }
     ],
+    "caseStudy": {
+      "problem": "End-to-end tests that drive a browser with a vision model are flaky and expensive: every run pays for model calls even when nothing on the page changed, and a reviewer cannot tell what a run cost or whether a reported bug was ever reproduced.",
+      "approach": "Argus records a browser flow once, fingerprints each page, and replays from that cache. It calls a vision model only when the page has drifted, then heals the step and shows the cache diff for review. On a pull request it posts one sticky comment with the verdict, each finding's proof level, the lanes that ran, and the dollar cost of the model calls.",
+      "decision": "Argus requests changes only for findings it reproduced in a sandbox; anything merely suspected stays advisory. Blocking on every model suspicion would be louder and look more thorough, but it trains a team to ignore the bot. Reproduce-before-block keeps a red verdict worth reading.",
+      "result": "On a cold run with gemini-2.5-flash-lite the suite passed 3 of 3 for $0.0014, and the warm replay of the same flows made 0 of 6 vision calls. It ships as an npm package and a GitHub Action that run on the user's own key."
+    },
     "description": "Argus is an open-source, self-hosted vision-model E2E harness — the open TestDriver alternative. Record a flow once, replay near-free on fingerprint cache, heal only on UI drift, and report results as a check + comment on the GitHub PR. Every vision call is metered from OpenRouter per-call cost into a per-run dollar figure. A grounding specialist model can drive element location verified against the DOM, and an opt-in sandbox lane reproduces code-review findings in a hardened network-less container — a finding that fails on head and passes on base is stamped reproduced.",
     "category": "ai",
     "capability": "evals-routing",

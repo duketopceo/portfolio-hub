@@ -1,213 +1,180 @@
 import Link from "next/link";
-import { EnrichedProject } from "@/lib/types";
-import { formatMonthYear, languageColors, LANGUAGE_DOT, catColors } from "@/lib/utils";
-import { categoryMeta } from "@/data/category-meta";
 import { capabilityAccent, capabilityLabel } from "@/data/capability-meta";
-import { isProjectLive } from "@/lib/deployments";
-import { getCategoryIcon } from "./Icons";
-import DemoLink from "./DemoLink";
-import GithubLink from "./GithubLink";
-import ShowcaseMedia from "./showcase/ShowcaseMedia";
+import { categoryMeta } from "@/data/category-meta";
+import { isProjectLive, projectLiveHref } from "@/lib/deployments";
 import { cardOf, isShowcaseEligible } from "@/lib/showcase";
+import { mediaAsset, type EnrichedProject } from "@/lib/types";
+import { catColors, formatMonthYear } from "@/lib/utils";
+import ShowcaseMedia from "./showcase/ShowcaseMedia";
 
 interface ProjectCardProps {
   project: EnrichedProject;
-  /** Stable registry index — position in projects.ts source order. */
-  registryIndex?: number;
-  /** Show the themed thumbnail above the card body. Off in full-width lists (About). */
+  /** `flagship` is the home band (rank, poster, play affordance); `archive` is every other list. */
+  variant?: "flagship" | "archive";
+  /** One-based ranking position; shown on flagship cards only. */
+  rank?: number;
+  /** Show the figure above the body. Off in full-width lists (About). */
   media?: boolean;
 }
 
+/**
+ * The one project card (plan 2026-12-16 KTD3). Same order everywhere: figure,
+ * capability, name, outcome, measured proof, links, stack. A flagship's
+ * figure is its video poster with a play affordance (never autoplay); an
+ * archive card's figure is its showcase thumbnail.
+ */
 export default function ProjectCard({
   project,
-  registryIndex,
+  variant = "archive",
+  rank,
   media = true,
 }: ProjectCardProps) {
+  const flagship = variant === "flagship";
   const meta = categoryMeta[project.category];
-  const hasDemo = isProjectLive(project);
-  const demoUrl = project.liveUrl || project.demoUrl;
-  const langColor = project.language
-    ? languageColors[project.language] || LANGUAGE_DOT
-    : null;
-  const topics = project.private ? [] : (project.topics ?? []).slice(0, 3);
-  const forks = project.private ? 0 : (project.forks ?? 0);
-  const issues = project.private ? 0 : (project.openIssuesCount ?? 0);
-  const updated = formatMonthYear(project.lastUpdated);
+  const video = mediaAsset(project.media.release) ?? mediaAsset(project.media.demo);
+  const dossier = `/projects/${project.slug}`;
+  const figureHref = flagship && video ? `${dossier}#video` : dossier;
+  const accent = capabilityAccent(project, catColors);
+  const live = isProjectLive(project);
+  const measured = project.measured ?? [];
+  const liveHref = projectLiveHref(project);
+  const liveIsExternal = liveHref?.startsWith("http") ?? false;
   const release = project.private ? undefined : project.latestRelease;
   const releasedOn = release ? formatMonthYear(release.publishedAt) : "";
-  const accentColor = capabilityAccent(project, catColors);
-  const showMedia = media && isShowcaseEligible(project.slug);
+  const githubUrl = project.private ? null : project.githubUrl;
+  const showFigure = media && (flagship || isShowcaseEligible(project.slug));
+  // Same-origin thumbnail first: it is small and never blocked by the media host.
+  const poster = project.showcaseCard?.thumbnail ?? video?.poster;
 
   return (
     <article
-      className="cosmic-project-card group relative"
-      style={{ "--card-accent": accentColor } as React.CSSProperties}
+      className={`lead-card${flagship ? "" : " lead-card--archive"}`}
+      style={{ "--card-accent": accent } as React.CSSProperties}
+      data-variant={variant}
+      data-lead-rank={flagship ? rank : undefined}
+      data-has-video={video ? "true" : "false"}
       data-showcase-host
     >
-      {showMedia && (
+      {showFigure && (
         <Link
-          href={`/projects/${project.slug}`}
-          className="cosmic-project-card__thumb"
+          href={figureHref}
+          className="lead-card__figure"
           prefetch={false}
-          tabIndex={-1}
-          aria-hidden="true"
-          data-umami-event="survey-file-open"
+          aria-label={
+            flagship && video
+              ? `Watch the ${project.displayName} video`
+              : `Open the ${project.displayName} dossier`
+          }
+          data-umami-event={flagship ? "lead-card-open" : "survey-file-open"}
           data-umami-event-slug={project.slug}
-          data-umami-event-source="project-card-thumb"
+          data-umami-event-kind={flagship && video ? "video" : "dossier"}
         >
-          <ShowcaseMedia
-            slug={project.slug}
-            name={project.displayName}
-            capability={project.capability}
-            accent={accentColor}
-            card={cardOf(project)}
-            mode="hover"
-          />
+          {flagship && poster ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={poster}
+              alt=""
+              className="lead-card__poster"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <ShowcaseMedia
+              slug={project.slug}
+              name={project.displayName}
+              capability={project.capability}
+              accent={accent}
+              card={cardOf(project)}
+              mode="hover"
+            />
+          )}
+          {flagship && video && (
+            <span className="lead-card__play" aria-hidden>
+              <svg className="lead-card__play-icon" viewBox="0 0 10 10" aria-hidden>
+                <path d="M1.5 0.5 9 5 1.5 9.5z" />
+              </svg>
+              Watch
+            </span>
+          )}
         </Link>
       )}
-      <Link
-        href={`/projects/${project.slug}`}
-        className="cosmic-project-card__main flex flex-col flex-1 text-left w-full"
-        prefetch={false}
-        data-umami-event="survey-file-open"
-        data-umami-event-slug={project.slug}
-        data-umami-event-source="project-card"
-      >
-        <header className="cosmic-project-card__top">
-          <div className="cosmic-project-card__identity">
-            <div className="cosmic-card-icon" aria-hidden>
-              {getCategoryIcon(meta?.icon || "globe", "w-4 h-4")}
-            </div>
-            <div className="cosmic-project-card__labels">
-              <span className="cosmic-card-category">
-                {capabilityLabel(project, meta?.label)}
-              </span>
-              {project.private && (
-                <span className="cosmic-card-pill cosmic-card-pill--private">
-                  Private
-                </span>
-              )}
-            </div>
-          </div>
-          <span className="cosmic-project-card__meta-right">
-            {typeof registryIndex === "number" && registryIndex >= 0 && (
-              <span className="reg-num cosmic-card-reg" aria-hidden="true">
-                CI-{String(registryIndex + 1).padStart(2, "0")}
-              </span>
-            )}
-          </span>
-        </header>
 
-        <h3
-          className="cosmic-card-title group-hover:text-[var(--color-accent)] transition-colors duration-200 truncate max-w-full"
-          title={project.displayName}
-        >
-          {project.displayName}
-        </h3>
-
-        <p
-          className="cosmic-card-desc line-clamp-2 break-words"
-          title={project.tagline}
-        >
-          {project.tagline}
+      <div className="lead-card__body">
+        <p className="lead-card__kicker">
+          {flagship && rank !== undefined && (
+            <span className="lead-card__rank">{String(rank).padStart(2, "0")}</span>
+          )}
+          <span>{capabilityLabel(project, meta?.label)}</span>
+          {live && <span className="lead-card__live">Live</span>}
+          {project.private && <span className="lead-card__private">Private</span>}
         </p>
-
-        {topics.length > 0 && (
-          <ul className="cosmic-card-topics" aria-label="Topics">
-            {topics.map((topic) => (
-              <li key={topic}>{topic}</li>
-            ))}
-          </ul>
-        )}
-
-        <div className="cosmic-project-card__meta" aria-label="Project metadata">
-          <div className="cosmic-project-card__pills">
-            {project.language && (
-              <span className="cosmic-card-pill">
-                <span
-                  className="cosmic-card-pill__dot"
-                  style={{ backgroundColor: langColor || LANGUAGE_DOT }}
-                />
-                {project.language}
-              </span>
+        <h3 className="lead-card__title">
+          <Link href={dossier} prefetch={false}>
+            {project.displayName}
+          </Link>
+        </h3>
+        <p className="lead-card__outcome">{project.outcome ?? project.tagline}</p>
+        <div className="lead-card__proof">
+          {measured.length > 0 && (
+            <dl className="lead-card__metrics">
+              {measured.slice(0, 2).map((m) => (
+                <div key={m.label} className="lead-card__metric">
+                  <dt>{m.label}</dt>
+                  <dd>{m.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="lead-card__proof-links">
+            {measured.length > 0 && (
+              <Link href={`${dossier}#evidence`} prefetch={false} className="lead-card__link">
+                Sources and method
+              </Link>
             )}
-            {project.stars > 0 && (
-              <span className="cosmic-card-pill cosmic-card-pill--muted">
-                <svg
-                  className="w-3.5 h-3.5 opacity-70"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                  aria-hidden
-                >
-                  <path d="M10 1l2.47 5.01L18 6.86l-4 3.9.94 5.5L10 13.47l-4.94 2.79.94-5.5-4-3.9 5.53-.85L10 1z" />
-                </svg>
-                {project.stars}
-              </span>
-            )}
-            {forks > 0 && (
-              <span
-                className="cosmic-card-pill cosmic-card-pill--muted"
-                title={`${forks} forks`}
+            {liveHref && (
+              <a
+                href={liveHref}
+                className="lead-card__link"
+                {...(liveIsExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               >
-                <svg
-                  className="w-3.5 h-3.5 opacity-70"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  viewBox="0 0 16 16"
-                  aria-hidden
-                >
-                  <circle cx="4" cy="3" r="1.6" />
-                  <circle cx="12" cy="3" r="1.6" />
-                  <circle cx="8" cy="13" r="1.6" />
-                  <path d="M4 4.6v1.4c0 1 .8 1.8 1.8 1.8h4.4c1 0 1.8-.8 1.8-1.8V4.6M8 7.8v3.6" />
-                </svg>
-                <span className="sr-only">Forks </span>
-                {forks}
-              </span>
+                {liveIsExternal ? "Live ↗" : "Demo"}
+              </a>
             )}
-            {issues > 0 && (
-              <span className="cosmic-card-pill cosmic-card-pill--muted">
-                {issues} open {issues === 1 ? "issue" : "issues"}
-              </span>
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                className="lead-card__link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Code ↗
+              </a>
             )}
             {release && (
-              <span
-                className="cosmic-card-pill cosmic-card-pill--muted"
+              <a
+                href={release.url}
+                className="lead-card__link lead-card__release"
                 data-testid="latest-release-pill"
                 data-release-url={release.url}
+                target="_blank"
+                rel="noopener noreferrer"
                 title="Latest release"
               >
                 {release.tag}
                 {releasedOn ? ` · ${releasedOn}` : ""}
-              </span>
+              </a>
             )}
-            {hasDemo && (
-              <span className="cosmic-card-pill cosmic-card-pill--live">
-                <span className="cosmic-card-pill__pulse" />
-                Live
-              </span>
-            )}
-          </div>
-          {updated && (
-            <time
-              className="cosmic-card-date cosmic-card-updated"
-              dateTime={project.lastUpdated}
-            >
-              Updated {updated}
-            </time>
-          )}
-          <span className="cosmic-project-card__chevron" aria-hidden>
-            Open dossier
-            <span className="cosmic-project-card__chevron-arrow">→</span>
-          </span>
+          </p>
         </div>
-      </Link>
-
-      {project.githubUrl && !project.private && (
-        <GithubLink url={project.githubUrl} />
-      )}
-      {hasDemo && demoUrl && <DemoLink url={demoUrl} />}
+        <ul className="lead-card__stack" aria-label="Stack">
+          {project.techStack.slice(0, 4).map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <Link href={dossier} className="lead-card__cta detail-nav-link" prefetch={false}>
+          {flagship ? "Read the case study →" : "Open dossier →"}
+        </Link>
+      </div>
     </article>
   );
 }

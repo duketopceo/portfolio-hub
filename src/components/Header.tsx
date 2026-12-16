@@ -21,7 +21,7 @@ export default function Header() {
       <div className="site-header__main">
         <div className="cosmic-page">
           <div className="site-header__bar flex items-center justify-between">
-            <Link href="/" className="site-header__brandwrap" aria-label="Cosmic Intelligence home">
+            <Link href="/" className="site-header__brandwrap" aria-label="Luke Kimball home">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 48 48"
@@ -38,7 +38,7 @@ export default function Header() {
                 <circle cx="24" cy="24" r="9" stroke="currentColor" strokeWidth="2" opacity="0.5" />
                 <circle cx="24" cy="24" r="3.5" fill="var(--color-accent)" />
               </svg>
-              <span className="site-header__brand">Cosmic Intelligence</span>
+              <span className="site-header__brand">Luke Kimball</span>
             </Link>
 
             {/* Desktop Nav — indexed mono links */}

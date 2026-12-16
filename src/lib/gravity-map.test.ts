@@ -155,11 +155,11 @@ describe("layout", () => {
     });
   }
 
-  it("labels all five leads on the tall frame too, inside it and clear of every group label and dot", () => {
+  it("labels all four flagships on the tall frame too, inside it and clear of every group label and dot", () => {
     const { boxes } = scene(TALL_FRAME, 0);
     const leadBoxes = boxes.filter((b) => b.id.startsWith("lead:"));
     expect(leadBoxes.map((b) => b.id)).toEqual(map.heroes.map((h) => `lead:${h.slug}`));
-    expect(leadBoxes).toHaveLength(5);
+    expect(leadBoxes).toHaveLength(4);
     for (const b of leadBoxes) {
       expect(b.x0, b.id).toBeGreaterThanOrEqual(0);
       expect(b.x1, b.id).toBeLessThanOrEqual(TALL_FRAME.w);

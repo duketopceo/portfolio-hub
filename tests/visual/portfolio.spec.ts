@@ -170,22 +170,22 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(Array.from(emails)).toEqual([publicAlias]);
   });
 
-  // Five lead cards: cards in one row share one height; on a phone they stack and
-// each takes the height its proof needs.
+  // Four flagship cards, two by two: cards in one row share one height; on a phone
+  // they stack and each takes the height its proof needs.
   for (const viewport of viewports) {
     for (const path of ["/", "/projects"]) {
       test(`lead cards share one height: ${path} ${viewport.name}`, async ({ page }) => {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto(path, { waitUntil: "networkidle" });
         const boxes = await page
-          .locator(".lead-card")
+          .locator('.lead-card[data-variant="flagship"]')
           .evaluateAll((cards) =>
             cards.map((c) => {
               const r = c.getBoundingClientRect();
               return { top: Math.round(r.top + window.scrollY), height: Math.round(r.height) };
             }),
           );
-        expect(boxes).toHaveLength(5);
+        expect(boxes).toHaveLength(4);
         if (viewport.width >= 900) {
           const rows = new Map<number, number[]>();
           for (const b of boxes) rows.set(b.top, [...(rows.get(b.top) ?? []), b.height]);
@@ -271,7 +271,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     });
   }
 
-  test("tapping a group on the touch map filters the grid", async ({ browser, baseURL }) => {
+  test("tapping a group on the touch map opens the archive filtered to it", async ({ browser, baseURL }) => {
     const context = await browser.newContext({
       baseURL,
       viewport: { width: 390, height: 844 },
@@ -284,7 +284,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
       await dropHttpsUpgradeFromDocuments(page);
       await page.goto("/", { waitUntil: "networkidle" });
       await page.locator('figure svg:visible [role="button"]').first().tap();
-      await expect(page).toHaveURL(/group=/);
+      await expect(page).toHaveURL(/\/projects\?group=/);
       await expect(page.locator("#project-catalog")).toBeVisible();
     } finally {
       await context.close();
@@ -364,16 +364,26 @@ test.describe("Portfolio visual acceptance matrix", () => {
       .toBeGreaterThan(500);
   });
 
-  test("live background is exactly one WebGL canvas and one starfield plate on every page", async ({
+  test("live background is exactly one WebGL canvas and one starfield plate on home", async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    await page.goto("/about?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
     // The background is stars only: no second canvas, no central object, no planets, no grid.
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(1);
     await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
     await expect(page.locator(".cosmos-body, .cosmos-svg, .cosmos-dust, .cosmic-bg__grid")).toHaveCount(0);
+  });
+
+  // Plan R17: reading pages keep the static plate even when live motion is asked for.
+  test("pages other than home keep the static plate with ?cosmos=live", async ({ page }) => {
+    for (const path of ["/about", "/projects"]) {
+      await page.goto(`${path}?cosmos=live&cosmos-tier=pin`, { waitUntil: "networkidle" });
+      await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+      await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+      await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
+    }
   });
 
   // Software GL here runs the live scene at about 10 fps, well under budget:
@@ -386,7 +396,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page.on("console", (m) => {
       if (m.text().startsWith("[cosmos]")) tierLogs.push(m.text());
     });
-    await page.goto("/about?cosmos=live", { waitUntil: "networkidle" });
+    await page.goto("/?cosmos=live", { waitUntil: "networkidle" });
     const bg = page.locator(".cosmic-bg");
     // Each rung down thins the starfield; the last hands over to the still.
     await expect(bg).toHaveAttribute("data-cosmos-tier", "high", { timeout: 60_000 });
@@ -404,7 +414,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    await page.goto("/about?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", {
       timeout: 60_000,
     });
@@ -512,7 +522,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expect(page.locator("canvas")).toHaveCount(0);
   });
 
-  test("home is the landing: words, gravity map, the card grid, the signal and a closing row", async ({
+  test("home is the landing: words, gravity map, the flagships, the signal and a closing row", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
@@ -521,30 +531,32 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expect(page.locator(".solar-system")).toHaveCount(0);
     await expect(page.locator('.landing__map svg[aria-label^="Lead projects"]:visible')).toHaveCount(1);
     await expect(page.locator(".landing__map svg:visible [role=button][data-umami-event=gravity-group]")).toHaveCount(7);
-    await expect(page.locator(".lead-card")).toHaveCount(5);
+    await expect(page.locator('.lead-card[data-variant="flagship"]')).toHaveCount(4);
     await expect(page.locator(".home-transmissions")).toHaveCount(1);
-    await expect(page.locator(".category-group").first()).toBeAttached();
+    await expect(page.locator(".category-group")).toHaveCount(0);
     await expect(page.locator(".home-close")).toHaveCount(1);
     const order = await page.evaluate(() => {
       const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
-      return [top(".landing__map"), top(".lead-card"), top(".category-group"), top(".home-transmissions"), top(".home-close")];
+      return [top(".landing__map"), top(".lead-card"), top(".home-transmissions"), top(".home-close")];
     });
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    await expect(page.locator(".landing__actions").getByRole("link", { name: /Resume/ })).toHaveAttribute(
+    await expect(page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ })).toHaveAttribute(
       "href",
       "/resume",
     );
   });
 
-  test("home words take the left quarter and the map the right three quarters at 1440x900", async ({
+  test("home first screen holds name, contact and proof, and the map takes at most half the width at 1440x900", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     for (const locator of [
       page.locator("h1"),
-      page.locator(".landing__actions").getByRole("link", { name: /Resume/ }),
-      page.locator(".landing__actions").getByRole("link", { name: "Hire" }),
+      page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ }),
+      page.locator(".landing__actions").getByRole("link", { name: "Email" }),
+      page.locator(".landing__actions").getByRole("link", { name: /GitHub/ }),
+      page.locator(".landing__proof"),
       page.locator(".landing__map svg:visible"),
     ]) {
       const box = await locator.boundingBox();
@@ -554,10 +566,22 @@ test.describe("Portfolio visual acceptance matrix", () => {
     }
     const words = await page.locator(".landing__words").boundingBox();
     const map = await page.locator(".landing__map").boundingBox();
-    expect(words!.width / 1440).toBeCloseTo(0.25, 1);
-    expect(map!.width / 1440).toBeCloseTo(0.75, 1);
+    expect(map!.width / 1440).toBeLessThanOrEqual(0.5);
     expect(map!.x).toBeGreaterThanOrEqual(words!.x + words!.width - 1);
   });
+
+  // Plan R7: home stays about three screens.
+  for (const [width, height, max] of [
+    [1440, 900, 4200],
+    [390, 844, 8000],
+  ] as const) {
+    test(`home is at most ${max}px tall at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/", { waitUntil: "networkidle" });
+      const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+      expect(tall).toBeLessThanOrEqual(max);
+    });
+  }
 
   test("home has no horizontal overflow at phone width, words first, then the map", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -570,7 +594,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(words).toBeLessThan(map);
   });
 
-  // The 25/75 landing: stacked (words above the map) in portrait, side by side in landscape from 1024px.
+  // The landing: stacked (words above the map) in portrait, side by side in landscape from 1024px.
   for (const [width, height, sideBySide] of [
     [744, 1133, false],
     [820, 1180, false],

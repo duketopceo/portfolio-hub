@@ -23,15 +23,16 @@ export const revalidate = 3600;
 export const metadata = {
   title: "Work",
   description:
-    "Browse all projects by capability: evals and routing, retrieval and memory, agents and computer use, products, tooling and infrastructure.",
+    "Every public project by Luke Kimball, searchable by name and stack, filterable by capability and status: live, released or experiment.",
 };
 
 export default async function ProjectsPage() {
   const projects = await getEnrichedProjects();
-  // Ranked order: five pinned leads, then everything by score (src/lib/ranking.ts).
+  // Ranked order: the pinned flagships, then everything by score (src/lib/ranking.ts).
   const ranked = rankProjects(projects);
-  const clientProjects = ranked.map(toClientProject);
-  const registrySlugs = projects.map((p) => p.slug);
+  // Private entries are counted, never sent to the client by name (plan R11).
+  const privateCount = ranked.filter((p) => p.private).length;
+  const clientProjects = ranked.filter((p) => !p.private).map(toClientProject);
   // Private earlier work is never rendered, not even by name.
   const earlier = earlierWork().filter((p) => !p.private);
 
@@ -39,19 +40,19 @@ export default async function ProjectsPage() {
     <PageShell>
       <PageHeader
         metadata={[
-          { content: "CI / System Registry" },
-          { content: `${projects.length} projects` },
-          { content: "Sheet 02" },
+          { content: "Archive" },
+          { content: `${clientProjects.length} public projects` },
         ]}
         title="Work"
-        lede="Five lead projects first, then everything else, strongest first. Filter by capability."
+        lede="Every public project in one place. Search by name or stack, or filter by capability and status."
       />
 
-      <section className="projects-map" aria-label="Project map">
-        <GravityMap projects={toGravityInput(ranked)} />
-      </section>
+      <FilterBar projects={clientProjects} privateCount={privateCount} />
 
-      <FilterBar projects={clientProjects} registrySlugs={registrySlugs} />
+      <details className="projects-map">
+        <summary className="catalog-small__summary">Map view</summary>
+        <GravityMap projects={toGravityInput(ranked)} />
+      </details>
 
       <section
         id="earlier-work"

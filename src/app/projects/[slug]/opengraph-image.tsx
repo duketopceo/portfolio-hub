@@ -70,7 +70,7 @@ export default async function Image({
           </div>
         </div>
         <div style={{ display: "flex", fontSize: 26, color: "#FFFFFF" }}>
-          Luke Kimball — Cosmic Intelligence
+          Luke Kimball · Applied AI engineer
         </div>
       </div>
     ),

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildGravityMap,
@@ -31,15 +32,19 @@ import styles from "./gravity-map.module.css";
  */
 const TALL_QUERY = "(max-width: 640px), (orientation: portrait)";
 
-/** Hit radius of a group centre, frame units: 60 wide, about 44 CSS px at the smallest scale a frame is shown. */
-const CENTRE_HIT = 30;
+/**
+ * Hit radius of a group centre, frame units. The home map takes under half of
+ * a landscape tablet (1000-unit frame drawn about 550 px wide at 1180 px), so
+ * 84 units across is about 46 CSS px: over the 44 px tap minimum.
+ */
+const CENTRE_HIT = 42;
 
 /** Radians per second of orbit phase: one slow turn in about two and a half minutes. */
 const SPIN = (2 * Math.PI) / 150;
 const FRAME_MS = 33;
 
 /**
- * The gravity map: the five lead projects named at the centre, the capability
+ * The gravity map: the flagship projects named at the centre, the capability
  * groups spread evenly around them, every other project a quiet dot orbiting
  * its group. Clicking a group applies the group filter on the project grid
  * (`#project-catalog`) and scrolls to it. Plain SVG; the dots are decorative
@@ -70,6 +75,7 @@ export default function GravityMap({
 
   const [t, setT] = useState(0);
   const [selected, setSelected] = useState<CapabilityId | null>(null);
+  const router = useRouter();
   const [label, setLabel] = useState<string | null>(null);
   const figureRef = useRef<HTMLElement | null>(null);
   const inView = useRef(true);
@@ -114,6 +120,12 @@ export default function GravityMap({
   }, [data.centres]);
 
   function pick(id: CapabilityId) {
+    const catalog = document.getElementById("project-catalog");
+    // Home has no grid: a group opens the archive filtered to it.
+    if (!catalog) {
+      router.push(`/projects?group=${id}`);
+      return;
+    }
     setSelected(id);
     window.dispatchEvent(new CustomEvent(GROUP_EVENT, { detail: id }));
     try {
@@ -123,7 +135,6 @@ export default function GravityMap({
     } catch {
       // The filter still applies without the shareable URL.
     }
-    const catalog = document.getElementById("project-catalog");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     catalog?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }

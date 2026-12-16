@@ -33,12 +33,12 @@ async function hire(): Promise<string> {
 }
 
 describe("U7 /hire", () => {
-  it("renders the featured five, each linking to a listed dossier", async () => {
+  it("renders the featured four, each linking to a listed dossier", async () => {
     upstream.data = null;
     const html = await hire();
     const listed = new Set(listedProjects().map((p) => p.slug));
     const featured = featuredSlugs();
-    expect(featured).toHaveLength(5);
+    expect(featured).toHaveLength(4);
     for (const slug of featured) {
       expect(listed.has(slug)).toBe(true);
       expect(html).toContain(`href="/projects/${slug}"`);

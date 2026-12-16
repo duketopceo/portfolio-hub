@@ -7,9 +7,9 @@ export default function Footer() {
       <div className="cosmic-page">
         <div className="cosmic-footer__shop">
           <div className="cosmic-footer__brand">
-            <p className="cosmic-footer__brand-name">Cosmic Intelligence</p>
+            <p className="cosmic-footer__brand-name">Luke Kimball</p>
             <p className="cosmic-footer__brand-tag">
-              luke-the-duke.com — field registry
+              Applied AI engineer · luke-the-duke.com
             </p>
           </div>
 
@@ -31,7 +31,7 @@ export default function Footer() {
         </div>
 
         <div className="cosmic-footer__bottom">
-          <span>&copy; {new Date().getFullYear()} Cosmic Intelligence</span>
+          <span>&copy; {new Date().getFullYear()} Luke Kimball</span>
           <span className="cosmic-footer__bottom-sep" aria-hidden>
             ·
           </span>

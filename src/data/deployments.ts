@@ -115,7 +115,7 @@ export const deployments: DeploymentConfig[] = [
     slug: "portfolio-hub",
     url: "https://luke-the-duke.com",
     host: "railway",
-    role: "Cosmic Intelligence portfolio (this repo) — Railway primary",
+    role: "Portfolio site (this repo) — Railway primary",
     healthCheck: "/api/health",
     online: true,
   },

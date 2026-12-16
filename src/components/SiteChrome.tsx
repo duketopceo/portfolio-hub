@@ -26,7 +26,9 @@ export function SiteFooter({ children }: { children: ReactNode }) {
  * SceneFrame) and the plate steps aside only once its first frame has
  * rendered. If the scene is lost the plate comes back; if the frame rate
  * stays under budget the scene steps its quality down and then gives up for
- * the rest of the visit (`data-cosmos-tier` records the rung).
+ * the rest of the visit (`data-cosmos-tier` records the rung). The live scene
+ * runs on home only; every other route keeps the plate, so reading pages costs
+ * no GPU (plan 2026-12-16 R17).
  */
 export function SiteBackground({ plate }: { plate: ReactNode }) {
   const pathname = usePathname();
@@ -36,7 +38,7 @@ export function SiteBackground({ plate }: { plate: ReactNode }) {
   const [tier, setTier] = useState<CosmosTier>("full");
   // CosmosLive reports the tier before giving up, so the attribute ends on "plate".
   const onGiveUp = useCallback(() => setGaveUp(true), []);
-  const live = mode === "live" && !gaveUp;
+  const live = mode === "live" && !gaveUp && pathname === "/";
   if (pathname?.startsWith("/podcast")) return null;
   return (
     <div
@@ -44,7 +46,7 @@ export function SiteBackground({ plate }: { plate: ReactNode }) {
       aria-hidden="true"
       data-cosmos={live ? "live" : "static"}
       data-scene={live && sceneReady ? "live" : "plate"}
-      data-cosmos-tier={mode === "live" ? tier : undefined}
+      data-cosmos-tier={mode === "live" && pathname === "/" ? tier : undefined}
     >
       {plate}
       {live ? (

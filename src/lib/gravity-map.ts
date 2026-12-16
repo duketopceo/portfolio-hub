@@ -137,7 +137,7 @@ export function centreOrbit(frame: GravityFrame): { rx: number; ry: number } {
 
 /**
  * Centre positions, one per capability, spread evenly on an ellipse starting
- * at the top and going clockwise. The five leads orbit inside it.
+ * at the top and going clockwise. The flagships orbit inside it.
  */
 export function centrePositions(count: number, frame: GravityFrame): Placed[] {
   const cx = frame.w / 2;

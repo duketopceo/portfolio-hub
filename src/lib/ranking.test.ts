@@ -166,9 +166,9 @@ describe("pins and featured slugs", () => {
     expect(RANKING_PINS).toHaveLength(DEFAULT_PIN_COUNT);
   });
 
-  it("features ranking positions 1 to 5", async () => {
+  it("features ranking positions 1 to 4", async () => {
     const { featuredSlugs } = await import("./featured");
-    expect(featuredSlugs()).toEqual(rankProjects(projectConfigs).slice(0, 5).map((p) => p.slug));
+    expect(featuredSlugs()).toEqual(rankProjects(projectConfigs).slice(0, 4).map((p) => p.slug));
   });
 
   it("dossier next from rank N links to rank N+1", async () => {
@@ -211,18 +211,24 @@ describe("fixed capability order and portfolio-hub placement", () => {
   });
 });
 
-describe("five-lead band", () => {
-  it("pins orchestral, argus, kurultai, open-computer, tallyline in that order", () => {
-    expect([...RANKING_PINS]).toEqual(["orchestral", "argus", "kurultai", "open-computer", "tallyline"]);
+describe("four-flagship band", () => {
+  it("pins orchestral, argus, kurultai, tallyline in that order", () => {
+    expect([...RANKING_PINS]).toEqual(["orchestral", "argus", "kurultai", "tallyline"]);
     const ranked = rankProjects(projectConfigs);
-    expect(ranked.slice(0, 5).map((p) => p.slug)).toEqual([...RANKING_PINS]);
+    expect(ranked.slice(0, 4).map((p) => p.slug)).toEqual([...RANKING_PINS]);
   });
 
-  it("leadProjects returns five and capability groups exclude every lead", () => {
+  it("leadProjects returns four and capability groups exclude every lead", () => {
     const ranked = rankProjects(projectConfigs);
-    expect(leadProjects(ranked)).toHaveLength(5);
+    expect(leadProjects(ranked)).toHaveLength(4);
     const grouped = capabilityGroups(ranked).flatMap((g) => g.projects.map((p) => p.slug));
     for (const pin of RANKING_PINS) expect(grouped).not.toContain(pin);
-    expect(grouped).toHaveLength(ranked.length - 5);
+    expect(grouped).toHaveLength(ranked.length - 4);
+  });
+
+  it("open-computer, no longer pinned, stays listed in the ranked rest", () => {
+    const ranked = rankProjects(projectConfigs);
+    const i = ranked.findIndex((p) => p.slug === "open-computer");
+    expect(i).toBeGreaterThanOrEqual(4);
   });
 });

@@ -129,6 +129,16 @@ const measuredItem = z.strictObject({
   method: z.string().min(1),
 });
 
+/** Flagship case study (plan 2026-12-16 U7): four short paragraphs, Luke-edited. */
+const caseStudy = z.strictObject({
+  problem: z.string().min(1),
+  approach: z.string().min(1),
+  /** One trade-off: what was chosen, over what, and why. */
+  decision: z.string().min(1),
+  /** Outcome in words; any number must already be a `measured` entry. */
+  result: z.string().min(1),
+});
+
 export const curatedSchema = z.strictObject({
   displayName: z.string().min(1),
   tagline: z.string(),
@@ -142,6 +152,7 @@ export const curatedSchema = z.strictObject({
   outcome: z.string().optional(),
   /** Recorded measurements shown as proof on the lead card and dossier. */
   measured: z.array(measuredItem).optional(),
+  caseStudy: caseStudy.optional(),
   private: z.boolean(),
   techStack: z.array(z.string()),
   highlights: z.array(z.string()),

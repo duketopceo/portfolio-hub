@@ -252,12 +252,12 @@ describe("RoadmapTimeline and SkillChips", () => {
 describe("ProjectCard media", () => {
   it("shows a themed thumbnail without any media data", () => {
     const html = renderToStaticMarkup(<ProjectCard project={project({ showcaseCard: undefined })} />);
-    expect(html).toContain("cosmic-project-card__thumb");
+    expect(html).toContain("lead-card__figure");
     expect(html).toContain("data-showcase-host");
   });
 
   it("omits the thumbnail for excluded entries", () => {
     const html = renderToStaticMarkup(<ProjectCard project={project({ slug: "bartlett-permits" })} />);
-    expect(html).not.toContain("cosmic-project-card__thumb");
+    expect(html).not.toContain("lead-card__figure");
   });
 });

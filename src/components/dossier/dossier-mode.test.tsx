@@ -321,3 +321,21 @@ describe("U4 showcase v2 sections", () => {
     }
   });
 });
+
+describe("flagship case study on the dossier page", () => {
+  it("opens the Orchestral dossier with the case study, before Backend", async () => {
+    const html = await dossier("orchestral");
+    const problem = html.indexOf(">Problem</h2>");
+    const result = html.indexOf(">Result</h2>");
+    const backend = html.indexOf(">Backend</h2>");
+    expect(problem).toBeGreaterThan(-1);
+    expect(result).toBeGreaterThan(problem);
+    expect(backend).toBeGreaterThan(result);
+  });
+
+  it("leaves a dossier without a case study unchanged", async () => {
+    const html = await dossier("dayflow-linux");
+    expect(html).not.toContain('id="case-study"');
+  });
+});
+
