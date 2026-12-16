@@ -5,6 +5,12 @@
     "displayName": "Kurultai",
     "tagline": "Rust knowledge brain — MCP retrieval, Vite/React 3D graph, OpenRouter Kimi swarm",
     "outcome": "A Rust retrieval daemon that gives agents hybrid search and memory over notes, transcripts and repositories through MCP.",
+    "caseStudy": {
+      "problem": "What a person and their agents already know is scattered across markdown folders, chat transcripts, JSON exports and code checkouts. Agents either re-read whole vaults, which is slow and costly, or answer without the context, and neither path cites where an answer came from.",
+      "approach": "Kurultai indexes those sources into one local SQLite store and serves cited search and answers over a CLI, an HTTP daemon and MCP tools. Search runs full-text and vector retrieval in parallel, fuses the rankings, and can rerank; a quality gate quarantines untagged notes before they pollute recall.",
+      "decision": "The default store is SQLite with FTS5 and sqlite-vec, not a Postgres and pgvector server. One file is easier to install, back up and run on a laptop, and keyword search works with no API key at all. A Postgres hub for shared team knowledge exists, but stays off by default.",
+      "result": "Kurultai ships as a Rust binary with an installer, a Docker image and an embedded Brain UI, and agents such as Claude, Codex and Cursor query it through MCP with source citations. A recorded retrieval eval is not published yet, so this page shows no score."
+    },
     "description": "Kurultai is a Rust + axum knowledge layer with MCP tools, SQLite storage (FTS5, sqlite-vec; sqlCipher/lock patterns where evidenced — not PostgreSQL), and a Vite/React 3D brain visualizing 2000+ nodes. OpenRouter Kimi swarm handles multi-agent retrieval. Built for open, showcasable knowledge infrastructure — heterogeneous sources through connectors, agent-native retrieval without another siloed RAG stack.",
     "category": "ai",
     "capability": "retrieval-memory",

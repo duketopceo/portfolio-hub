@@ -21,6 +21,12 @@
         "method": "Total OpenRouter-reported cost of the group ($0.0162 over 16 runs) divided by the 14 passes, billed to the dedicated Orchestral eval key."
       }
     ],
+    "caseStudy": {
+      "problem": "Teams pay frontier prices for agent work because nobody knows whether a cheap planner directing cheap workers can do the same job. Model leaderboards rank single models, not orchestrator and worker pairings, and they rarely price a passing result.",
+      "approach": "Orchestral runs a task spec through every orchestrator and worker pairing over OpenRouter: plan, delegate each subtask, assemble, validate, then retry failed subtasks. Every call is priced from the provider's reported cost, and each run lands on disk with its plan, artifact, cost breakdown and timing, so reports rank pairings by quality per dollar.",
+      "decision": "The headline runs use a mechanical pass or fail check instead of an LLM judge. A judge is cheaper to write but adds its own cost and its own errors to the number being measured; a mechanical verdict makes a pass mean the same thing on every run, and the judge stays optional.",
+      "result": "The cheapest pairing in the model catalog passed 14 of 16 runs at $0.0012 per pass, and both failures came from one task's validation. The run group, method and fix that moved the number are recorded under Measured proof."
+    },
     "description": "Eval harness that tests whether a cheap orchestrator plus cheap workers can produce frontier-quality output through OpenRouter routing.",
     "category": "ai",
     "capability": "evals-routing",

@@ -775,3 +775,13 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+
+/* ── Dossier case study (flagships) ── */
+.case-study {
+  display: grid;
+  gap: inherit;
+}
+
+.case-study__metrics {
+  margin-block: var(--space-control-1);
+}

@@ -5,6 +5,12 @@
     "displayName": "Tallyline",
     "tagline": "Self-hostable, agent-native issue tracker where humans and agents share one board",
     "outcome": "An agent-native issue tracker where people and agents move work through one state machine, live at tallyline.app.",
+    "caseStudy": {
+      "problem": "Issue trackers treat AI agents as an integration bolted onto a human tool: they act through a shared token, their changes look like the user's, and there is no single record of who moved a piece of work or why.",
+      "approach": "Tallyline is a self-hostable, Linear-style tracker where people and agents are both first-class actors. Issues move through one state machine, every change is written to an append-only event log with the actor's identity, and agents reach it through an MCP server, a CLI with JSON output, or a REST API with an OpenAPI document.",
+      "decision": "Agents get their own scoped keys and act under their own names instead of borrowing a user's session. That costs a registration step and a key per agent, but it means every assignment, comment and state change is attributable, and an agent's access can be revoked without touching anyone else's.",
+      "result": "Tallyline is live at tallyline.app and self-hostable with Docker Compose and Postgres. The web app is keyboard-first, and assigning an issue to an agent dispatches it to that agent's harness. No usage numbers are published, so this page shows none."
+    },
     "description": "Self-hostable, agent-native issue tracker where humans and AI agents work the same board. Issues move through one state machine whether a person or an agent moves them, and every change is written to an append-only event log with the actor's identity. Agents reach the board through an MCP server, a CLI with JSON output, or a REST API. AGPL-3.0, with the MCP server and CLI under MIT.",
     "category": "apps",
     "capability": "platforms-web",

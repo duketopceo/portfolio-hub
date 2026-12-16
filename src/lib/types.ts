@@ -167,6 +167,14 @@ export interface ProjectMeasure {
   method: string;
 }
 
+/** Flagship case study: problem, approach, one decision, result. */
+export interface ProjectCaseStudy {
+  problem: string;
+  approach: string;
+  decision: string;
+  result: string;
+}
+
 export interface ProjectConfig {
   slug: string;
   repoName: string;
@@ -184,6 +192,8 @@ export interface ProjectConfig {
   outcome?: string;
   /** Recorded measurements; absent when none could be measured honestly. */
   measured?: ProjectMeasure[];
+  /** Flagship case study shown first on the dossier. */
+  caseStudy?: ProjectCaseStudy;
   /**
    * Homepage orbit tier. Default: featured five → secondary orbit for the rest.
    * Set `catalog-only` to keep a project off the homepage rings (grid/dossier only).

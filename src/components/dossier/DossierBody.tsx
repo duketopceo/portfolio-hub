@@ -9,6 +9,7 @@ import { DossierSection } from "./DossierSection";
 import { DossierServicesTable } from "./DossierServicesTable";
 import { DossierBackendSection } from "./DossierBackendSection";
 import { ShowcaseCard } from "./ShowcaseCard";
+import { CaseStudy } from "./CaseStudy";
 
 function renderShowcaseMarkdown(text: string): string {
   const escaped = text
@@ -48,6 +49,8 @@ export function DossierBody({
   return (
     <div className="cosmic-page dossier-page__two-col">
       <div className="dossier-page__main-stack">
+        <CaseStudy project={project} />
+
         <DossierSection
           title="Backend"
           id={`dossier-backend-${slug}`}
