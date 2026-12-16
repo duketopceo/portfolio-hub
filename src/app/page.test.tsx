@@ -41,12 +41,12 @@ async function home(): Promise<string> {
 }
 
 describe("home layout", () => {
-  it("renders the five pinned projects before the signal section", async () => {
+  it("renders the four pinned projects before the signal section", async () => {
     const html = await home();
     const signal = html.indexOf("home-transmissions-heading");
     expect(signal).toBeGreaterThan(-1);
     const cards = [...html.matchAll(/<article class="lead-card"[^>]*data-lead-rank="(\d)"[\s\S]*?<\/article>/g)];
-    expect(cards.map((m) => m[1])).toEqual(["1", "2", "3", "4", "5"]);
+    expect(cards.map((m) => m[1])).toEqual(["1", "2", "3", "4"]);
     cards.forEach((m, i) => {
       expect(m[0]).toContain(`href="/projects/${RANKING_PINS[i]}`);
       expect(m.index!).toBeLessThan(signal);
@@ -70,7 +70,7 @@ describe("home layout", () => {
   it("gives lead cards with and without video the same structure", async () => {
     const html = await home();
     const cards = [...html.matchAll(/<article class="lead-card"[\s\S]*?<\/article>/g)].map((m) => m[0]);
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(RANKING_PINS.length);
     const shape = (c: string) =>
       [...c.matchAll(/class="(lead-card__[a-z-]+)/g)]
         .map((m) => m[1])
@@ -84,7 +84,7 @@ describe("home layout", () => {
   it("orders each lead card outcome, proof, stack", async () => {
     const html = await home();
     const cards = [...html.matchAll(/<article class="lead-card"[\s\S]*?<\/article>/g)].map((m) => m[0]);
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(RANKING_PINS.length);
     for (const c of cards) {
       const outcome = c.indexOf("lead-card__outcome");
       const proof = c.indexOf("lead-card__proof");
@@ -112,7 +112,7 @@ describe("home layout", () => {
     expect(html).not.toContain("home-hero");
   });
 
-  it("names the five leads as text links, in pin order, with Resume and Hire as the actions", async () => {
+  it("names the four flagships as text links, in pin order, with Resume and Hire as the actions", async () => {
     const html = await home();
     const words = html.slice(html.indexOf("landing__words"), html.indexOf("landing__map"));
     const links = [...words.matchAll(/href="\/projects\/([a-z0-9-]+)"/g)].map((m) => m[1]);

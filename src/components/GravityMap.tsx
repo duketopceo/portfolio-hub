@@ -39,7 +39,7 @@ const SPIN = (2 * Math.PI) / 150;
 const FRAME_MS = 33;
 
 /**
- * The gravity map: the five lead projects named at the centre, the capability
+ * The gravity map: the flagship projects named at the centre, the capability
  * groups spread evenly around them, every other project a quiet dot orbiting
  * its group. Clicking a group applies the group filter on the project grid
  * (`#project-catalog`) and scrolls to it. Plain SVG; the dots are decorative

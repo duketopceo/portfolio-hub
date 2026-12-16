@@ -67,7 +67,7 @@ describe("github-activity fixtures", () => {
 });
 
 describe("getSignalActivity GitHub calls", () => {
-  const featuredCount = 5;
+  const featuredCount = 4;
 
   afterEach(() => {
     vi.unstubAllGlobals();
