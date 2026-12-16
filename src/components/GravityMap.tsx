@@ -114,6 +114,12 @@ export default function GravityMap({
   }, [data.centres]);
 
   function pick(id: CapabilityId) {
+    const catalog = document.getElementById("project-catalog");
+    // Home has no grid: a group opens the archive filtered to it.
+    if (!catalog) {
+      window.location.assign(`/projects?group=${id}`);
+      return;
+    }
     setSelected(id);
     window.dispatchEvent(new CustomEvent(GROUP_EVENT, { detail: id }));
     try {
@@ -123,7 +129,6 @@ export default function GravityMap({
     } catch {
       // The filter still applies without the shareable URL.
     }
-    const catalog = document.getElementById("project-catalog");
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     catalog?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }

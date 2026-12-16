@@ -30,6 +30,9 @@ export const basics = {
   ],
 };
 
+/** The four core languages, in the order the home first screen lists them. */
+export const coreStack = ["Python", "TypeScript", "Rust", "Go"] as const;
+
 export const skills = [
   {
     name: "Languages & Systems",

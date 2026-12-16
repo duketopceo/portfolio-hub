@@ -40,66 +40,60 @@
   text-wrap: pretty;
 }
 
-.landing__leads {
-  display: grid;
-  gap: var(--space-micro-2);
-}
-
-.landing__leads-title {
+.landing__eyebrow {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
 }
 
-.landing__leads ol {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.landing__leads li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-control-1);
-  border-top: 1px solid var(--color-divider);
-}
-
-.landing__leads li:last-child {
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.landing__leads a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  font-size: var(--text-base);
-  font-weight: 600;
+.landing__stack {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  letter-spacing: 0.04em;
   color: var(--color-text);
-  text-decoration: underline;
-  text-decoration-color: var(--color-border-strong);
-  text-underline-offset: 4px;
 }
 
-.landing__leads a:hover {
-  text-decoration-color: var(--color-text);
+/* One measured result, linked to its method. */
+.landing__proof {
+  display: grid;
+  gap: var(--space-micro-1);
+  max-width: 30rem;
+  padding: var(--space-control-1) var(--space-control-2);
+  background: var(--glass-bg);
+  border: 1px solid var(--color-border-strong);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--transition);
 }
 
-.landing__leads a:focus-visible {
+.landing__proof:hover {
+  border-color: var(--color-accent);
+}
+
+.landing__proof:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
 
-.landing__lead-group {
+.landing__proof-label,
+.landing__proof-method {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
+}
+
+.landing__proof-value {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /* Stacked (phones, portrait tablets, any portrait window): the words, then the map. */
@@ -112,14 +106,17 @@
     align-items: start;
   }
 
+  .landing__eyebrow,
   .landing__name,
-  .landing__lede {
+  .landing__lede,
+  .landing__stack {
     grid-column: 1;
   }
 
-  .landing__leads {
+  .landing__proof {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 2 / span 2;
+    align-self: start;
   }
 
   .landing__actions {
@@ -139,10 +136,10 @@
 }
 
 /* Landscape windows from 1024px wide (iPad landscape, laptops): one screen, side by side.
-   The left quarter holds the words, the map fills the rest. */
+   The words take a little over half; the map never takes more than half (plan R3). */
 @media (min-width: 1024px) and (orientation: landscape) {
   .landing {
-    grid-template-columns: minmax(0, 25fr) minmax(0, 75fr);
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
     height: calc(100svh - var(--site-header-h));
     min-height: 40rem;
   }
@@ -156,9 +153,11 @@
       max(var(--page-pad-x), calc((100vw - 90rem) / 2 + var(--page-pad-x)));
   }
 
+  .landing__eyebrow,
   .landing__name,
   .landing__lede,
-  .landing__leads,
+  .landing__stack,
+  .landing__proof,
   .landing__actions {
     grid-column: auto;
     grid-row: auto;
@@ -254,7 +253,7 @@
   font-size: var(--text-lg);
 }
 
-.lead-card__figure > * {
+.lead-card__figure > :not(.lead-card__play) {
   width: 100%;
   height: 100%;
 }

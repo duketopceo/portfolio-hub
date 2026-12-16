@@ -4,11 +4,11 @@ import { leadProjects, rankProjects } from "@/lib/ranking";
 import { getSignalActivity } from "@/lib/github-activity";
 import { buildSignalSummary } from "@/lib/signal-summary";
 import { SignalGlance } from "@/components/SignalGlance";
-import FilterBar from "@/components/FilterBar";
 import GravityMap from "@/components/GravityMap";
+import ProjectCard from "@/components/ProjectCard";
 import { toGravityInput } from "@/lib/gravity-map";
-import { toClientProject } from "@/lib/client-project";
-import { capabilityMeta, isCapabilityId } from "@/data/capability-meta";
+import { basics, coreStack } from "@/data/resume";
+import { GITHUB_URL } from "@/data/site-nav";
 import { ActionRow, PageShell, SectionHeading } from "@/components/design";
 
 export const revalidate = 3600;
@@ -29,42 +29,48 @@ export default async function Home() {
     activity.contributions
   );
   const ranked = rankProjects(all);
-  const leads = leadProjects(ranked);
+  const flagships = leadProjects(ranked);
+  const publicCount = all.filter((p) => !p.private).length;
+  // The first screen's proof: the first flagship that carries a measured result.
+  const proofProject = flagships.find((p) => (p.measured ?? []).length > 0);
+  const proof = proofProject?.measured?.[0];
+  const { city, region } = basics.location;
 
   return (
     <div className="home">
-      {/* 1 — landing: the words on the left quarter, the gravity map on the right three quarters */}
+      {/* 1 — first screen: who, what, where, how to reach him, one measured result; the map beside it */}
       <section className="landing" aria-labelledby="home-title">
         <div className="landing__words">
+          <p className="landing__eyebrow">
+            Applied AI engineer · {city}, {region} · Open to remote
+          </p>
           <h1 id="home-title" className="landing__name">
             Luke
             <br />
             Kimball
           </h1>
           <p className="landing__lede">
-            Applied AI engineer. I build agent runtimes and the platforms they
-            run on.
+            I build evals, retrieval and agent runtimes, and I measure them on
+            cost and quality.
           </p>
-          <nav className="landing__leads" aria-label="Lead projects">
-            <p className="landing__leads-title">Five lead projects</p>
-            <ol>
-              {leads.map((p) => (
-                <li key={p.slug}>
-                  <Link
-                    href={`/projects/${p.slug}`}
-                    prefetch={false}
-                    data-umami-event="home-lead-link"
-                    data-umami-event-slug={p.slug}
-                  >
-                    {p.displayName}
-                  </Link>
-                  <span className="landing__lead-group">
-                    {isCapabilityId(p.capability) ? capabilityMeta[p.capability].short : ""}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <p className="landing__stack" aria-label="Core stack">
+            {coreStack.join(" · ")}
+          </p>
+          {proofProject && proof && (
+            <Link
+              href={`/projects/${proofProject.slug}#evidence`}
+              className="landing__proof"
+              prefetch={false}
+              data-umami-event="home-proof"
+              data-umami-event-slug={proofProject.slug}
+            >
+              <span className="landing__proof-label">
+                {proofProject.displayName} · {proof.label}
+              </span>
+              <span className="landing__proof-value">{proof.value}</span>
+              <span className="landing__proof-method">Sources and method →</span>
+            </Link>
+          )}
           <ActionRow className="landing__actions">
             <Link
               href="/resume"
@@ -72,16 +78,26 @@ export default async function Home() {
               data-umami-event="home-cta"
               data-umami-event-target="resume"
             >
-              Resume →
+              Résumé →
             </Link>
-            <Link
-              href="/hire"
+            <a
+              href={`mailto:${basics.email}`}
+              className="detail-cta detail-cta--secondary"
+              data-umami-event="contact-email"
+              data-umami-event-source="home"
+            >
+              Email
+            </a>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="detail-cta detail-cta--secondary"
               data-umami-event="home-cta"
-              data-umami-event-target="hire"
+              data-umami-event-target="github"
             >
-              Hire
-            </Link>
+              GitHub ↗
+            </a>
           </ActionRow>
         </div>
         <div className="landing__map">
@@ -90,23 +106,25 @@ export default async function Home() {
       </section>
 
       <PageShell className="home-flow" measure="wide">
-        {/* 2 — every project, one card each; a group picked on the map filters this grid */}
-        <section className="home-work" aria-labelledby="home-work-heading">
+        {/* 2 — the four flagships, then the way into everything else */}
+        <section className="home-work" aria-labelledby="home-flagships-heading">
           <SectionHeading
-            eyebrow="Work"
-            title={<span id="home-work-heading">Every project</span>}
-            description="Open a card for the dossier. Pick a group on the map above to filter."
+            eyebrow="Flagship work"
+            title={<span id="home-flagships-heading">Four projects, measured</span>}
+            description="Each one has a case study, the source, and a number from a recorded run where one exists."
           />
-          <FilterBar
-            projects={ranked.map(toClientProject)}
-          />
+          <div className="lead-grid">
+            {flagships.map((p, i) => (
+              <ProjectCard key={p.slug} project={p} variant="flagship" rank={i + 1} />
+            ))}
+          </div>
           <Link
             href="/projects"
             className="detail-cta detail-cta--secondary home-work__all"
             data-umami-event="home-cta"
             data-umami-event-target="all-projects"
           >
-            Work page, with earlier work →
+            All {publicCount} public projects →
           </Link>
         </section>
 

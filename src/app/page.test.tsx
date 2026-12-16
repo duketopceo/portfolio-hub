@@ -4,6 +4,7 @@ import { projectConfigs } from "@/data/projects";
 import { RANKING_PINS } from "@/data/ranking-pins";
 import { CAPABILITY_IDS, capabilityMeta } from "@/data/capability-meta";
 import { rankProjects } from "@/lib/ranking";
+import { isListedProject } from "@/lib/catalog-filter";
 import type { EnrichedProject } from "@/lib/types";
 
 const enriched = vi.hoisted(() => ({ all: [] as unknown[] }));
@@ -22,7 +23,8 @@ vi.mock("@/lib/github-activity", () => ({
   }),
 }));
 
-enriched.all = projectConfigs.map((p) => ({
+// getEnrichedProjects returns listed projects only (src/lib/github.ts).
+enriched.all = projectConfigs.filter(isListedProject).map((p) => ({
   ...p,
   repo: null,
   stars: 0,
@@ -97,37 +99,64 @@ describe("home layout", () => {
     }
   });
 
-  it("leads with the words on the left and the gravity map on the right, then the card grid, the signal and the close", async () => {
+  it("leads with the words, then the map, the flagships, the signal and the close", async () => {
     const html = await home();
-    const landing = html.indexOf('class="landing"');
-    const words = html.indexOf("landing__words");
-    const map = html.indexOf("landing__map");
-    const catalog = html.indexOf('id="project-catalog"');
-    const signal = html.indexOf("home-transmissions-heading");
-    const close = html.indexOf("home-close");
-    expect(landing).toBeGreaterThan(-1);
-    expect([landing, words, map, catalog, signal, close].every((n, i, a) => i === 0 || n > a[i - 1])).toBe(true);
+    const order = [
+      'class="landing"',
+      "landing__words",
+      "landing__map",
+      "home-flagships-heading",
+      "home-transmissions-heading",
+      "home-close",
+    ].map((k) => html.indexOf(k));
+    expect(order.every((n) => n > -1)).toBe(true);
+    expect(order.every((n, i, a) => i === 0 || n > a[i - 1])).toBe(true);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html).toMatch(/Luke\s*<br\/>\s*Kimball/);
-    expect(html).not.toContain("home-hero");
   });
 
-  it("names the four flagships as text links, in pin order, with Resume and Hire as the actions", async () => {
+  it("answers role, stack, location and contact in the first screen", async () => {
     const html = await home();
     const words = html.slice(html.indexOf("landing__words"), html.indexOf("landing__map"));
-    const links = [...words.matchAll(/href="\/projects\/([a-z0-9-]+)"/g)].map((m) => m[1]);
-    expect(links).toEqual([...RANKING_PINS]);
+    expect(words).toContain("Applied AI engineer");
+    expect(words).toMatch(/Python · TypeScript · Rust · Go/);
+    expect(words).toContain("Provo, UT");
+    expect(words).toContain("Open to remote");
     const resume = words.indexOf('href="/resume"');
-    const hire = words.indexOf('href="/hire"');
-    expect(resume).toBeGreaterThan(words.indexOf("landing__leads"));
-    expect(hire).toBeGreaterThan(resume);
+    const email = words.indexOf('href="mailto:hello@luke-the-duke.com"');
+    const github = words.indexOf('href="https://github.com/duketopceo"');
+    expect(resume).toBeGreaterThan(-1);
+    expect(email).toBeGreaterThan(resume);
+    expect(github).toBeGreaterThan(email);
     // Resume is the primary action: no secondary modifier on it.
     expect(words.slice(words.lastIndexOf("<a", resume), resume)).not.toContain("detail-cta--secondary");
   });
 
+  it("shows one measured result in the first screen, linked to its method", async () => {
+    const html = await home();
+    const words = html.slice(html.indexOf("landing__words"), html.indexOf("landing__map"));
+    expect(words).toContain("14 of 16 runs (88%)");
+    expect(words).toContain('href="/projects/orchestral#evidence"');
+  });
+
+  it("shows only the four flagships as cards, and no full project grid", async () => {
+    const html = await home();
+    expect(html).not.toContain('id="project-catalog"');
+    expect(html).not.toContain("category-group");
+    const cards = [...html.matchAll(/<article class="lead-card[^"]*"[^>]*data-variant="([a-z]+)"/g)];
+    expect(cards.map((m) => m[1])).toEqual(RANKING_PINS.map(() => "flagship"));
+  });
+
+  it("links to the archive with the count of public listed projects", async () => {
+    const html = await home();
+    const publicCount = projectConfigs.filter((p) => isListedProject(p) && !p.private).length;
+    expect(html).toContain(`All ${publicCount} public projects`);
+    expect(html).toMatch(/href="\/projects"[^>]*>[^<]*All \d+ public projects/);
+  });
+
   it("puts every listed project on the map, in one group each", async () => {
     const html = await home();
-    const map = html.slice(html.indexOf("landing__map"), html.indexOf('id="project-catalog"'));
+    const map = html.slice(html.indexOf("landing__map"), html.indexOf("home-flagships-heading"));
     expect(map).toContain('aria-label="Lead projects at the centre, capability groups around them"');
     // Both the wide and the tall rendering are in the markup (CSS shows one: no hydration flash).
     expect(map).toContain("svgWide");
@@ -142,14 +171,4 @@ describe("home layout", () => {
     for (const p of ranked) expect(map).toContain(`href="/projects/${p.slug}"`);
   });
 
-  it("follows the map with one card per listed project, grouped by capability, and links to /projects", async () => {
-    const html = await home();
-    const grid = html.slice(html.indexOf('id="project-catalog"'), html.indexOf("home-transmissions-heading"));
-    const ranked = rankProjects(projectConfigs);
-    for (const p of ranked) {
-      expect(grid, p.slug).toContain(`href="/projects/${p.slug}"`);
-    }
-    expect((grid.match(/class="category-group"/g) ?? []).length).toBeGreaterThanOrEqual(CAPABILITY_IDS.length - 1);
-    expect(grid).toContain('href="/projects"');
-  });
 });

@@ -43,6 +43,8 @@ export default function ProjectCard({
   const releasedOn = release ? formatMonthYear(release.publishedAt) : "";
   const githubUrl = project.private ? null : project.githubUrl;
   const showFigure = media && (flagship || isShowcaseEligible(project.slug));
+  // Same-origin thumbnail first: it is small and never blocked by the media host.
+  const poster = project.showcaseCard?.thumbnail ?? video?.poster;
 
   return (
     <article
@@ -67,10 +69,10 @@ export default function ProjectCard({
           data-umami-event-slug={project.slug}
           data-umami-event-kind={flagship && video ? "video" : "dossier"}
         >
-          {flagship && video?.poster ? (
+          {flagship && poster ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={video.poster}
+              src={poster}
               alt=""
               className="lead-card__poster"
               loading="lazy"
