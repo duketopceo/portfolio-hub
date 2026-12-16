@@ -24,11 +24,11 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://luke-the-duke.com"),
   title: {
-    default: "Cosmic Intelligence · Luke Kimball",
-    template: "%s · Cosmic Intelligence",
+    default: "Luke Kimball · Applied AI engineer",
+    template: "%s · Luke Kimball",
   },
   description:
-    "Cosmic Intelligence — Luke Kimball’s engineering portfolio. Deep space meets clean engineering: systems that compound across AI, trading, OSINT, and production infrastructure.",
+    "Luke Kimball, applied AI engineer. Evals, retrieval and agent runtimes in Python, TypeScript, Rust and Go, with measured results and live demos. Provo, Utah; open to remote.",
   icons: {
     icon: [
       { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -38,9 +38,9 @@ export const metadata: Metadata = {
     apple: "/brand/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Cosmic Intelligence · Luke Kimball",
+    title: "Luke Kimball · Applied AI engineer",
     description:
-      "Engineering portfolio — systems that compound. Applied AI, OpenRouter demos, and production infrastructure on Railway.",
+      "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
     type: "website",
     images: [{ url: "/brand/og-image.png", width: 1200, height: 630 }],
   },
