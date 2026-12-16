@@ -31,7 +31,6 @@ export default async function ProjectsPage() {
   // Ranked order: five pinned leads, then everything by score (src/lib/ranking.ts).
   const ranked = rankProjects(projects);
   const clientProjects = ranked.map(toClientProject);
-  const registrySlugs = projects.map((p) => p.slug);
   // Private earlier work is never rendered, not even by name.
   const earlier = earlierWork().filter((p) => !p.private);
 
@@ -51,7 +50,7 @@ export default async function ProjectsPage() {
         <GravityMap projects={toGravityInput(ranked)} />
       </section>
 
-      <FilterBar projects={clientProjects} registrySlugs={registrySlugs} />
+      <FilterBar projects={clientProjects} />
 
       <section
         id="earlier-work"

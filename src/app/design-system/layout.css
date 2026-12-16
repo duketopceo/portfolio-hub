@@ -186,22 +186,10 @@
   gap: var(--space-component-1);
 }
 
-/* Five leads, one ranked order: three across, then two wider cards. */
-@media (min-width: 900px) {
+/* Four flagships, one ranked order: two by two. */
+@media (min-width: 760px) {
   .lead-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .lead-grid > .lead-card {
-    grid-column: span 2;
-  }
-
-  .lead-grid > .lead-card:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-
-  .lead-grid > .lead-card:nth-child(n + 4) .lead-card__figure {
-    aspect-ratio: 21 / 9;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -253,18 +241,22 @@
   object-fit: cover;
 }
 
-.lead-card__type {
+/* Archive cards: the same card, a shorter figure and a tighter body. */
+.lead-card--archive .lead-card__figure {
+  aspect-ratio: 2 / 1;
+}
+
+.lead-card--archive .lead-card__body {
   padding: var(--space-control-2);
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(1.75rem, 1rem + 2.4vw, 3rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  text-align: center;
-  text-wrap: balance;
-  color: var(--color-text);
-  overflow-wrap: anywhere;
+}
+
+.lead-card--archive .lead-card__title {
+  font-size: var(--text-lg);
+}
+
+.lead-card__figure > * {
+  width: 100%;
+  height: 100%;
 }
 
 .lead-card__play {
@@ -319,6 +311,10 @@
 
 .lead-card__live {
   color: var(--color-accent);
+}
+
+.lead-card__private {
+  color: var(--color-text-muted);
 }
 
 .lead-card__title {

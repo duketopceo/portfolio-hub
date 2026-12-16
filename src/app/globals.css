@@ -307,16 +307,6 @@
 
 .reg-label--accent { color: var(--color-accent); }
 
-/* Catalog index number — CI-01, CI-02 … */
-.reg-num {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Corner registration ticks — plates read as surveyed artifacts */
 .corner-ticks {
   --ct-color: rgba(242, 239, 234, 0.35);
@@ -724,321 +714,6 @@
 @keyframes star-twinkle {
   0%, 100% { opacity: 0.85; }
   50% { opacity: 1; }
-}
-
-/* ═══════════════════════════════════════════════════════
-   COSMIC PROJECT CARD (v2 — spacious, clear hierarchy)
-   ═══════════════════════════════════════════════════════ */
-
-.cosmic-project-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: clamp(240px, 32vw, 300px);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  transition:
-    border-color var(--transition),
-    background var(--transition),
-    transform var(--transition);
-}
-
-/* Scan light — hover sheen, centred on the card */
-.cosmic-project-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    240px circle at var(--torch-x, 50%) var(--torch-y, 50%),
-    color-mix(in srgb, var(--card-accent, var(--color-accent)) 13%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.cosmic-project-card:hover::before {
-  opacity: 1;
-}
-
-/* Top tick — survey mark appears on hover */
-.cosmic-project-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--color-accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.cosmic-project-card:hover::after {
-  transform: scaleX(1);
-}
-
-.cosmic-project-card:hover {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-2);
-  transform: translateY(-2px);
-}
-
-.cosmic-project-card__main {
-  padding: clamp(1.375rem, 3.5vw, 2rem);
-  padding-bottom: clamp(1.125rem, 2.5vw, 1.375rem);
-  min-height: 0;
-}
-
-.cosmic-project-card__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: var(--space-control-1);
-}
-
-.cosmic-project-card__identity {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.cosmic-project-card__labels {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.cosmic-card-icon {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-md);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  background: var(--color-surface-2);
-  color: var(--card-accent, var(--color-accent));
-  border: 1px solid var(--color-border-strong);
-}
-
-.cosmic-project-card__meta-right {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  flex-shrink: 0;
-}
-
-.cosmic-card-category {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  line-height: 1.3;
-}
-
-.cosmic-card-date {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-text-faint);
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding-top: 0.125rem;
-}
-
-.cosmic-card-title {
-  font-family: var(--font-display);
-  font-size: clamp(1.125rem, 2.2vw, 1.375rem);
-  font-weight: 700;
-  color: var(--color-text);
-  letter-spacing: -0.025em;
-  line-height: 1.25;
-  margin-bottom: var(--space-control-1);
-}
-
-.cosmic-card-desc {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  line-height: 1.65;
-  margin-bottom: 0;
-  flex: 1;
-  min-height: 3.3em;
-}
-
-.cosmic-card-reg {
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  color: var(--color-text-faint);
-}
-
-.cosmic-card-topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-micro-2);
-  margin: var(--space-control-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cosmic-card-topics li {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  padding: 0.125rem 0.4rem;
-  border: 1px solid var(--color-divider);
-  border-radius: var(--radius-sm);
-}
-
-.cosmic-card-pill--private {
-  padding: 0.125rem 0.4rem;
-  color: var(--color-text-muted);
-  border-style: dashed;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.cosmic-card-updated {
-  margin-left: auto;
-  padding-top: 0;
-}
-
-.cosmic-project-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin-top: auto;
-  padding-top: var(--space-control-1);
-  border-top: 1px solid var(--color-divider);
-}
-
-.cosmic-project-card__pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.625rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.cosmic-card-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3rem 0.55rem;
-  border-radius: var(--radius-md);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--color-text-muted);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-}
-
-.cosmic-card-pill__dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.cosmic-card-pill--muted {
-  color: var(--color-text-faint);
-  gap: 0.25rem;
-}
-
-.cosmic-card-pill--live {
-  color: var(--color-live);
-  border-color: color-mix(in srgb, var(--color-live) 25%, transparent);
-  background: color-mix(in srgb, var(--color-live) 8%, transparent);
-}
-
-.cosmic-card-pill__pulse {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background: var(--color-live);
-  animation: star-twinkle 2s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-.cosmic-project-card__chevron {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-  opacity: 0.65;
-  transition: opacity var(--transition), transform var(--transition);
-}
-
-.cosmic-project-card:hover .cosmic-project-card__chevron {
-  opacity: 1;
-}
-
-.cosmic-project-card__chevron-arrow {
-  display: inline-block;
-  transition: transform var(--transition);
-}
-
-.cosmic-project-card:hover .cosmic-project-card__chevron-arrow {
-  transform: translateX(3px);
-}
-
-/* Demo strip — full width, tappable */
-.cosmic-card-demo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 3rem;
-  padding: 0.75rem clamp(1.25rem, 3.5vw, 1.875rem);
-  margin-top: auto;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-live);
-  text-decoration: none;
-  background: color-mix(in srgb, var(--color-live) 6%, var(--color-surface-2));
-  border-top: 1px solid var(--color-divider);
-  transition: background var(--transition), color var(--transition);
-}
-
-.cosmic-card-demo:hover {
-  background: color-mix(in srgb, var(--color-live) 12%, var(--color-surface-3));
-  color: var(--color-live);
-}
-
-.cosmic-card-demo__left {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.cosmic-card-demo__pulse {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--color-live);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--color-live) 60%, transparent);
-  animation: star-twinkle 2s ease-in-out infinite;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1865,24 +1540,6 @@
    RESPONSIVE
    ═══════════════════════════════════════════════════════ */
 @media (max-width: 640px) {
-
-  /* ── New classes — mobile ── */
-  .cosmic-project-card { min-height: 220px; }
-  .cosmic-project-card__main {
-    padding: 1.125rem;
-    padding-bottom: 0.875rem;
-  }
-  .cosmic-card-icon {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--radius-xl);
-  }
-  .cosmic-card-title { font-size: 1.0625rem; }
-  .cosmic-card-demo {
-    min-height: 2.75rem;
-    padding: 0.625rem 1.125rem;
-    font-size: var(--text-xs);
-  }
 
   .projects-page-header { padding: 2rem 0 1.5rem; }
   .projects-page-header__orbit { display: none; }
@@ -2870,33 +2527,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Project card: button reset + dossier shortcut */
-.cosmic-project-card__main[type='button'] {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-align: inherit;
-}
-
-.cosmic-project-card__dossier-link {
-  display: block;
-  padding: 0.35rem clamp(1.25rem, 3.5vw, 1.875rem) 0.25rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-faint);
-  text-decoration: none;
-  border-top: 1px solid var(--color-divider);
-}
-
-.cosmic-project-card__dossier-link:hover {
-  color: var(--color-accent);
 }
 
 /* ── /now — Spotify mini-card ───────────────────────────── */
@@ -5206,7 +4836,6 @@ header[class*="sticky"],
   margin-bottom: 1rem;
 }
 
-
 /* Dossier media, showcase card, components, résumé link (U4) */
 .dossier-media .dossier-media__stage {
   position: relative;
@@ -5350,7 +4979,6 @@ header[class*="sticky"],
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-
 
 /* Upstream contributions: Registry-family rows (BRAND.md type scale + spacing) */
 .upstream__section {
@@ -5515,7 +5143,6 @@ header[class*="sticky"],
 }
 
 /* ═══ Planet map (home) — restored from the solar-system module ═══ */
-
 
 .corner-ticks--accent { --ct-color: rgba(255, 255, 255, 0.55); }
 
@@ -6551,7 +6178,6 @@ header[class*="sticky"],
     transform: none;
   }}
 
-
 /* ═══════════════════════════════════════════════════════
    SIGNAL GLANCE — home "recent engineering signal"
    One row per project: heat bars (height + count, not color
@@ -6779,26 +6405,25 @@ header[class*="sticky"],
 }
 
 @media (max-width: 640px) {
-  .cosmic-card-desc,
   .dossier-page__tagline,
-  .cosmic-readable,
-  .showcase-roadmap__text,
-  .showcase-roadmap__list li,
-  .dossier-section__body,
-  .dossier-evidence__note,
-  .dossier-timeline__foot,
-  .signal__headline,
-  .resume-doc__prose,
-  .resume-doc__skill p,
-  .resume-doc__bullets li,
-  .cosmic-timeline__latest,
-  .cosmic-pr-panel__muted,
-  .upstream__title,
-  .upstream__link,
-  .hire-featured__tagline,
-  .demo-hit__summary,
-  .ds-feature-list__text,
-  main table td {
+.cosmic-readable,
+.showcase-roadmap__text,
+.showcase-roadmap__list li,
+.dossier-section__body,
+.dossier-evidence__note,
+.dossier-timeline__foot,
+.signal__headline,
+.resume-doc__prose,
+.resume-doc__skill p,
+.resume-doc__bullets li,
+.cosmic-timeline__latest,
+.cosmic-pr-panel__muted,
+.upstream__title,
+.upstream__link,
+.hire-featured__tagline,
+.demo-hit__summary,
+.ds-feature-list__text,
+main table td {
     font-size: 1rem;
     line-height: 1.55;
   }

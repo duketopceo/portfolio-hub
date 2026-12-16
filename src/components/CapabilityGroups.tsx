@@ -7,22 +7,18 @@ import ProjectCard from "./ProjectCard";
 /**
  * The ranked projects after the lead block, grouped by capability. Groups
  * appear in order of their best-ranked project; cards keep rank order.
- * `registrySlugs` (catalog order) supplies each project's stable CI number.
  */
 export default function CapabilityGroups({
   ranked,
-  registrySlugs,
   limit,
 }: {
   ranked: readonly EnrichedProject[];
-  registrySlugs: readonly string[];
   /** Show only each group's first `limit` projects, with a link to the full group. */
   limit?: number;
 }) {
   const groups = capabilityGroups(ranked);
   // The group's full size, lead projects included, matches the /projects filter count.
   const total = (capability: string) => ranked.filter((p) => p.capability === capability).length;
-  const registryIndex = new Map(registrySlugs.map((slug, i) => [slug, i] as const));
   return (
     <div className="category-groups">
       {groups.map((g) => {
@@ -38,11 +34,7 @@ export default function CapabilityGroups({
             </header>
             <div className="catalog-grid">
               {(limit === undefined ? g.projects : g.projects.slice(0, limit)).map((project) => (
-                <ProjectCard
-                  key={project.slug}
-                  project={project}
-                  registryIndex={registryIndex.get(project.slug) ?? -1}
-                />
+                <ProjectCard key={project.slug} project={project} />
               ))}
             </div>
             {limit !== undefined && (

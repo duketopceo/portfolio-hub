@@ -99,7 +99,6 @@ export default async function Home() {
           />
           <FilterBar
             projects={ranked.map(toClientProject)}
-            registrySlugs={all.map((p) => p.slug)}
           />
           <Link
             href="/projects"

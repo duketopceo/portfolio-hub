@@ -36,7 +36,7 @@ describe("FilterBar", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => {
-      root.render(<FilterBar projects={ranked} registrySlugs={enriched.map((p) => p.slug)} />);
+      root.render(<FilterBar projects={ranked} />);
     });
   }
 
@@ -69,7 +69,7 @@ describe("FilterBar", () => {
     expect(container.querySelector(".category-group")).toBeNull();
     const expected = ranked.filter((p) => p.capability === "hardware-sim");
     expect(container.textContent).toContain(`${expected.length} project`);
-    const titles = [...container.querySelectorAll(".cosmic-card-title")].map((n) => n.textContent);
+    const titles = [...container.querySelectorAll(".lead-card__title")].map((n) => n.textContent);
     expect(titles).toEqual(expected.map((p) => p.displayName));
     expect(pill("hardware-sim").getAttribute("aria-pressed")).toBe("true");
   });
@@ -109,7 +109,7 @@ describe("FilterBar", () => {
     document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => {
-      root.render(<FilterBar projects={[]} registrySlugs={[]} />);
+      root.render(<FilterBar projects={[]} />);
     });
     expect(container.textContent).toContain("No projects match this filter.");
     const clear = [...container.querySelectorAll("button")].find((b) => b.textContent === "Clear filter");

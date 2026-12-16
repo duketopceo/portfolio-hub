@@ -10,15 +10,12 @@ import {
   type CapabilityId,
 } from "@/data/capability-meta";
 import ProjectCard from "./ProjectCard";
-import LeadProjectCard from "./LeadProjectCard";
 import CapabilityGroups from "./CapabilityGroups";
 import { leadProjects } from "@/lib/ranking-core";
 
 interface FilterBarProps {
   /** Ranked order (src/lib/ranking.ts). */
   projects: EnrichedProject[];
-  /** Catalog order, for each card's stable CI number. */
-  registrySlugs: string[];
 }
 
 const groups: { key: CapabilityId | "all"; label: string; color: string }[] = [
@@ -30,7 +27,7 @@ const groups: { key: CapabilityId | "all"; label: string; color: string }[] = [
   })),
 ];
 
-export default function FilterBar({ projects, registrySlugs }: FilterBarProps) {
+export default function FilterBar({ projects }: FilterBarProps) {
   const [activeGroup, setActiveGroup] = useState<CapabilityId | "all">("all");
 
   // /projects?group=<id> (the home "See all" links) opens on that group;
@@ -58,7 +55,6 @@ export default function FilterBar({ projects, registrySlugs }: FilterBarProps) {
     (p) => activeGroup === "all" || p.capability === activeGroup
   );
   const showBands = activeGroup === "all";
-  const registryIndex = new Map(registrySlugs.map((slug, i) => [slug, i] as const));
 
   const scopeLabel =
     activeGroup !== "all"
@@ -141,20 +137,16 @@ export default function FilterBar({ projects, registrySlugs }: FilterBarProps) {
             </h2>
             <div className="lead-grid">
               {leadProjects(filtered).map((p, i) => (
-                <LeadProjectCard key={p.slug} project={p} rank={i + 1} />
+                <ProjectCard key={p.slug} project={p} variant="flagship" rank={i + 1} />
               ))}
             </div>
           </section>
-          <CapabilityGroups ranked={filtered} registrySlugs={registrySlugs} />
+          <CapabilityGroups ranked={filtered} />
         </>
       ) : (
         <div className="catalog-grid">
           {filtered.map((project) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              registryIndex={registryIndex.get(project.slug) ?? -1}
-            />
+            <ProjectCard key={project.slug} project={project} />
           ))}
         </div>
       )}

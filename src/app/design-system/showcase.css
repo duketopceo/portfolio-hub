@@ -128,15 +128,9 @@
   color: var(--color-text-faint);
 }
 
-/* Project grid card: media sits flush above the body ------------------ */
-.cosmic-project-card__thumb {
-  display: block;
-  position: relative;
-  text-decoration: none;
-}
-
-.cosmic-project-card:hover .showcase-art__line,
-.cosmic-project-card:focus-within .showcase-art__line {
+/* Project card: the themed art thickens on hover or focus ------------- */
+.lead-card:hover .showcase-art__line,
+.lead-card:focus-within .showcase-art__line {
   stroke-width: 2;
 }
 
