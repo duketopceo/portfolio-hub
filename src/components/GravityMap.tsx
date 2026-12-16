@@ -32,8 +32,12 @@ import styles from "./gravity-map.module.css";
  */
 const TALL_QUERY = "(max-width: 640px), (orientation: portrait)";
 
-/** Hit radius of a group centre, frame units: 60 wide, about 44 CSS px at the smallest scale a frame is shown. */
-const CENTRE_HIT = 30;
+/**
+ * Hit radius of a group centre, frame units. The home map takes under half of
+ * a landscape tablet (1000-unit frame drawn about 550 px wide at 1180 px), so
+ * 84 units across is about 46 CSS px: over the 44 px tap minimum.
+ */
+const CENTRE_HIT = 42;
 
 /** Radians per second of orbit phase: one slow turn in about two and a half minutes. */
 const SPIN = (2 * Math.PI) / 150;

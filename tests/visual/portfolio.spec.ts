@@ -540,7 +540,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
       return [top(".landing__map"), top(".lead-card"), top(".home-transmissions"), top(".home-close")];
     });
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    await expect(page.locator(".landing__actions").getByRole("link", { name: /Resume/ })).toHaveAttribute(
+    await expect(page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ })).toHaveAttribute(
       "href",
       "/resume",
     );
@@ -553,7 +553,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     for (const locator of [
       page.locator("h1"),
-      page.locator(".landing__actions").getByRole("link", { name: /Resume/ }),
+      page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ }),
       page.locator(".landing__actions").getByRole("link", { name: "Email" }),
       page.locator(".landing__actions").getByRole("link", { name: /GitHub/ }),
       page.locator(".landing__proof"),

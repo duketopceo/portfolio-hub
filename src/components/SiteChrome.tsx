@@ -46,7 +46,7 @@ export function SiteBackground({ plate }: { plate: ReactNode }) {
       aria-hidden="true"
       data-cosmos={live ? "live" : "static"}
       data-scene={live && sceneReady ? "live" : "plate"}
-      data-cosmos-tier={live ? tier : undefined}
+      data-cosmos-tier={mode === "live" && pathname === "/" ? tier : undefined}
     >
       {plate}
       {live ? (
