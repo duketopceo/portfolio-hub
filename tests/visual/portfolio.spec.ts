@@ -364,16 +364,26 @@ test.describe("Portfolio visual acceptance matrix", () => {
       .toBeGreaterThan(500);
   });
 
-  test("live background is exactly one WebGL canvas and one starfield plate on every page", async ({
+  test("live background is exactly one WebGL canvas and one starfield plate on home", async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    await page.goto("/about?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
     // The background is stars only: no second canvas, no central object, no planets, no grid.
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(1);
     await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
     await expect(page.locator(".cosmos-body, .cosmos-svg, .cosmos-dust, .cosmic-bg__grid")).toHaveCount(0);
+  });
+
+  // Plan R17: reading pages keep the static plate even when live motion is asked for.
+  test("pages other than home keep the static plate with ?cosmos=live", async ({ page }) => {
+    for (const path of ["/about", "/projects"]) {
+      await page.goto(`${path}?cosmos=live&cosmos-tier=pin`, { waitUntil: "networkidle" });
+      await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+      await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+      await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
+    }
   });
 
   // Software GL here runs the live scene at about 10 fps, well under budget:
@@ -386,7 +396,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page.on("console", (m) => {
       if (m.text().startsWith("[cosmos]")) tierLogs.push(m.text());
     });
-    await page.goto("/about?cosmos=live", { waitUntil: "networkidle" });
+    await page.goto("/?cosmos=live", { waitUntil: "networkidle" });
     const bg = page.locator(".cosmic-bg");
     // Each rung down thins the starfield; the last hands over to the still.
     await expect(bg).toHaveAttribute("data-cosmos-tier", "high", { timeout: 60_000 });
@@ -404,7 +414,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    await page.goto("/about?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", {
       timeout: 60_000,
     });
