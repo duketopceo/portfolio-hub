@@ -20,14 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: google/osv-scanner/actions/scanner@v1
-        id: osv
+      # The v1 scanner action is retired; v2 writes the SARIF file the upload step reads.
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
         with:
-          fail-on-vuln: true  # BLOCKER: any published vuln fails the build
+          scan-args: |-
+            --recursive
+            --format=sarif
+            --output=osv-results.sarif
+            ./
       - uses: github/codeql-action/upload-sarif@v3
-        if: success() || failure()
+        if: always() && hashFiles('osv-results.sarif') != ''
         with:
-          sarif_file: ${{ steps.osv.outputs.sarif }}
+          sarif_file: osv-results.sarif
         continue-on-error: true
 
   # 2. Python dependency audit — BLOCKS on known CVEs
