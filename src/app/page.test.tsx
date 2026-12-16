@@ -9,6 +9,8 @@ import type { EnrichedProject } from "@/lib/types";
 
 const enriched = vi.hoisted(() => ({ all: [] as unknown[] }));
 
+// GravityMap pushes /projects?group= through the app router; server render has no router mounted.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/github", () => ({
   getEnrichedProjects: async () => enriched.all,
 }));

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   buildGravityMap,
@@ -70,6 +71,7 @@ export default function GravityMap({
 
   const [t, setT] = useState(0);
   const [selected, setSelected] = useState<CapabilityId | null>(null);
+  const router = useRouter();
   const [label, setLabel] = useState<string | null>(null);
   const figureRef = useRef<HTMLElement | null>(null);
   const inView = useRef(true);
@@ -117,7 +119,7 @@ export default function GravityMap({
     const catalog = document.getElementById("project-catalog");
     // Home has no grid: a group opens the archive filtered to it.
     if (!catalog) {
-      window.location.assign(`/projects?group=${id}`);
+      router.push(`/projects?group=${id}`);
       return;
     }
     setSelected(id);

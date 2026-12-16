@@ -15,6 +15,7 @@ vi.mock("@/lib/github", () => ({
   getEnrichedProjects: async () => [],
 }));
 vi.mock("@/components/FilterBar", () => ({ default: () => null }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/components/ConstellationNav", () => ({ default: () => null }));
 
 const FIVE = ["pace-server", "argus", "tallyline", "kurultai", "orchestral"];
