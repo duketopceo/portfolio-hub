@@ -484,6 +484,80 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(rows.find((row) => row.name === "Crucible")?.year).toBe("2026");
   });
 
+  test("earlier work stacks complete names, years and source actions on phones", async ({
+    page,
+  }) => {
+    for (const width of [375, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/projects#earlier-work", { waitUntil: "networkidle" });
+
+      const mobile = page.locator("#earlier-work [data-earlier-work-mobile]");
+      await expect(mobile).toBeVisible();
+      await expect(page.locator("#earlier-work .dossier-services")).toBeHidden();
+      const cards = mobile.locator("[data-earlier-work-card]");
+      await expect(cards).toHaveCount(earlierPublic.length);
+
+      const geometry = await cards.evaluateAll((elements) =>
+        elements.map((card, index) => {
+          const measure = (element: Element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              height: rect.height,
+              text: element.textContent?.trim() ?? "",
+            };
+          };
+          const box = (selector: string) => {
+            const element = card.querySelector(selector);
+            if (!element) throw new Error(`Missing ${selector} in mobile row ${index}`);
+            return measure(element);
+          };
+          return {
+            card: measure(card),
+            name: box("[data-earlier-work-name]"),
+            year: box("[data-earlier-work-year]"),
+            sourceLabel: box("[data-earlier-work-source-label]"),
+            sourceLink: box("[data-earlier-work-source-link]"),
+          };
+        }),
+      );
+
+      expect(geometry.map((row) => row.name.text)).toEqual(
+        earlierPublic.map((project) => project.displayName),
+      );
+      for (const [index, row] of geometry.entries()) {
+        expect(row.year.text).toBe(
+          new Date(`${earlierPublic[index].repoCreatedAt}T00:00:00Z`)
+            .getUTCFullYear()
+            .toString(),
+        );
+        expect(row.sourceLabel.text).toBe("Source");
+        expect(row.sourceLink.text).toBe("GitHub ↗");
+        for (const box of [
+          row.card,
+          row.name,
+          row.year,
+          row.sourceLabel,
+          row.sourceLink,
+        ]) {
+          expect(box.width, `width ${width}: ${row.name.text}`).toBeGreaterThan(0);
+          expect(box.left, `left ${width}: ${row.name.text}`).toBeGreaterThanOrEqual(0);
+          expect(box.right, `right ${width}: ${row.name.text}`).toBeLessThanOrEqual(width);
+        }
+        expect(row.sourceLink.height).toBeGreaterThanOrEqual(44);
+      }
+
+      const overflow = await mobile.evaluate((element) => ({
+        clientWidth: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
   test("registry is materially shorter than the previous baselines", async ({ page }) => {
     // Pre-U14 full-page baselines: 5613px desktop and 10499px mobile.
     await page.setViewportSize({ width: 1440, height: 1000 });

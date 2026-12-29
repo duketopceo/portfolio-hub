@@ -51,7 +51,7 @@ export default async function ProjectsPage() {
           title={<span id="earlier-work-heading">Earlier work</span>}
           description="Archived public repositories. They keep a source link and no dossier."
         />
-        <div className="dossier-services overflow-x-auto">
+        <div className="dossier-services hidden overflow-x-auto xl:block">
           <table className="dossier-services__table">
             <caption className="sr-only">Earlier work, archived repositories</caption>
             <thead>
@@ -88,6 +88,55 @@ export default async function ProjectsPage() {
             </tbody>
           </table>
         </div>
+        <ul className="grid gap-5 xl:hidden" data-earlier-work-mobile>
+          {earlier.map((p) => {
+            const href = publicGithubUrl(p.private, p.repoName);
+            return (
+              <li
+                key={p.slug}
+                data-earlier-work-card
+                className="grid gap-3 border-b border-[var(--color-border)] pb-5 last:border-b-0"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h3
+                    data-earlier-work-name
+                    className="min-w-0 font-mono text-xs uppercase tracking-[0.06em] text-[var(--color-text-faint)]"
+                  >
+                    {p.displayName}
+                  </h3>
+                  <p className="flex shrink-0 items-baseline gap-2">
+                    <span className="font-mono text-xs uppercase tracking-[0.06em] text-[var(--color-text-faint)]">
+                      Year
+                    </span>
+                    <span data-earlier-work-year className="font-mono text-xs">
+                      {earlierWorkYear(p.repoCreatedAt)}
+                    </span>
+                  </p>
+                </div>
+                <p className="text-sm text-[var(--color-text-muted)]">{p.tagline}</p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span
+                    data-earlier-work-source-label
+                    className="font-mono text-xs uppercase tracking-[0.06em] text-[var(--color-text-faint)]"
+                  >
+                    Source
+                  </span>
+                  {href && (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="detail-nav-link inline-flex min-h-11 items-center whitespace-nowrap"
+                      data-earlier-work-source-link
+                    >
+                      GitHub ↗
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </PageShell>
   );
