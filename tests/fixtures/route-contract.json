@@ -3152,9 +3152,9 @@
     {
       "id": "retired:omarchy-neo",
       "source": "/projects/omarchy-neo",
-      "destination": "/projects",
+      "destination": "/projects/omarchy-plugins",
       "status": 308,
-      "reason": "removed"
+      "reason": "merged"
     },
     {
       "id": "retired:bartlett-data-platform",
