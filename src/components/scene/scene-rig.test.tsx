@@ -176,6 +176,30 @@ describe("FitScale", () => {
     expect(scale()).toBeLessThan(before);
   });
 
+  it("optionally fits a vertical extent while preserving the legacy default", async () => {
+    await act(async () => {
+      root.render(
+        <FitScale rx={40}>
+          <Marker width={400} />
+        </FitScale>
+      );
+    });
+    const legacyScale = scale();
+    expect(legacyScale).toBeCloseTo((50 - 20.8) / 42.5, 5);
+
+    await act(async () => {
+      root.render(
+        <FitScale rx={40} radiusY={100}>
+          <Marker width={400} />
+        </FitScale>
+      );
+    });
+    // 800px stage over 100 world units => 8 px/unit. The measured vertical
+    // margin is the 72px desktop fallback: (50 - 9) / 100 = 0.41.
+    expect(scale()).toBeCloseTo(0.41, 5);
+    expect(scale()).toBeLessThan(legacyScale);
+  });
+
   it("accepts the legacy optional overlay prop and no-ops outside a provider", async () => {
     const overlay = document.createElement("div");
     Object.defineProperty(overlay, "offsetWidth", { value: 100 });
