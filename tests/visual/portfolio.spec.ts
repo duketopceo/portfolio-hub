@@ -1430,12 +1430,12 @@ test.describe("Portfolio visual acceptance matrix", () => {
     const response = await request.get("/");
     expect(response.status()).toBeLessThan(400);
     const html = await response.text();
-    expect(html).toContain("landing__name");
+    expect(html).toContain("home-hero__name");
     expect(html).not.toContain("uplink-loader");
     expect(html).not.toContain('<div hidden id="S:0"><div class="home">');
   });
 
-  test("home is the landing: words, capability navigator, selected work, activity and contact", async ({
+  test("home is the landing: masthead, full-width capability navigator, selected work, activity and contact", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
@@ -1443,11 +1443,11 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText(/Luke\s*Kimball/i);
     await expect(page.locator(".solar-system")).toHaveCount(0);
-    await expect(page.locator(".landing__map [data-capability-orbit]")).toHaveCount(1);
+    await expect(page.locator(".home-hero__orbit [data-capability-orbit]")).toHaveCount(1);
     await expect(
-      page.locator('.landing__map [data-tree="scene"]'),
+      page.locator('.home-hero__orbit [data-tree="scene"]'),
     ).toHaveAttribute("data-active", "true");
-    await expect(page.locator(".landing__map [data-orbit-group]")).toHaveCount(7);
+    await expect(page.locator(".home-hero__orbit [data-orbit-group]")).toHaveCount(7);
     await expect(page.locator(".home-work .ds-project-row")).toHaveCount(4);
     await expect(page.locator(".home-activity")).toHaveCount(1);
     await expect(page.locator(".category-group")).toHaveCount(0);
@@ -1455,20 +1455,20 @@ test.describe("Portfolio visual acceptance matrix", () => {
     const order = await page.evaluate(() => {
       const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
       return [
-        top(".landing__map"),
+        top(".home-hero__orbit"),
         top(".home-work .ds-project-row"),
         top(".home-activity"),
         top("#home-contact"),
       ];
     });
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    await expect(page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ })).toHaveAttribute(
+    await expect(page.locator(".home-hero__actions").getByRole("link", { name: /R[ée]sum[ée]/ })).toHaveAttribute(
       "href",
       "/resume",
     );
   });
 
-  test("home first screen holds name, contact and proof, and the navigator takes at most half the width at 1440x900", async ({
+  test("home first screen holds masthead and full-width orbit at 1440x900", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -1476,21 +1476,21 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expectCapabilitySceneReady(page);
     for (const locator of [
       page.locator("h1"),
-      page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ }),
-      page.locator(".landing__actions").getByRole("link", { name: "Email" }),
-      page.locator(".landing__actions").getByRole("link", { name: /GitHub/ }),
-      page.locator(".landing__proof"),
-      page.locator(".landing__map [data-orbit-ring]"),
+      page.locator(".home-hero__actions").getByRole("link", { name: /R[ée]sum[ée]/ }),
+      page.locator(".home-hero__actions").getByRole("link", { name: "Email" }),
+      page.locator(".home-hero__actions").getByRole("link", { name: /GitHub/ }),
+      page.locator(".home-hero__orbit [data-orbit-ring]"),
     ]) {
       const box = await locator.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.y).toBeGreaterThanOrEqual(0);
       expect(box!.y + box!.height).toBeLessThanOrEqual(900);
     }
-    const words = await page.locator(".landing__words").boundingBox();
-    const map = await page.locator(".landing__map").boundingBox();
-    expect(map!.width / 1440).toBeLessThanOrEqual(0.5);
-    expect(map!.x).toBeGreaterThanOrEqual(words!.x + words!.width - 1);
+    const masthead = (await page.locator(".home-hero__masthead").boundingBox())!;
+    const map = (await page.locator(".home-hero__orbit").boundingBox())!;
+    expect(masthead.width).toBeGreaterThanOrEqual(0.85 * 1440);
+    expect(map.width).toBeGreaterThanOrEqual(0.95 * 1440);
+    expect(map.y).toBeGreaterThanOrEqual(masthead.y + masthead.height - 1);
   });
 
   // Regression ceilings for the rebuilt homepage; the navigator must settle
@@ -1508,43 +1508,36 @@ test.describe("Portfolio visual acceptance matrix", () => {
     });
   }
 
-  test("home has no horizontal overflow at phone width, words first, then the navigator", async ({
+  test("home has no horizontal overflow at phone width, masthead first, then the orbit", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     await expectCapabilitySceneReady(page);
     await expectNoHorizontalOverflow(page);
-    const [words, map] = await page.evaluate(() => [
-      document.querySelector(".landing__words")!.getBoundingClientRect().top,
-      document.querySelector(".landing__map")!.getBoundingClientRect().top,
+    const [masthead, map] = await page.evaluate(() => [
+      document.querySelector(".home-hero__masthead")!.getBoundingClientRect().top,
+      document.querySelector(".home-hero__orbit")!.getBoundingClientRect().top,
     ]);
-    expect(words).toBeLessThan(map);
+    expect(masthead).toBeLessThan(map);
   });
 
-  // The landing: stacked (words above the map) in portrait, side by side in landscape from 1024px.
-  for (const [width, height, sideBySide] of [
-    [744, 1133, false],
-    [820, 1180, false],
-    [1024, 1366, false],
-    [1180, 820, true],
-    [1366, 1024, true],
+  // The orbit always sits below the masthead and spans the content width.
+  for (const [width, height] of [
+    [744, 1133],
+    [820, 1180],
+    [1024, 1366],
+    [1180, 820],
+    [1366, 1024],
   ] as const) {
-    test(`landing is ${sideBySide ? "side by side" : "stacked"} at ${width}x${height}`, async ({ page }) => {
+    test(`orbit spans the width below the masthead at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "networkidle" });
       await expectCapabilitySceneReady(page);
-      const words = (await page.locator(".landing__words").boundingBox())!;
-      const map = (await page.locator(".landing__map").boundingBox())!;
-      if (sideBySide) {
-        expect(map.x).toBeGreaterThanOrEqual(words.x + words.width - 1);
-        const navigator = (
-          await page.locator(".landing__map [data-capability-orbit]").boundingBox()
-        )!;
-        expect(navigator.y + navigator.height).toBeLessThanOrEqual(height);
-      } else {
-        expect(map.y).toBeGreaterThanOrEqual(words.y + words.height - 1);
-      }
+      const masthead = (await page.locator(".home-hero__masthead").boundingBox())!;
+      const map = (await page.locator(".home-hero__orbit").boundingBox())!;
+      expect(map.y).toBeGreaterThanOrEqual(masthead.y + masthead.height - 1);
+      expect(map.width).toBeGreaterThanOrEqual(width - 2);
     });
   }
 
