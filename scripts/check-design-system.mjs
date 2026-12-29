@@ -1,10 +1,14 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  checkTypeTokens,
+  checkTypographySource,
+} from "./lib/typography-rules.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const sourceRoot = join(root, "src");
-const extensions = new Set([".css", ".ts", ".tsx", ".js", ".jsx"]);
+const extensions = new Set([".css", ".ts", ".tsx", ".js", ".jsx", ".mjs"]);
 const retiredTokens = [
   "--font-exo",
   "--hud-",
@@ -127,9 +131,22 @@ for (const [dir, exts] of paletteRoots) {
   }
 }
 
+for (const path of walk(join(root, "scripts"))) {
+  const rel = relative(root, path);
+  failures.push(
+    ...checkTypographySource(readFileSync(path, "utf8"), rel),
+  );
+}
+
 for (const path of walk(sourceRoot)) {
   const rel = relative(root, path);
-  const source = stripComments(readFileSync(path, "utf8"));
+  const rawSource = readFileSync(path, "utf8");
+  const source = stripComments(rawSource);
+
+  failures.push(...checkTypographySource(rawSource, rel));
+  if (rel === "src/app/design-system/tokens.css") {
+    failures.push(...checkTypeTokens(rawSource, rel));
+  }
 
   for (const match of source.matchAll(/backdrop-?filter\s*:/gi)) {
     failures.push(`${rel}:${lineOf(source, match.index)} backdrop-filter is retired`);
