@@ -151,6 +151,14 @@ export default function RepositoryPreview({
             const focusKey =
               index === 0 ? previewFocusKey(moon.slug) : undefined;
             const className = styles.previewAction;
+            const analytics =
+              action.kind === "dossier"
+                ? {
+                    "data-umami-event": "moon-open",
+                    "data-umami-event-slug": moon.slug,
+                    "data-umami-event-group": group.id,
+                  }
+                : {};
             if (action.href.startsWith("/")) {
               return (
                 <Link
@@ -159,6 +167,7 @@ export default function RepositoryPreview({
                   prefetch={false}
                   className={className}
                   data-focus-key={focusKey}
+                  {...analytics}
                 >
                   {action.label}
                 </Link>
@@ -170,6 +179,7 @@ export default function RepositoryPreview({
                 href={action.href}
                 className={className}
                 data-focus-key={focusKey}
+                {...analytics}
                 target="_blank"
                 rel="noopener noreferrer"
               >
