@@ -107,6 +107,19 @@ async function expectSettledMarker(locator: Locator) {
     .toBeLessThan(0.5);
 }
 
+/**
+ * Software GL updates Drei markers at 10 fps, so a sampled coordinate can go
+ * stale while the pointer is in flight. Re-target until the preview appears.
+ */
+async function hoverUntilPreview(page: Page, moon: Locator) {
+  const preview = page.locator("[data-repository-preview]");
+  await expect(async () => {
+    await moon.hover({ force: true });
+    await expect(preview).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  return preview;
+}
+
 async function measureMarkerLanes(page: Page) {
   return page.locator("[data-orbit-ring]").evaluate((stage) => {
     const stageRect = stage.getBoundingClientRect();
@@ -479,7 +492,7 @@ test.describe("Capability navigator acceptance", () => {
     );
 
     await expect(moon).toBeVisible();
-    await expect(page.locator("[data-repository-preview]")).toBeVisible();
+    await hoverUntilPreview(page, moon);
   });
 
   test("pins a hovered moon without the preview intercepting the click", async ({
@@ -492,13 +505,15 @@ test.describe("Capability navigator acceptance", () => {
     await group.hover({ force: true });
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await moon.hover({ force: true });
+    await expectSettledMarker(moon);
+    const preview = await hoverUntilPreview(page, moon);
 
-    const preview = page.locator("[data-repository-preview]");
-    await expect(preview).toBeVisible();
-    await moon.click({ force: true });
-
-    await expect(preview).toHaveAttribute("data-preview-pinned", "true");
+    await expect(async () => {
+      await moon.click({ force: true });
+      await expect(preview).toHaveAttribute("data-preview-pinned", "true", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 15_000 });
   });
 
   test("moves a hover preview off any marker it would cover", async ({
@@ -509,10 +524,11 @@ test.describe("Capability navigator acceptance", () => {
 
     await page.getByRole("button", { name: "Pause motion" }).click();
     const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
+    await group.focus();
+    await expect(group).toHaveAttribute("aria-expanded", "true");
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await moon.hover({ force: true });
+    await moon.focus();
 
     const preview = page.locator("[data-repository-preview]");
     await expect(preview).toBeVisible();

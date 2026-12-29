@@ -39,6 +39,21 @@ describe("placePreview", () => {
     expect(result.top).toBe(230);
   });
 
+  it("does not cover the invoking moon", () => {
+    const input: PreviewPlacementInput = {
+      anchor,
+      obstacles: [anchor],
+      bounds,
+      width: 416,
+      height: 220,
+    };
+    const result = placePreview(input);
+    const placed = placedRect(input);
+
+    expect(result.overlap).toBe(0);
+    expect(rectIntersects(placed, anchor)).toBe(false);
+  });
+
   it("moves below when another marker occupies the space above", () => {
     const result = placePreview({
       anchor,

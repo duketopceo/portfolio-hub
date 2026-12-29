@@ -19,7 +19,7 @@ export type PreviewPlacement =
 export interface PreviewPlacementInput {
   /** Invoking moon bounds in stage coordinates. */
   anchor: Rect;
-  /** Visible marker bounds in stage coordinates, excluding the invoking moon. */
+  /** Visible marker bounds in stage coordinates, including the invoking moon. */
   obstacles: readonly Rect[];
   /** Visible stage bounds in stage coordinates. */
   bounds: Rect;
@@ -35,7 +35,7 @@ export interface PreviewPlacementResult {
 }
 
 const CLEARANCE = 4;
-const GRID_STEP = 24;
+const GRID_STEP = 64;
 
 export function overlapArea(a: Rect, b: Rect): number {
   const width = Math.max(

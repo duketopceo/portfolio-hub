@@ -63,6 +63,7 @@ export default function RepositoryPreview({
     if (!stageRef) return;
 
     let raf = 0;
+    let lastGeometry = "";
     const place = () => {
       const stage = stageRef.current;
       const node = positionRef.current;
@@ -87,14 +88,34 @@ export default function RepositoryPreview({
           ...stage.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
         ]
           .filter(
-            (marker) =>
-              marker.dataset.markerAnchor !== focusKey &&
-              !marker.hidden &&
-              marker.getClientRects().length > 0
+            (marker) => !marker.hidden && marker.getClientRects().length > 0
           )
           .map((marker) => toStageRect(marker.getBoundingClientRect()));
+        const width = node.offsetWidth;
+        const height = node.offsetHeight;
+        const anchorRectInStage = toStageRect(anchorRect);
+        // The orbit keeps damping after a group opens. Reuse the last placement
+        // while geometry is stable instead of running collision search at full
+        // frame rate; a changed marker or anchor invalidates the signature.
+        const geometry = [
+          anchorRectInStage,
+          ...obstacles,
+        ]
+          .map((rect) =>
+            [rect.left, rect.top, rect.right, rect.bottom]
+              .map(Math.round)
+              .join(",")
+          )
+          .join("|");
+        const signature = `${geometry}|${width}x${height}|${window.innerWidth}x${window.innerHeight}`;
+        if (signature === lastGeometry) {
+          raf = window.requestAnimationFrame(place);
+          return;
+        }
+        lastGeometry = signature;
+
         const placement = placePreview({
-          anchor: toStageRect(anchorRect),
+          anchor: anchorRectInStage,
           obstacles,
           bounds: {
             left: VIEWPORT_PAD - hostRect.left,
@@ -102,8 +123,8 @@ export default function RepositoryPreview({
             right: window.innerWidth - VIEWPORT_PAD - hostRect.left,
             bottom: window.innerHeight - VIEWPORT_PAD - hostRect.top,
           },
-          width: node.offsetWidth,
-          height: node.offsetHeight,
+          width,
+          height,
         });
 
         node.style.transform = `translate3d(${Math.round(placement.left)}px, ${Math.round(placement.top)}px, 0)`;
