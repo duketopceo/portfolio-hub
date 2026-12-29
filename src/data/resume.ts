@@ -94,14 +94,14 @@ export const projects = [
     stack: ["Go", "Python", "gnome-keyring", "Vaultwarden", "Freedesktop Secret Service", "MCP"],
   },
   {
-    slugs: ["kurultai", "jev-compact"],
-    name: "Kurultai & jev-compact — Hybrid Retrieval Daemon & Context Compaction",
+    slugs: ["kurultai", "keep-receipts"],
+    name: "Kurultai & Keep Receipts — Hybrid Retrieval Daemon & Reversible Context Compaction",
     url: "https://github.com/duketopceo/kurultai",
-    caseStudy: "https://github.com/duketopceo/jev-compact",
+    caseStudy: "https://github.com/duketopceo/keep-receipts",
     description:
       "Developed kurultai (v0.7.0, 342 commits) in async Rust to index notes, chat transcripts, and repositories into SQLite with two-hop tag FTS5 expansion, Reciprocal Rank Fusion (RRF) hybrid scoring, and deterministic graph_chain citation provenance over MCP.",
     highlights: [
-      "Created jev-compact (and a0-plugin-jev-compact), an agent session-compaction engine that uses a decision model to score transcript spans, keep load-bearing context verbatim, tombstone stale segments, and restore spans on demand over MCP.",
+      "Created Keep Receipts (and its a0-plugin-jev-compact ancestor), a reversible session-compaction engine that scores transcript spans, keeps load-bearing context verbatim, tombstones stale segments, and restores them on demand over MCP.",
     ],
     stack: ["Rust", "Tokio", "Axum", "Python", "SQLite FTS5", "sqlite-vec", "MCP"],
   },

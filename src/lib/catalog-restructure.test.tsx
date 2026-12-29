@@ -78,7 +78,7 @@ describe("U3 catalog restructure", () => {
       "cairn",
       "rts-skyrim",
       "portfolio-hub",
-      "jev-compact",
+      "keep-receipts",
       "pinetree-solari-demo",
       "scooter-ios",
     ]) {
@@ -117,6 +117,7 @@ describe("U3 catalog restructure", () => {
 
   it("redirect targets: components to parent, earlier to #earlier-work, removed to /projects", () => {
     const row = (from: string) => retiredSlugs.find((r) => r.from === from);
+    expect(row("jev-compact")?.to).toBe("/projects/keep-receipts");
     expect(row("omarchy-fan")?.to).toBe("/projects/omarchy-plugins");
     expect(row("a0-plugin-notion")?.to).toBe("/projects/agent-zero-plugins");
     expect(row("trading-bot")?.to).toBe("/projects#earlier-work");

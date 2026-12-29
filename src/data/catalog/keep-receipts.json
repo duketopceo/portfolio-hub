@@ -1,0 +1,41 @@
+{
+  "slug": "keep-receipts",
+  "order": 68,
+  "curated": {
+    "displayName": "Keep Receipts",
+    "tagline": "Reversible context compaction for agent harnesses: keep what matters, restore the rest",
+    "description": "Reversible context compaction for agent harnesses. A decision model scores transcript spans against the conversation's moving highlight: load-bearing spans stay verbatim, stale spans become one-line tombstone receipts, and the original text stays stored locally. Any receipt restores on demand through the CLI or MCP server. Pi and OpenCode V2 replace native compaction through their hooks; Claude Code augments it; heuristic scoring works offline without keys.",
+    "category": "ai",
+    "capability": "retrieval-memory",
+    "type": "library",
+    "featured": false,
+    "techStack": [
+      "Python",
+      "MCP",
+      "Pi",
+      "OpenCode V2",
+      "Claude Code hooks"
+    ],
+    "private": false,
+    "highlights": [
+      "Scores spans against current intent and keeps load-bearing context verbatim",
+      "Token-budget retention with tombstone receipts and exact on-demand restore",
+      "MCP restore server plus Pi and OpenCode V2 replacement hooks",
+      "Stdlib-only Python runtime; offline heuristic scoring; optional Blood native core"
+    ],
+    "architecture": "Transcript \u2192 spans \u2192 highlight \u2192 score \u2192 budget knapsack \u2192 kept spans + tombstones \u2192 CLI/MCP restore",
+    "media": {
+      "release": "to-record",
+      "demo": "to-record"
+    },
+    "showcaseCard": {
+      "tier": "C",
+      "thumbnail": "/media/thumbs/keep-receipts.webp",
+      "thumbnailAlt": "Terminal output of keep-receipts restore --help."
+    }
+  },
+  "github": {
+    "repoName": "keep-receipts",
+    "owner": "duketopceo"
+  }
+}
