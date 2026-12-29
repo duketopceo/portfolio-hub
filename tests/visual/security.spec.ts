@@ -123,6 +123,48 @@ test.describe("production security boundaries", () => {
     }
   });
 
+  test("U15 private dossier views expose no activity, README, or repository identifiers", async ({
+    page,
+  }) => {
+    for (const slug of ["kate", "pace-server", "khan"] as const) {
+      await page.goto(`/projects/${slug}`, { waitUntil: "networkidle" });
+      await expect(
+        page.getByText("GitHub activity", { exact: true }),
+        slug,
+      ).toHaveCount(0);
+      await expect(
+        page.getByText("Last activity", { exact: true }),
+        slug,
+      ).toHaveCount(0);
+      await expect(
+        page.locator('[id^="dossier-readme-"]'),
+        slug,
+      ).toHaveCount(0);
+      await expect(
+        page.getByText("Read documentation", { exact: true }),
+        slug,
+      ).toHaveCount(0);
+
+      const html = await page.content();
+      expect(html, slug).not.toContain("repoName");
+      expect(html, slug).not.toContain("repoOwner");
+      expect(html.toLowerCase(), slug).not.toContain(
+        `github.com/${PRIVATE_REPOS[slug].toLowerCase()}`,
+      );
+
+      const githubHrefs = await page
+        .locator('a[href^="https://github.com/"]')
+        .evaluateAll((links) =>
+          links.map((link) => link.getAttribute("href")!),
+        );
+      for (const href of githubHrefs) {
+        expect(href, `${slug} ${href}`).toMatch(
+          /^https:\/\/github\.com\/duketopceo\/?(?:[?#].*)?$/i,
+        );
+      }
+    }
+  });
+
   test("activity and repository APIs expose no private entries or metadata", async ({
     request,
   }) => {

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropHttpsUpgradeFromDocuments, stubThirdParty } from "./stubs";
 import { stubLivePulls } from "./stubs-pulls";
 import { projectConfigs } from "../../src/data/projects";
+import { listedProjects } from "../../src/lib/catalog";
 import { isListedProject } from "../../src/lib/catalog-filter";
 
 const routes = [
@@ -67,6 +68,10 @@ const masked = [
   "iframe",
   "video",
   "[data-visual-mask]",
+  // The navigator owns autonomous R3F DOM markers as well as its canvas. Mask
+  // only its animated scene layer so the stable instructions stay visible
+  // while planet, marker, and moon positions cannot make baselines flaky.
+  "[data-tree=\"scene\"]",
 ];
 
 const capabilityGroups = [
@@ -80,6 +85,7 @@ const capabilityGroups = [
 ] as const;
 
 const publicRegistry = projectConfigs.filter((p) => !p.private && isListedProject(p));
+const sphereListedCount = listedProjects().length;
 const privateListedCount = projectConfigs.filter((p) => p.private && isListedProject(p)).length;
 const earlierPublic = projectConfigs.filter((p) => p.era === "earlier" && !p.private);
 
@@ -118,6 +124,75 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(1);
 }
 
+async function simulateDeviceMemory(page: Page, value: number | undefined) {
+  await page.addInitScript((memory) => {
+    Object.defineProperty(navigator, "deviceMemory", {
+      configurable: true,
+      value: memory,
+    });
+  }, value);
+}
+
+async function allowCapableCosmos(page: Page) {
+  await simulateDeviceMemory(page, 8);
+}
+
+async function expectCapabilitySceneReady(page: Page) {
+  const orbit = page.locator("[data-capability-orbit]");
+  await expect(orbit).toHaveAttribute("data-scene-status", "ready", {
+    timeout: 30_000,
+  });
+  await expect(orbit.locator('[data-tree="scene"]')).toHaveAttribute(
+    "data-active",
+    "true",
+  );
+}
+
+async function expectCapabilityCanvasNonblank(page: Page) {
+  const canvas = page.locator("[data-capability-orbit] canvas");
+  await expect(canvas).toHaveCount(1);
+  await expect
+    .poll(
+      async () =>
+        canvas.evaluate((node: HTMLCanvasElement) => {
+          const gl =
+            node.getContext("webgl2") ??
+            (node.getContext("webgl") as WebGLRenderingContext | null);
+          if (!gl) return false;
+          const width = gl.drawingBufferWidth;
+          const height = gl.drawingBufferHeight;
+          if (width === 0 || height === 0) return false;
+          const pixels = new Uint8Array(width * height * 4);
+          gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+          let nonTransparent = 0;
+          const colors = new Set<number>();
+          for (let index = 0; index < pixels.length; index += 4 * 97) {
+            if (pixels[index + 3] > 0) nonTransparent += 1;
+            colors.add(
+              (pixels[index] << 16) |
+                (pixels[index + 1] << 8) |
+                pixels[index + 2] |
+                (pixels[index + 3] << 24),
+            );
+          }
+          return nonTransparent > 0 && colors.size > 1;
+        }),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+}
+
+// Chromium paints sticky elements at the current scroll offset in full-page
+// captures. Return to the document top so controls clicked below the fold
+// cannot place the site header over the sphere in a baseline.
+async function prepareFullPageCapture(page: Page) {
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+  });
+  await page.waitForFunction(() => window.scrollY === 0);
+}
+
 test.describe("Portfolio visual acceptance matrix", () => {
   test.beforeEach(async ({ page }) => {
     await stubThirdParty(page);
@@ -142,6 +217,9 @@ test.describe("Portfolio visual acceptance matrix", () => {
 
         await expectNoHorizontalOverflow(page);
         await expect(page.locator("main")).toBeVisible();
+        if (route.name === "home") {
+          await expectCapabilitySceneReady(page);
+        }
         // The fixed full-viewport cosmic background (starfield canvas
         // and still) is animated and would paint
         // over the hero; .cosmic-bg contains every such layer, so hide it for
@@ -164,6 +242,275 @@ test.describe("Portfolio visual acceptance matrix", () => {
       });
     }
   }
+
+  for (const viewport of viewports) {
+    test(`sphere scope and selected project ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/projects/sphere", { waitUntil: "networkidle" });
+
+      const scope = page.locator(".project-sphere__scope");
+      await expect(scope).toContainText(
+        `Sphere scope: ${sphereListedCount} listed projects`,
+      );
+      await expect(scope).toContainText(
+        `Work scope: ${publicRegistry.length} public projects`,
+      );
+      await expect(scope).toContainText(
+        "The sphere includes private-source case studies; Work lists public projects only.",
+      );
+      await expect(page.locator(".project-sphere__dot")).toHaveCount(
+        sphereListedCount,
+      );
+
+      const dot = page.locator(".project-sphere__dot").first();
+      const slug = await dot.getAttribute("data-umami-event-slug");
+      expect(slug).toBeTruthy();
+      const project = projectConfigs.find((candidate) => candidate.slug === slug)!;
+      await dot.focus();
+
+      const panel = page.locator(".project-sphere__panel");
+      await expect(panel.locator(".project-sphere__panel-title")).toHaveText(
+        project.displayName,
+      );
+      await expect(panel).toContainText(
+        project.outcome ?? project.tagline ?? project.displayName,
+      );
+      const dossier = panel.locator("a").first();
+      await expect(dossier).toHaveAttribute("href", `/projects/${slug}`);
+
+      const controls = page.locator(
+        ".project-sphere__motion, .project-sphere__legend-button, .project-sphere__details summary, .project-sphere__panel-actions a",
+      );
+      for (let i = 0; i < (await controls.count()); i++) {
+        const box = await controls.nth(i).boundingBox();
+        expect(box, `control ${i} has a box`).not.toBeNull();
+        expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(43.5);
+      }
+
+      await prepareFullPageCapture(page);
+      await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
+      await expect(page).toHaveScreenshot(
+        `projects-sphere-selected-${viewport.name}.png`,
+        {
+          fullPage: true,
+          mask: masked.map((selector) => page.locator(selector)),
+        },
+      );
+
+      await dossier.click();
+      await expect(page).toHaveURL(new RegExp(`/projects/${slug}$`));
+    });
+
+    test(`sphere legend and list stay synchronized ${viewport.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/projects/sphere", { waitUntil: "networkidle" });
+
+      const legend = page.locator(
+        '.project-sphere__legend-button[data-capability="evals-routing"]',
+      );
+      await legend.click();
+      await expect(legend).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".project-sphere__details")).toHaveAttribute(
+        "open",
+        "",
+      );
+
+      const matching = page.locator(
+        '.project-sphere__dot[data-capability="evals-routing"]',
+      );
+      const expectedMatching = listedProjects().filter(
+        (project) => project.capability === "evals-routing",
+      ).length;
+      await expect(matching).toHaveCount(expectedMatching);
+      await expect(
+        page.locator('.project-sphere__dot[data-filtered="false"]'),
+      ).toHaveCount(expectedMatching);
+      await expect(
+        page.locator('.project-sphere__dot[data-filtered="true"]'),
+      ).toHaveCount(sphereListedCount - expectedMatching);
+      await expect(
+        page.locator(".project-sphere__list section:not([hidden])"),
+      ).toHaveCount(1);
+      await expect(
+        page.locator('.project-sphere__list section:not([hidden])'),
+      ).toHaveAttribute("data-capability", "evals-routing");
+
+      const listLinks = page.locator(
+        ".project-sphere__list section:not([hidden]) a",
+      );
+      for (let i = 0; i < (await listLinks.count()); i++) {
+        const box = await listLinks.nth(i).boundingBox();
+        expect(box).not.toBeNull();
+        expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(43.5);
+      }
+
+      await prepareFullPageCapture(page);
+      await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
+      await expect(page).toHaveScreenshot(
+        `projects-sphere-legend-${viewport.name}.png`,
+        {
+          fullPage: true,
+          mask: masked.map((selector) => page.locator(selector)),
+        },
+      );
+
+      await legend.click();
+      await expect(legend).toHaveAttribute("aria-pressed", "false");
+      await expect(
+        page.locator('.project-sphere__dot[data-filtered="false"]'),
+      ).toHaveCount(sphereListedCount);
+      await expect(
+        page.locator(".project-sphere__list section[hidden]"),
+      ).toHaveCount(0);
+    });
+
+    test(`sphere motion controls ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({
+        width: viewport.width,
+        height: viewport.height,
+      });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/projects/sphere", { waitUntil: "networkidle" });
+
+      const wire = page.locator(".project-sphere__wire").first();
+      const initial = await wire.getAttribute("d");
+      await page.waitForFunction(
+        (previous) =>
+          document
+            .querySelector(".project-sphere__wire")
+            ?.getAttribute("d") !== previous,
+        initial,
+      );
+
+      const motion = page.locator(".project-sphere__motion");
+      await expect(motion).toHaveText("Pause motion");
+      await motion.click();
+      await expect(motion).toHaveText("Play motion");
+      await expect(motion).toHaveAttribute("aria-pressed", "true");
+      const paused = await wire.getAttribute("d");
+      await page.waitForTimeout(400);
+      expect(await wire.getAttribute("d")).toBe(paused);
+
+      await prepareFullPageCapture(page);
+      await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
+      await expect(page).toHaveScreenshot(
+        `projects-sphere-paused-${viewport.name}.png`,
+        {
+          fullPage: true,
+          mask: masked.map((selector) => page.locator(selector)),
+        },
+      );
+
+      await motion.click();
+      await expect(motion).toHaveText("Pause motion");
+      await expect(motion).toHaveAttribute("aria-pressed", "false");
+      await page.locator(".project-sphere__svg").scrollIntoViewIfNeeded();
+      await page.waitForFunction(
+        (previous) =>
+          document
+            .querySelector(".project-sphere__wire")
+            ?.getAttribute("d") !== previous,
+        paused,
+      );
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(motion).toHaveText("Motion off");
+      await expect(motion).toBeDisabled();
+      const reduced = await wire.getAttribute("d");
+      await page.waitForTimeout(300);
+      expect(await wire.getAttribute("d")).toBe(reduced);
+    });
+  }
+
+  test("sphere touch uses 44px targets and two-tap selection", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      colorScheme: "dark",
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    try {
+      await stubThirdParty(page);
+      await dropHttpsUpgradeFromDocuments(page);
+      await page.goto("/projects/sphere", { waitUntil: "networkidle" });
+
+      const smallestHit = await page
+        .locator(".project-sphere__hit")
+        .evaluateAll((circles) =>
+          Math.min(
+            ...circles.map((circle) => {
+              const rect = circle.getBoundingClientRect();
+              return Math.min(rect.width, rect.height);
+            }),
+          ),
+        );
+      expect(smallestHit).toBeGreaterThanOrEqual(43.5);
+
+      const dot = page.locator(".project-sphere__dot").last();
+      const slug = await dot.getAttribute("data-umami-event-slug");
+      expect(slug).toBeTruthy();
+      const project = projectConfigs.find((candidate) => candidate.slug === slug)!;
+
+      await dot.tap();
+      await expect(page).toHaveURL(/\/projects\/sphere$/);
+      const panel = page.locator(".project-sphere__panel");
+      await expect(panel.locator(".project-sphere__panel-title")).toHaveText(
+        project.displayName,
+      );
+
+      const smallControls = await page.evaluate(() => {
+        const selector = [
+          ".project-sphere__motion",
+          ".project-sphere__legend-button",
+          ".project-sphere__details summary",
+          ".project-sphere__panel-actions a",
+        ].join(",");
+        const out: string[] = [];
+        for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+          const style = getComputedStyle(element);
+          if (style.display === "none" || style.visibility === "hidden") continue;
+          const rect = element.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (Math.min(rect.width, rect.height) < 43.5) {
+            out.push(`${element.tagName}.${element.className}`);
+          }
+        }
+        return out;
+      });
+      expect(smallControls).toEqual([]);
+
+      await prepareFullPageCapture(page);
+      await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
+      await expect(page).toHaveScreenshot(
+        "projects-sphere-touch-selected-mobile.png",
+        {
+          fullPage: true,
+          mask: masked.map((selector) => page.locator(selector)),
+        },
+      );
+
+      await dot.tap();
+      await expect(page).toHaveURL(new RegExp(`/projects/${slug}$`));
+    } finally {
+      await context.close();
+    }
+  });
 
   test("public routes do not expose private personal contact details", async ({
     page,
@@ -594,8 +941,8 @@ test.describe("Portfolio visual acceptance matrix", () => {
 
   // Phones and tablets (touch contexts, so the coarse-pointer rules apply). Home and
   // one dossier get baselines; every viewport must have no horizontal scroll, tap
-  // targets of 44 px or more, a gravity map that picks a group by tap, and exactly
-  // one visible rendering of the map (chosen by CSS, so no flash of the wrong one).
+  // targets of 44 px or more, and a capability navigator with seven visible
+  // group markers and no duplicate fallback rendering.
   const touchViewports = [
     { name: "iphone-375", width: 375, height: 812 },
     { name: "iphone-430", width: 430, height: 932 },
@@ -626,6 +973,9 @@ test.describe("Portfolio visual acceptance matrix", () => {
         ] as const) {
           await page.goto(path, { waitUntil: "networkidle" });
           await expectNoHorizontalOverflow(page);
+          if (name === "home") {
+            await expectCapabilitySceneReady(page);
+          }
           const tooSmall = await page.evaluate(() => {
             const out: string[] = [];
             const sel = 'a[href], button, summary, [role="button"]';
@@ -643,17 +993,18 @@ test.describe("Portfolio visual acceptance matrix", () => {
           });
           expect(tooSmall, `${path} small tap targets`).toEqual([]);
           if (name === "home") {
-            // One map visible; the group centres are at least 44 CSS px to tap.
-            const visible = await page.locator("figure svg:visible").count();
-            expect(visible).toBe(1);
-            const hit = await page
-              .locator('figure svg:visible [role="button"] circle')
-              .first()
-              .evaluate((c) => {
-                const r = c.getBoundingClientRect();
-                return Math.min(r.width, r.height);
-              });
-            expect(hit).toBeGreaterThanOrEqual(43.5);
+            // The scene is the only visible tree; every group marker remains a
+            // 44px touch target while the complete fallback stays inert.
+            const orbit = page.locator("[data-capability-orbit]");
+            await expect(orbit).toHaveAttribute("data-scene-mode", "lite");
+            await expect(orbit.locator('[data-tree="fallback"]')).toBeHidden();
+            const groups = orbit.locator("[data-orbit-group]");
+            await expect(groups).toHaveCount(7);
+            for (const group of await groups.all()) {
+              const box = await group.boundingBox();
+              expect(box).not.toBeNull();
+              expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(43.5);
+            }
           }
           await page.addStyleTag({ content: ".cosmic-bg { display: none !important; }" });
           await expect(page).toHaveScreenshot(`touch-${name}-${viewport.name}.png`, {
@@ -667,7 +1018,10 @@ test.describe("Portfolio visual acceptance matrix", () => {
     });
   }
 
-  test("tapping a group on the touch map opens the archive filtered to it", async ({ browser, baseURL }) => {
+  test("tapping capability and repository markers opens the filtered registry on touch", async ({
+    browser,
+    baseURL,
+  }) => {
     const context = await browser.newContext({
       baseURL,
       viewport: { width: 390, height: 844 },
@@ -679,7 +1033,23 @@ test.describe("Portfolio visual acceptance matrix", () => {
       await stubThirdParty(page);
       await dropHttpsUpgradeFromDocuments(page);
       await page.goto("/", { waitUntil: "networkidle" });
-      await page.locator('figure svg:visible [role="button"]').first().tap();
+      await expectCapabilitySceneReady(page);
+
+      const group = page.locator("[data-orbit-group]").first();
+      await group.tap({ force: true });
+      await expect(group).toHaveAttribute("aria-expanded", "true");
+
+      const moon = page.locator("[data-orbit-moon]").first();
+      await expect(moon).toBeVisible();
+      await moon.tap({ force: true });
+
+      const preview = page.locator("[data-repository-preview]");
+      await expect(preview).toBeVisible();
+      await expect(preview).toHaveAttribute("data-preview-pinned", "true");
+      const registry = preview.locator('a[href^="/projects?group="]');
+      await expect(registry).toHaveCount(1);
+      await registry.tap();
+
       await expect(page).toHaveURL(/\/projects\?group=/);
       await expect(page.locator("#project-catalog")).toBeVisible();
     } finally {
@@ -702,29 +1072,61 @@ test.describe("Portfolio visual acceptance matrix", () => {
     }
   });
 
-  // The test browser renders WebGL in software (SwiftShader), so the cosmic
-  // background correctly stays on its static plate; ?cosmos=live is the QA
-  // override that forces the live scene.
-  test("default test browser (software GL) keeps the static background plate", async ({
+  // The test browser renders WebGL in software (SwiftShader). Force memory to
+  // unknown so both surfaces take the lite navigator + static plate branch.
+  // QA ?cosmos=live can opt a known-capable (>4 GB) device into full/live.
+  test("software GL and unknown memory use lite navigator and static plate", async ({
     page,
   }) => {
+    // This Chromium build reports 8 GB, so force the unknown-memory branch
+    // rather than letting the host's real capability decide the test.
+    await simulateDeviceMemory(page, undefined);
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
     await expect(page.locator(".cosmic-bg .cosmos-stars-still")).toHaveCount(1);
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+
+    const orbit = page.locator("[data-capability-orbit]");
+    await expect(orbit).toHaveAttribute("data-scene-mode", "lite");
+    await expectCapabilitySceneReady(page);
+    await expect(orbit.locator("canvas")).toHaveCount(1);
   });
 
-  test("?cosmos=live mounts the canvas and flips data-cosmos to live", async ({ page }) => {
-    test.setTimeout(120_000);
+  test("QA live cannot bypass unknown device memory", async ({ page }) => {
+    await simulateDeviceMemory(page, undefined);
     await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
-    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "live", { timeout: 30_000 });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+    await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
+      "data-scene-mode",
+      "lite",
+    );
+    await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(1);
+  });
+
+  test("?cosmos=live mounts the canvas and flips data-cosmos to live on capable memory", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await allowCapableCosmos(page);
+    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "live", {
+      timeout: 30_000,
+    });
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(1, { timeout: 30_000 });
+
+    const orbit = page.locator("[data-capability-orbit]");
+    await expect(orbit).toHaveAttribute("data-scene-mode", "full");
+    await expectCapabilitySceneReady(page);
+    await expect(orbit.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toHaveCount(2);
   });
 
   test("live background draws the starfield in its one WebGL canvas", async ({
     page,
   }) => {
     test.setTimeout(120_000);
+    await allowCapableCosmos(page);
     await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", { timeout: 60_000 });
@@ -760,10 +1162,20 @@ test.describe("Portfolio visual acceptance matrix", () => {
       .toBeGreaterThan(500);
   });
 
+  test("integrated navigator renders nonblank WebGL pixels in production", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expectCapabilitySceneReady(page);
+    await expectCapabilityCanvasNonblank(page);
+  });
+
   test("live background is exactly one WebGL canvas and one starfield plate on home", async ({
     page,
   }) => {
     test.setTimeout(120_000);
+    await allowCapableCosmos(page);
     await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
     // The background is stars only: no second canvas, no central object, no planets, no grid.
@@ -774,11 +1186,13 @@ test.describe("Portfolio visual acceptance matrix", () => {
 
   // Plan R17: reading pages keep the static plate even when live motion is asked for.
   test("pages other than home keep the static plate with ?cosmos=live", async ({ page }) => {
+    await allowCapableCosmos(page);
     for (const path of ["/about", "/projects"]) {
       await page.goto(`${path}?cosmos=live&cosmos-tier=pin`, { waitUntil: "networkidle" });
       await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
       await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
       await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
+      await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(0);
     }
   });
 
@@ -792,6 +1206,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page.on("console", (m) => {
       if (m.text().startsWith("[cosmos]")) tierLogs.push(m.text());
     });
+    await allowCapableCosmos(page);
     await page.goto("/?cosmos=live", { waitUntil: "networkidle" });
     const bg = page.locator(".cosmic-bg");
     // Each rung down thins the starfield; the last hands over to the still.
@@ -810,6 +1225,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page,
   }) => {
     test.setTimeout(120_000);
+    await allowCapableCosmos(page);
     await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", {
       timeout: 60_000,
@@ -839,7 +1255,8 @@ test.describe("Portfolio visual acceptance matrix", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width: capture.width, height: capture.height });
       await page.goto(capture.path, { waitUntil: "networkidle" });
-      await expect(page.locator("canvas")).toHaveCount(0);
+      await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+      await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(0);
       await page.evaluate((y) => window.scrollTo(0, y), capture.scroll);
       await page.addStyleTag({
         content: "main, header, footer { visibility: hidden !important; }",
@@ -885,10 +1302,53 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expect(page.locator(".cosmic-bg svg")).toHaveCount(0);
   });
 
-  test("reduced motion creates no WebGL canvases", async ({ page }) => {
+  test("reduced motion creates no background or navigator WebGL canvases", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+    await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(0);
+    await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
+      "data-scene-mode",
+      "static",
+    );
+    await expect(page.locator('[data-tree="fallback"]')).toBeVisible();
+  });
+
+  test("Save-Data creates no background or navigator WebGL canvases", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "connection", {
+        configurable: true,
+        value: {
+          saveData: true,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      });
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+    await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
+      "data-scene-mode",
+      "static",
+    );
+    await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(0);
+  });
+
+  test("memory at or below 2 GB creates no background or navigator WebGL canvases", async ({
+    page,
+  }) => {
+    await simulateDeviceMemory(page, 2);
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
+    await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
+    await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
+      "data-scene-mode",
+      "static",
+    );
+    await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(0);
   });
 
   // The cosmic background only mounts a canvas when live (not in this
@@ -918,22 +1378,31 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await expect(page.locator("canvas")).toHaveCount(0);
   });
 
-  test("home is the landing: words, gravity map, the flagships, the signal and a closing row", async ({
+  test("home is the landing: words, capability navigator, selected work, activity and contact", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
+    await expectCapabilitySceneReady(page);
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText(/Luke\s*Kimball/i);
     await expect(page.locator(".solar-system")).toHaveCount(0);
-    await expect(page.locator('.landing__map svg[aria-label^="Lead projects"]:visible')).toHaveCount(1);
-    await expect(page.locator(".landing__map svg:visible [role=button][data-umami-event=gravity-group]")).toHaveCount(7);
-    await expect(page.locator('.lead-card[data-variant="flagship"]')).toHaveCount(4);
-    await expect(page.locator(".home-transmissions")).toHaveCount(1);
+    await expect(page.locator(".landing__map [data-capability-orbit]")).toHaveCount(1);
+    await expect(
+      page.locator('.landing__map [data-tree="scene"]'),
+    ).toHaveAttribute("data-active", "true");
+    await expect(page.locator(".landing__map [data-orbit-group]")).toHaveCount(7);
+    await expect(page.locator(".home-work .ds-project-row")).toHaveCount(4);
+    await expect(page.locator(".home-activity")).toHaveCount(1);
     await expect(page.locator(".category-group")).toHaveCount(0);
-    await expect(page.locator(".home-close")).toHaveCount(1);
+    await expect(page.locator("#home-contact")).toHaveCount(1);
     const order = await page.evaluate(() => {
       const top = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
-      return [top(".landing__map"), top(".lead-card"), top(".home-transmissions"), top(".home-close")];
+      return [
+        top(".landing__map"),
+        top(".home-work .ds-project-row"),
+        top(".home-activity"),
+        top("#home-contact"),
+      ];
     });
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     await expect(page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ })).toHaveAttribute(
@@ -942,18 +1411,19 @@ test.describe("Portfolio visual acceptance matrix", () => {
     );
   });
 
-  test("home first screen holds name, contact and proof, and the map takes at most half the width at 1440x900", async ({
+  test("home first screen holds name, contact and proof, and the navigator takes at most half the width at 1440x900", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
+    await expectCapabilitySceneReady(page);
     for (const locator of [
       page.locator("h1"),
       page.locator(".landing__actions").getByRole("link", { name: /R[ée]sum[ée]/ }),
       page.locator(".landing__actions").getByRole("link", { name: "Email" }),
       page.locator(".landing__actions").getByRole("link", { name: /GitHub/ }),
       page.locator(".landing__proof"),
-      page.locator(".landing__map svg:visible"),
+      page.locator(".landing__map [data-orbit-ring]"),
     ]) {
       const box = await locator.boundingBox();
       expect(box).not.toBeNull();
@@ -966,22 +1436,27 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(map!.x).toBeGreaterThanOrEqual(words!.x + words!.width - 1);
   });
 
-  // Interim pre-U13 ceiling; the rebuilt homepage tightens this again in U5.
+  // Regression ceilings for the rebuilt homepage; the navigator must settle
+  // before measuring because its fallback and ready scene have different heights.
   for (const [width, height, max] of [
-    [1440, 900, 4600],
+    [1440, 900, 5000],
     [390, 844, 8000],
   ] as const) {
     test(`home is at most ${max}px tall at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "networkidle" });
+      await expectCapabilitySceneReady(page);
       const tall = await page.evaluate(() => document.documentElement.scrollHeight);
       expect(tall).toBeLessThanOrEqual(max);
     });
   }
 
-  test("home has no horizontal overflow at phone width, words first, then the map", async ({ page }) => {
+  test("home has no horizontal overflow at phone width, words first, then the navigator", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
+    await expectCapabilitySceneReady(page);
     await expectNoHorizontalOverflow(page);
     const [words, map] = await page.evaluate(() => [
       document.querySelector(".landing__words")!.getBoundingClientRect().top,
@@ -1001,12 +1476,15 @@ test.describe("Portfolio visual acceptance matrix", () => {
     test(`landing is ${sideBySide ? "side by side" : "stacked"} at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "networkidle" });
+      await expectCapabilitySceneReady(page);
       const words = (await page.locator(".landing__words").boundingBox())!;
       const map = (await page.locator(".landing__map").boundingBox())!;
       if (sideBySide) {
         expect(map.x).toBeGreaterThanOrEqual(words.x + words.width - 1);
-        const svg = (await page.locator(".landing__map svg:visible").boundingBox())!;
-        expect(svg.y + svg.height).toBeLessThanOrEqual(height);
+        const navigator = (
+          await page.locator(".landing__map [data-capability-orbit]").boundingBox()
+        )!;
+        expect(navigator.y + navigator.height).toBeLessThanOrEqual(height);
       } else {
         expect(map.y).toBeGreaterThanOrEqual(words.y + words.height - 1);
       }
@@ -1126,6 +1604,159 @@ test.describe("Portfolio visual acceptance matrix", () => {
       await page.goto(`/projects/${slug}#demo`, { waitUntil: "networkidle" });
       await expect(page.locator("#demo")).toHaveCount(1);
     }
+  });
+
+  test("measured dossiers render every record with method, source and date", async ({
+    page,
+  }) => {
+    const orchestral = projectConfigs.find(
+      (project) => project.slug === "orchestral",
+    );
+    const measured = orchestral?.measured ?? [];
+    expect(measured.length).toBeGreaterThan(0);
+
+    await page.goto("/projects/orchestral", { waitUntil: "networkidle" });
+    const evidence = page.locator(
+      'section[aria-labelledby="evidence"]',
+    );
+    await expect(evidence).toBeVisible();
+    await expect(evidence.locator(".ds-metric-row")).toHaveCount(
+      measured.length,
+    );
+
+    for (const record of measured) {
+      await expect(
+        evidence.getByText(record.label, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        evidence.getByText(record.value, { exact: true }),
+      ).toBeVisible();
+    }
+
+    const disclosure = evidence
+      .locator("details.ds-metric-row__disclosure")
+      .first();
+    await expect(disclosure).not.toHaveAttribute("open", "");
+    await disclosure.locator("summary").click();
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(
+      disclosure.getByText("Method", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      disclosure.getByText("Source", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      disclosure.getByText("Measured", { exact: true }),
+    ).toBeVisible();
+  });
+
+  test("Orchestral documentation is closed initially and expands natively", async ({
+    page,
+  }) => {
+    await page.goto("/projects/orchestral", { waitUntil: "networkidle" });
+    const documentation = page.locator(
+      'section[aria-labelledby="dossier-readme-orchestral"]',
+    );
+    await expect(documentation).toBeVisible();
+
+    const disclosure = documentation.locator("details");
+    const summary = disclosure.locator("summary");
+    const readme = disclosure.locator(".prose-readme");
+
+    await expect(summary).toHaveText("Read documentation");
+    await expect(disclosure).not.toHaveAttribute("open", "");
+    await expect(readme).toBeHidden();
+
+    await summary.click();
+
+    await expect(disclosure).toHaveAttribute("open", "");
+    await expect(readme).toBeVisible();
+    await expect(readme).toContainText(
+      "Eval harness for testing orchestrator",
+    );
+
+    await expect(
+      documentation.getByRole("link", { name: "View source on GitHub" }),
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/duketopceo/orchestral",
+    );
+  });
+
+  test("unmeasured dossiers omit the evidence section", async ({ page }) => {
+    await page.goto("/projects/kurultai", { waitUntil: "networkidle" });
+    await expect(page.locator("#evidence")).toHaveCount(0);
+  });
+
+  test("public component anchors and source links stay reachable", async ({
+    page,
+  }) => {
+    await page.goto("/projects/agent-zero-plugins#components", {
+      waitUntil: "networkidle",
+    });
+    const components = page.locator(
+      'section[aria-labelledby="components"]',
+    );
+    await expect(components).toBeVisible();
+    await expect(components).toBeInViewport();
+
+    const source = components.getByRole("link", {
+      name: "Agent Zero Plugin — Device Sync ↗",
+      exact: true,
+    });
+    await expect(source).toHaveAttribute(
+      "href",
+      "https://github.com/duketopceo/a0-plugin-device-sync",
+    );
+    await expect(source).toHaveAttribute("target", "_blank");
+    await expect(source).toHaveAttribute("rel", /noopener/);
+  });
+
+  test("dossier media, demo and related navigation stay functional", async ({
+    page,
+  }) => {
+    await page.goto("/projects/argus", { waitUntil: "networkidle" });
+
+    const media = page.locator("#video");
+    await expect(media).toBeVisible();
+    await expect(media.locator("figure")).toBeVisible();
+    await expect(media.locator("figcaption")).toContainText(
+      "A launch film for Argus",
+    );
+
+    const demo = page.locator("section#demo");
+    await expect(demo).toBeVisible();
+    await expect(demo.locator("#demo-heading")).toBeVisible();
+
+    const related = page
+      .locator("aside")
+      .getByRole("link", { name: "Orchestral", exact: true });
+    await expect(related).toHaveAttribute("href", "/projects/orchestral");
+    await related.click();
+    await expect(page).toHaveURL(/\/projects\/orchestral$/);
+
+    const adjacent = page.getByRole("navigation", {
+      name: "Adjacent projects",
+    });
+    await expect(adjacent).toBeVisible();
+    await expect(
+      adjacent.locator('a[href^="/projects/"]').first(),
+    ).toBeVisible();
+  });
+
+  test("dossiers hide empty optional sections", async ({ page }) => {
+    await page.goto("/projects/dixi", { waitUntil: "networkidle" });
+    await expect(page.locator("#case-study")).toHaveCount(0);
+    await expect(page.locator("#video")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Architecture", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "GitHub activity", exact: true }),
+    ).toHaveCount(0);
+
+    await page.goto("/projects/omaseal", { waitUntil: "networkidle" });
+    await expect(page.locator("#dossier-services-omaseal")).toHaveCount(0);
   });
 
   test("header and footer carry no status strip or repeated project list", async ({ page }) => {
