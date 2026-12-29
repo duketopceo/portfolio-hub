@@ -330,6 +330,71 @@ describe("CapabilityOrbit", () => {
     expect(host.querySelector('[data-tree="scene"]')).toBeNull();
   });
 
+  it("exposes navigator analytics on group, moon, and dossier controls", async () => {
+    await mount();
+
+    const groupButton = groupMarker(firstGroup.id);
+    expect(groupButton?.getAttribute("data-umami-event")).toBe("group-select");
+    expect(groupButton?.getAttribute("data-umami-event-group")).toBe(
+      firstGroup.id,
+    );
+
+    await focus(groupButton);
+    const moon = firstGroup.moons[0];
+    const moonButton = moonMarker(moon.slug);
+    expect(moonButton?.getAttribute("data-umami-event")).toBe("preview-open");
+    expect(moonButton?.getAttribute("data-umami-event-slug")).toBe(moon.slug);
+    expect(moonButton?.getAttribute("data-umami-event-group")).toBe(
+      firstGroup.id,
+    );
+
+    await key(moonButton, "Enter");
+    const dossierAction = preview()?.querySelector<HTMLAnchorElement>(
+      'a[data-umami-event="moon-open"]',
+    );
+    expect(dossierAction).not.toBeNull();
+    expect(dossierAction?.getAttribute("data-umami-event-slug")).toBe(
+      moon.slug,
+    );
+    expect(dossierAction?.getAttribute("data-umami-event-group")).toBe(
+      firstGroup.id,
+    );
+    expect(
+      preview()?.querySelectorAll('a[data-umami-event="moon-open"]'),
+    ).toHaveLength(1);
+  });
+
+  it("leaves non-dossier preview actions without moon-open analytics", async () => {
+    const target = dto.groups
+      .flatMap((group) =>
+        group.moons.map((moon) => ({ group, moon })),
+      )
+      .find(({ moon }) =>
+        moon.actions.some((action) => action.kind !== "dossier"),
+      );
+    expect(target).toBeDefined();
+    if (!target) return;
+    const action = target.moon.actions.find(
+      (candidate) => candidate.kind !== "dossier",
+    );
+    expect(action).toBeDefined();
+    if (!action) return;
+
+    await mount();
+    await focus(groupMarker(target.group.id));
+    const moonButton = moonMarker(target.moon.slug);
+    await focus(moonButton);
+    await key(moonButton, "Enter");
+
+    const renderedAction = Array.from(
+      preview()?.querySelectorAll<HTMLAnchorElement>("a") ?? [],
+    ).find((candidate) => candidate.textContent === action.label);
+    expect(renderedAction).toBeDefined();
+    expect(renderedAction?.hasAttribute("data-umami-event")).toBe(false);
+    expect(renderedAction?.hasAttribute("data-umami-event-slug")).toBe(false);
+    expect(renderedAction?.hasAttribute("data-umami-event-group")).toBe(false);
+  });
+
   it("swaps to the scene after a first frame, keeps one fallback, and hides it inert", async () => {
     await mount();
     expect(sceneTree()).not.toBeNull();

@@ -195,6 +195,8 @@ export function CapabilityGroupMarker({
         className={styles.groupMarker}
         data-orbit-group={group.id}
         data-focus-key={groupFocusKey(group.id)}
+        data-umami-event="group-select"
+        data-umami-event-group={group.id}
         tabIndex={roving ? 0 : -1}
         aria-expanded={expanded}
         aria-controls={expanded ? moonListId : undefined}
@@ -252,6 +254,9 @@ export function CapabilityMoonMarker({
         className={styles.moonMarker}
         data-orbit-moon={moon.slug}
         data-focus-key={repositoryFocusKey(moon.slug)}
+        data-umami-event="preview-open"
+        data-umami-event-slug={moon.slug}
+        data-umami-event-group={groupId}
         aria-haspopup="dialog"
         aria-expanded={expanded}
         aria-controls={expanded ? previewId : undefined}
