@@ -12,6 +12,7 @@ const SERVER_ONLY = [
   "lib/github",
   "lib/github-repo-api",
   "lib/github-activity",
+  "lib/capability-orbit",
 ];
 const SERVER_BUILTINS = /from\s+["'](?:node:)?(?:fs|path|child_process|crypto)["']/;
 
@@ -79,5 +80,25 @@ describe("client/server boundary", () => {
       return isClient(src) && /process\.env\.(?!NEXT_PUBLIC_|NODE_ENV)/.test(src);
     });
     expect(bad.map((f) => f.slice(SRC.length + 1))).toEqual([]);
+  });
+
+  it("keeps the capability DTO server-only and the interaction module client-safe", () => {
+    const dto = readFileSync(join(SRC, "lib/capability-orbit.ts"), "utf8");
+    expect(dto).toMatch(/^\s*import\s+["']server-only["'];/m);
+    expect(dto).not.toMatch(/^\s*["']use client["']/m);
+
+    const interaction = readFileSync(
+      join(SRC, "components/capability-orbit/orbit-interaction.ts"),
+      "utf8"
+    );
+    const runtime = interaction.replace(/^\s*(?:import|export)\s+type\b[^;]*;/gm, "");
+    const specs = [...runtime.matchAll(/(?:from|import)\s+["']([^"']+)["']/g)].map(
+      (match) => match[1]
+    );
+    expect(specs).not.toContain("server-only");
+    expect(specs).not.toContain("@/lib/capability-orbit");
+    expect(specs).not.toContain("@/lib/catalog");
+    expect(specs).not.toContain("@/data/projects");
+    expect(specs).not.toContain("@/lib/github");
   });
 });

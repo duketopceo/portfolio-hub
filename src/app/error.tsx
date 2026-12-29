@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { ActionRow, PageShell } from "@/components/design";
 
 export default function GlobalError({
   error,
@@ -14,7 +15,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="cosmic-page cosmic-page--shell min-h-[50vh] flex flex-col items-center justify-center text-center gap-4">
+    <PageShell className="min-h-[50vh] flex flex-col items-center justify-center text-center gap-4">
       <div>
         <p className="detail-section-label mb-2">Something went wrong</p>
         <h1 className="text-xl font-semibold text-[var(--color-text)]">Unexpected error</h1>
@@ -24,13 +25,15 @@ export default function GlobalError({
             : "Please try again. If the problem persists, reload the page."}
         </p>
       </div>
-      <button
-        type="button"
-        onClick={() => reset()}
-        className="detail-cta"
-      >
-        Try again
-      </button>
-    </div>
+      <ActionRow className="justify-center">
+        <button
+          type="button"
+          onClick={() => reset()}
+          className="detail-cta"
+        >
+          Try again
+        </button>
+      </ActionRow>
+    </PageShell>
   );
 }

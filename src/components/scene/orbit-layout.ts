@@ -114,3 +114,67 @@ export function orbitRadiiRem(stageWidthPx: number): { rx: number; ry: number } 
 export function bodyScaleFor(stageWidthPx: number): number {
   return stageWidthPx / 16 <= 34 ? 0.6 : 1;
 }
+
+/**
+ * Horizontal fit for an orbit inside a measured stage. `marginPx` is the
+ * screen-space half-extent reserved for markers; the caller measures it via
+ * registered marker refs rather than polling selectors. The result is the
+ * same transform for the camera rig, rings, bodies, and DOM anchors.
+ */
+export function fitScaleForOrbit(opts: {
+  viewportWidth: number;
+  stageWidth: number;
+  radiusX: number;
+  marginPx?: number;
+  minScale?: number;
+  maxScale?: number;
+}): number {
+  const {
+    viewportWidth,
+    stageWidth,
+    radiusX,
+    marginPx = 0,
+    minScale = 0.2,
+    maxScale = 1,
+  } = opts;
+  const safeWidth = Math.max(stageWidth, 1);
+  const worldPerPixel = viewportWidth / safeWidth;
+  const available = viewportWidth / 2 - marginPx * worldPerPixel;
+  const scale = available / Math.max(radiusX, 0.0001);
+  return Math.min(maxScale, Math.max(minScale, scale));
+}
+
+/**
+ * Exponential damping factor for a frame delta. Kept as pure math so camera,
+ * ring flex, and body motion can all read the same targets without React
+ * state updates.
+ */
+export function dampFactor(lambda: number, dt: number): number {
+  if (dt <= 0) return 0;
+  return 1 - Math.exp(-lambda * dt);
+}
+
+/** Damp one scalar toward a target using the shared {@link dampFactor}. */
+export function dampValue(
+  current: number,
+  target: number,
+  lambda: number,
+  dt: number
+): number {
+  return current + (target - current) * dampFactor(lambda, dt);
+}
+
+/** Damp a 3-tuple toward a target; returns a new tuple for pure use. */
+export function dampTuple3(
+  current: readonly [number, number, number],
+  target: readonly [number, number, number],
+  lambda: number,
+  dt: number
+): [number, number, number] {
+  const k = dampFactor(lambda, dt);
+  return [
+    current[0] + (target[0] - current[0]) * k,
+    current[1] + (target[1] - current[1]) * k,
+    current[2] + (target[2] - current[2]) * k,
+  ];
+}

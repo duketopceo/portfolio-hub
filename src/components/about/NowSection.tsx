@@ -1,13 +1,17 @@
-import { getRecentProjects } from "@/lib/github";
-import ProjectCard from "@/components/ProjectCard";
+import { ProjectRow, SectionHeading } from "@/components/design";
 import PullRequestsPanel from "@/components/PullRequestsPanel";
-import { formatDate } from "@/lib/utils";
-import { MediaFrame, SectionHeading } from "@/components/design";
-import { cx } from "@/components/design/cx";
+import { listedProjects } from "@/lib/catalog";
+import { rankProjects } from "@/lib/ranking";
 
-/** "Now" block for /about#now — recent projects, a track, and open PRs. */
-export async function NowSection() {
-  const recent = await getRecentProjects(5);
+const NOW_PROJECT_COUNT = 3;
+
+/** "Now" block for /about#now — three public projects from the ranked catalog.
+ *  The live open-PR table stays behind a disclosure so the default About
+ *  narrative is curated rather than an activity feed. */
+export function NowSection() {
+  const recent = rankProjects(listedProjects())
+    .filter((project) => !project.private)
+    .slice(0, NOW_PROJECT_COUNT);
 
   return (
     <section
@@ -18,75 +22,23 @@ export async function NowSection() {
       <SectionHeading
         eyebrow="Now"
         title={<span id="now-heading">What I&apos;m working on</span>}
-        description="Last 5 active projects, from GitHub."
       />
 
-      <div
-        className="now-spotify-section"
-        role="group"
-        aria-label="Spotify — current track"
-      >
-        <div className="now-spotify-card">
-          <div className="now-spotify-card__label">
-            <span className="now-spotify-card__dot" aria-hidden />
-            Listening to
-          </div>
-          <div className="now-spotify-card__embed">
-            <MediaFrame>
-              <iframe
-                style={{ display: "block" }}
-                src="https://open.spotify.com/embed/track/4JXppv83zXXt1tNs4MsXd6?utm_source=generator&theme=0"
-                width="100%"
-                height={80}
-                frameBorder={0}
-                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                loading="lazy"
-                title="Spotify track"
-              />
-            </MediaFrame>
-          </div>
-        </div>
-      </div>
-
-      <div className="cosmic-timeline">
-        {recent.map((project, i) => (
-          <div
-            key={project.slug}
-            className="relative flex gap-3 animate-fade-up"
-            style={{ animationDelay: `${i * 80}ms` }}
-          >
-            <div
-              className={cx(
-                "cosmic-timeline-dot",
-                i === 0 && "cosmic-timeline-dot--active",
-              )}
-            />
-            <div className="flex-1 pb-[var(--space-component-2)]">
-              <div className="cosmic-timeline__date">
-                {project.lastUpdated ? formatDate(project.lastUpdated) : "—"}
-                {i === 0 && (
-                  <span className="cosmic-timeline__latest">
-                    <span
-                      className="w-1 h-1 rounded-full animate-pulse"
-                      style={{ background: "var(--color-live)" }}
-                    />
-                    latest
-                  </span>
-                )}
-              </div>
-              <ProjectCard project={project} media={false} />
-            </div>
-          </div>
+      <div className="now-projects">
+        {recent.map((project, index) => (
+          <ProjectRow key={project.slug} project={project} rank={index + 1} />
         ))}
       </div>
 
-      <div aria-labelledby="now-prs">
-        <SectionHeading
-          title={<span id="now-prs">Open pull requests</span>}
-          description="Across catalog repositories."
-        />
-        <PullRequestsPanel />
-      </div>
+      <details id="now-prs" className="now-prs">
+        <summary className="now-prs__summary">Open pull requests</summary>
+        <div className="now-prs__body">
+          <p className="now-prs__description">
+            Across catalog repositories.
+          </p>
+          <PullRequestsPanel />
+        </div>
+      </details>
     </section>
   );
 }

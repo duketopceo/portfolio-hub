@@ -181,6 +181,8 @@ export const githubSchema = z.strictObject({
   repoName: z.string().min(1),
   owner: z.string().min(1),
   node_id: z.string().nullish(),
+  /** UTC calendar date (YYYY-MM-DD) normalized from GitHub's createdAt. */
+  createdAt: isoDate.nullish(),
   description: z.string().nullish(),
   topics: z.array(z.string()).nullish(),
   homepage: z.string().nullish(),

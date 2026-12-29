@@ -5,6 +5,9 @@ import {
   getProjectActivityTimeline,
 } from "./github-activity";
 import { fixtureHomepageActivity } from "./github-activity-fixtures";
+import { listedProjects } from "./catalog";
+
+const privateProjects = listedProjects().filter((project) => project.private);
 
 describe("github-activity fixtures", () => {
   it("homepage fixture returns up to 4 repos with condensed charts", async () => {
@@ -16,17 +19,75 @@ describe("github-activity fixtures", () => {
     expect(data.repos[0].condensed.showcase.length).toBeGreaterThan(0);
   });
 
-  it("pace-server fixture condenses review flood to one PR row", async () => {
-    const data = await getProjectActivityTimeline("pace-server", {
-      useFixtures: true,
-    });
-    const { condenseProjectActivity } = await import("./activity-aggregate");
-    const condensed = condenseProjectActivity(data, {
-      anchorDate: new Date(data.fetchedAt),
-    });
-    const pr938 = condensed.showcase.find((r) => r.ref === "938");
-    expect(pr938?.reviewCount).toBe(5);
-    expect(pr938?.label).toBe("PR #938 — merged · 5 reviews");
+  it("returns a private-safe empty timeline for all nine private fixtures", async () => {
+    expect(privateProjects).toHaveLength(9);
+
+    for (const project of privateProjects) {
+      const data = await getProjectActivityTimeline(project.slug, {
+        useFixtures: true,
+      });
+      expect(data, project.slug).toMatchObject({
+        slug: project.slug,
+        displayName: project.displayName,
+        private: true,
+        items: [],
+        days: [],
+        source: "empty",
+      });
+      expect(data.headline, project.slug).toContain("Private source");
+      expect(Object.keys(data).sort(), project.slug).toEqual(
+        [
+          "slug",
+          "displayName",
+          "private",
+          "headline",
+          "items",
+          "days",
+          "fetchedAt",
+          "source",
+        ].sort()
+      );
+      expect(JSON.stringify(data), project.slug).not.toMatch(
+        /github\.com|repoName|repoOwner|stars|forks|openIssues/
+      );
+    }
+  });
+
+  it("returns private timelines before any GitHub call in fixture or live mode", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    vi.stubEnv("GITHUB_TOKEN", "test-token-not-real");
+    vi.stubEnv("ACTIVITY_USE_FIXTURES", "");
+
+    try {
+      for (const useFixtures of [true, false]) {
+        fetchSpy.mockClear();
+        for (const project of privateProjects) {
+          const data = await getProjectActivityTimeline(project.slug, {
+            useFixtures,
+          });
+          expect(data.private, project.slug).toBe(true);
+          expect(data.items, project.slug).toEqual([]);
+          expect(data.days, project.slug).toEqual([]);
+        }
+        expect(fetchSpy).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("omits private repos and lines from the homepage fixture output", async () => {
+    const data = await getHomepageActivityShowcase({ useFixtures: true });
+    const json = JSON.stringify(data);
+
+    expect(data.repos.every((repo) => !repo.private)).toBe(true);
+    expect(data.lines.every((line) => !line.private)).toBe(true);
+    for (const project of privateProjects) {
+      expect(json, project.slug).not.toContain(`"slug":"${project.slug}"`);
+      expect(json, project.slug).not.toContain(`/projects/${project.slug}`);
+    }
   });
 
   it("project fixture for kurultai includes reviews, issues, releases", async () => {
@@ -40,13 +101,16 @@ describe("github-activity fixtures", () => {
     expect(data.items.some((i) => i.url?.includes("github.com"))).toBe(true);
   });
 
-  it("private fixture omits github deep links", async () => {
+  it("private fixture returns no activity items or days", async () => {
     const data = await getProjectActivityTimeline("khan", {
       useFixtures: true,
     });
     expect(data.private).toBe(true);
-    expect(data.items.every((i) => !i.url?.includes("github.com"))).toBe(true);
-    expect(data.items.some((i) => i.kind === "review")).toBe(true);
+    expect(data.items).toEqual([]);
+    expect(data.days).toEqual([]);
+    expect(data.source).toBe("empty");
+    expect(JSON.stringify(data)).not.toContain("github.com");
+    expect(JSON.stringify(data)).not.toContain("review");
   });
 
   it("fixtureHomepageActivity matches shape", () => {

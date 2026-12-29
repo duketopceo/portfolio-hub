@@ -15,11 +15,11 @@ I build OpenRouter-native systems that compound — agent harnesses, knowledge l
 
 | Link | Purpose |
 |------|---------|
-| [luke-the-duke.com](https://luke-the-duke.com) | Homepage — orbits + activity |
+| [luke-the-duke.com](https://luke-the-duke.com) | Homepage — capability navigator + measured work |
 | [/hire](https://luke-the-duke.com/hire) | Hire conversation |
 | [/resume](https://luke-the-duke.com/resume) | Web résumé |
-| [/projects](https://luke-the-duke.com/projects) | Full catalog grid |
-| [/now](https://luke-the-duke.com/now) | Transmissions |
+| [/projects](https://luke-the-duke.com/projects) | Searchable project registry |
+| [/about#now](https://luke-the-duke.com/about#now) | Current work and public pull requests |
 | [/openrouter](https://luke-the-duke.com/openrouter) | OpenRouter demos |
 
 ---
@@ -28,37 +28,41 @@ I build OpenRouter-native systems that compound — agent harnesses, knowledge l
 
 **Cosmic Intelligence** is the brand and design system for this portfolio — deep-space dark UI, white-on-black Star Chart survey plates, modular “worlds” on orbital rails, and dossier pages for each repository. It is the canonical hub; other projects in the ecosystem link back here.
 
-The homepage is not a flat project list. It is a **solar map**:
+The homepage pairs an editorial first screen with a **capability navigator**:
 
-- **Primary orbit** — five featured systems (Pace Server, Argus, Tallyline, Kurultai, Orchestral)
-- **Secondary orbit** — the remaining catalog worlds on offset double rings (same planet module, scaled down)
-- **Activity strip** — GitHub App history ingested (~90 days), displayed as condensed charts + grouped PRs with a **7d / 30d / 90d** range toggle
+- **Seven capability groups** — each group is a planet; its repository moons lead to public dossiers or policy-approved actions.
+- **Complete server fallback** — the initial HTML contains the same group/repository hierarchy without a canvas. The enhanced scene mounts only after pointer, focus, or touch engagement and a real first frame.
+- **Stable first paint** — static routes ship their full HTML instead of a route-level spinner that would be replaced after streaming. Decorative WebGL stays off the initial critical path.
+- **Selected work and measured proof** — ranking-pinned projects and curated evidence stay in the reading flow, with no retired lead-card grid.
+- **Current activity** — public GitHub signal with an honest source/as-of state, plus a direct hire path.
 
-Each planet is a **modular visual** (size, shape, color, optional rings and moons) driven from catalog data — not identical dots.
-
----
-
-## Catalog & orbits
-
-All projects live in **`src/data/projects.ts`** — the single source of truth. Nothing is auto-discovered from GitHub.
-
-| Tier | Homepage | How to set |
-|------|----------|------------|
-| **Featured** | Primary orbit (5) | `featured: true` + listed in `HOMEPAGE_FEATURED_SLUGS` |
-| **Secondary** | Catalog orbit (rest) | Default for every other catalog entry |
-| **Catalog-only** | Grid + dossier only | `orbitTier: "catalog-only"` |
-
-**Adding a repo:** follow **[docs/PROJECT-CATALOG-SOP.md](docs/PROJECT-CATALOG-SOP.md)** — slug, dossier copy, optional `planetVisual`, deployments, privacy rules.
-
-**Orbit helpers:** `src/lib/project-completeness.ts` (featured list, secondary sort) · `src/lib/planet-visual.ts` (planet appearance) · `src/components/planet/PlanetNode.tsx` (shared renderer).
-
-**Activity pipeline:** GitHub App → `src/lib/github-activity.ts` (~90d ingest, ISR) → `src/lib/activity-aggregate.ts` (by day/week, by PR) → `ActivityCondensedPanel`.
+Each group and repository visual comes from the validated capability-orbit
+DTO, not from the retired homepage solar-system layout. The old `PlanetNode`
+primary/secondary orbit composition is no longer how `/` is built.
 
 ---
 
-The five lead planets on `/` are 3D bodies described by a declarative
-`planetVisual` spec in each catalog JSON file. To add, restyle or swap a
-planet, see [docs/planets.md](docs/planets.md).
+## Catalog & capability navigator
+
+All projects live in **`src/data/catalog/*.json`** and are validated into
+**`src/data/projects.ts`** — the single source of truth. Nothing is
+auto-discovered from GitHub.
+
+Homepage and registry use three explicit models:
+
+| Surface | Source of truth | What it renders |
+|---------|-----------------|-----------------|
+| Selected work | `src/data/ranking-pins.ts` + `src/lib/ranking.ts` | Four pinned flagship rows, then the full registry link |
+| Capability navigator | `src/lib/capability-orbit.ts` + `src/data/capability-meta.ts` | Seven capability groups and every listed repository |
+| `/projects` registry | `src/lib/ranking.ts` + client filters | Searchable list view with an optional capability map |
+
+**Adding a repo:** follow **[docs/PROJECT-CATALOG-SOP.md](docs/PROJECT-CATALOG-SOP.md)** — slug, dossier copy, deployments, and privacy rules.
+
+**Navigator details:** see **[docs/planets.md](docs/planets.md)** for the DTO,
+interaction model, and paired navigator/starfield capability policy.
+
+**Activity pipeline:** GitHub App → `src/lib/github-activity.ts` →
+`src/lib/signal-summary.ts` → the homepage `ActivityLedger`.
 
 ## Local development
 
@@ -104,19 +108,23 @@ This is the primary deploy path for this repo. No Swarm step required for site u
 
 ```
 src/
-├── app/                 # Next.js App Router (/, /projects, /about, /hire, …)
+├── app/                    # App Router (/, /projects, /about, /hire, /resume, …)
 ├── components/
-│   ├── planet/          # PlanetNode — modular orbit worlds
-│   ├── activity/        # ActivityCondensedPanel, range toggle, day chart
-│   └── dossier/         # Project detail sections
+│   ├── capability-orbit/   # Homepage navigator, preview, and fallback
+│   ├── scene/              # Shared Three.js lifecycle and visual primitives
+│   ├── design/             # PageShell, ProjectRow, EvidenceTable, actions
+│   ├── dossier/            # Project detail sections
+│   └── cosmos/             # Paired live/static starfield host
 ├── data/
-│   ├── projects.ts      # Catalog (source of truth)
-│   └── deployments.ts   # Live URL mapping
+│   ├── catalog/            # Curated JSON project entries
+│   ├── projects.ts         # Validated catalog loader
+│   ├── capability-meta.ts  # Seven public capability ids and labels
+│   └── deployments.ts      # Live URL mapping
 └── lib/
-    ├── github-activity.ts
-    ├── activity-aggregate.ts
-    ├── planet-visual.ts
-    └── project-completeness.ts
+    ├── capability-orbit.ts # Strict publish-safe navigator DTO
+    ├── cosmos-mode.ts      # Shared navigator/starfield tier decision
+    ├── ranking.ts          # Selected-work and registry order
+    └── signal-summary.ts   # Public activity summary
 ```
 
 ---

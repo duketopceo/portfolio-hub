@@ -27,6 +27,7 @@ export const REPOS_QUERY = /* GraphQL */ `
         nodes {
           id
           name
+          createdAt
           description
           homepageUrl
           isFork
@@ -71,6 +72,8 @@ export const REPOS_QUERY = /* GraphQL */ `
 export type RepoNode = {
   id: string;
   name: string;
+  /** GraphQL DateTime; absent only in legacy fixtures or incomplete responses. */
+  createdAt?: string | null;
   description?: string | null;
   homepageUrl?: string | null;
   isFork: boolean;
@@ -156,6 +159,13 @@ export type GithubFacts = CatalogEntry["github"];
  */
 export const COMMIT_COUNT_CAP = CURATION_BAR.minCommits * 10;
 
+/** Normalize GitHub's DateTime to the UTC calendar date stored in the catalog. */
+function normalizeCreatedAt(timestamp: string): string {
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) throw new Error("GitHub createdAt was not a valid timestamp");
+  return parsed.toISOString().slice(0, 10);
+}
+
 /** Map a GraphQL node to the schema's `github` shape. Fast-changing values are not kept. */
 export function nodeToGithub(node: RepoNode, fallbackOwner: string): GithubFacts {
   const history = node.defaultBranchRef?.target?.history;
@@ -168,6 +178,7 @@ export function nodeToGithub(node: RepoNode, fallbackOwner: string): GithubFacts
     repoName: node.name,
     owner: node.owner?.login ?? fallbackOwner,
     node_id: node.id,
+    createdAt: node.createdAt ? normalizeCreatedAt(node.createdAt) : null,
     description: node.description || null,
     topics,
     homepage: node.homepageUrl || null,

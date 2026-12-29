@@ -8,6 +8,8 @@ import {
   buildGravityMap,
   centreOrbit,
   COUNT_DROP,
+  GROUP_ACTIVE_EVENT,
+  GROUP_EVENT,
   labelPlacement,
   memberJitter,
   memberScale,
@@ -15,6 +17,7 @@ import {
   leadPositions,
   memberPositions,
   TALL_FRAME,
+  toGravityInput,
   WIDE_FRAME,
 } from "./gravity-map";
 
@@ -194,6 +197,35 @@ describe("layout", () => {
   it("is deterministic", () => {
     expect(memberPositions(7, { x: 10, y: 10 }, 0.5)).toEqual(memberPositions(7, { x: 10, y: 10 }, 0.5));
     expect(scene(WIDE_FRAME, 0.7)).toEqual(scene(WIDE_FRAME, 0.7));
+  });
+});
+
+describe("registry map contract", () => {
+  it("keeps the frozen window event names", () => {
+    expect(GROUP_EVENT).toBe("projects:group");
+    expect(GROUP_ACTIVE_EVENT).toBe("projects:group-active");
+  });
+
+  it("keeps repository identifiers out of the client map DTO", () => {
+    const input = {
+      slug: "public-project",
+      displayName: "Public project",
+      tagline: "A public project",
+      capability: "platforms-web",
+      outcome: "Ships publicly",
+      repoName: "private-repository-name",
+      repoOwner: "private-owner",
+      private: true,
+    };
+    expect(toGravityInput([input])).toEqual([
+      {
+        slug: "public-project",
+        displayName: "Public project",
+        tagline: "A public project",
+        capability: "platforms-web",
+        outcome: "Ships publicly",
+      },
+    ]);
   });
 });
 

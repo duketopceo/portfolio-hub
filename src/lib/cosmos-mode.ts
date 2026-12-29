@@ -7,6 +7,12 @@ import { shouldSkipScene } from "@/lib/render-capability";
  */
 export type CosmosMode = "static" | "live";
 
+/**
+ * Navigator rendition. "static" creates no canvas; "lite" runs the navigator
+ * with reduced detail; "full" is reserved for known capable memory.
+ */
+export type NavigatorMode = "static" | "lite" | "full";
+
 export type CosmosOverride = "live" | "static" | null;
 
 /** `?cosmos=live|static` QA override; anything else is ignored. */
@@ -31,19 +37,49 @@ export interface CosmosModeInput {
   override?: CosmosOverride;
 }
 
+/** Known memory above 4 GB is the only full/live capability tier. */
+function hasKnownCapableMemory(deviceMemory: number | undefined): boolean {
+  return deviceMemory !== undefined && deviceMemory > 4;
+}
+
+type CapabilityTier = "static" | "lite" | "full";
+
 /**
- * Decide the background rendition. Reduced motion, no WebGL, a software
- * rasteriser (thousands of points would burn the CPU), Save-Data and
- * very low-memory devices all get the static plate. The override can force
- * "static" always; it can force "live" only when a WebGL context exists and
- * the visitor has not asked for reduced motion.
+ * One deterministic startup tier for both WebGL surfaces (KTD6).
+ *
+ * - Hard no-canvas gates: reduced motion, Save-Data, no WebGL, memory <= 2 GB.
+ * - Lite: software GL, known memory above 2 GB through 4 GB, or unknown memory.
+ * - Full: known memory above 4 GB only. QA `?cosmos=live` may opt software GL
+ *   into the full tier, but cannot bypass a hard gate or unknown/low memory.
+ *
+ * There is no runtime quality-upgrade or thermal-pressure coordinator; this
+ * is a deterministic startup decision. The host separately owns the
+ * first-frame timeout and any fallback after a renderer failure.
  */
-export function pickCosmosMode(input: CosmosModeInput): CosmosMode {
+function pickCapabilityTier(input: CosmosModeInput): CapabilityTier {
   const { reducedMotion, webgl, saveData, deviceMemory, override } = input;
   if (override === "static") return "static";
   if (reducedMotion || webgl === "none") return "static";
-  if (override === "live") return "live";
-  if (webgl === "software") return "static";
-  if (shouldSkipScene({ saveData, deviceMemory })) return "static";
-  return "live";
+  if (shouldSkipScene({ saveData, deviceMemory, webgl })) return "static";
+  if (!hasKnownCapableMemory(deviceMemory)) return "lite";
+  if (webgl === "software" && override !== "live") return "lite";
+  return "full";
+}
+
+/**
+ * Decide the background starfield rendition from the same tier as the
+ * navigator. The starfield is live only when the navigator is full; lite or
+ * absent navigator modes always keep the static plate (KTD6).
+ */
+export function pickCosmosMode(input: CosmosModeInput): CosmosMode {
+  return pickCapabilityTier(input) === "full" ? "live" : "static";
+}
+
+/**
+ * Decide whether the capability navigator gets a canvas and at what detail.
+ * Shares `pickCapabilityTier` with the starfield so the two modes cannot
+ * drift into a live background beside a lite/static navigator.
+ */
+export function pickNavigatorMode(input: CosmosModeInput): NavigatorMode {
+  return pickCapabilityTier(input);
 }

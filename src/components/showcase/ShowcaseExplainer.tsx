@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 import type { EnrichedProject } from "@/lib/types";
 import { cardOf, isShowcaseEligible } from "@/lib/showcase";
+import { DossierGlance } from "@/components/dossier/DossierGlance";
 import ShowcaseMedia from "./ShowcaseMedia";
 import SkillChips from "./SkillChips";
 import RoadmapTimeline from "./RoadmapTimeline";
 
 /**
- * Dossier explanation: the loop (or its poster) floats beside the description
- * so the words wrap around it on a wide screen, and stacks above it on a phone.
- * Skills chips and the roadmap follow when the catalog has them. Excluded
- * entries render the plain description only.
+ * Dossier at-a-glance: the loop (or its poster) floats beside the summary so the
+ * words wrap around it on a wide screen, and stacks above it on a phone. Skills
+ * chips and the roadmap follow when the catalog has them. Excluded entries
+ * render the summary only.
  */
 export default function ShowcaseExplainer({
   project,
@@ -18,11 +19,18 @@ export default function ShowcaseExplainer({
 }: {
   project: EnrichedProject;
   accentColor: string;
-  /** The description copy; defaults to the project description. */
+  /** Override the summary copy; defaults to the dossier at-a-glance rows. */
   children?: ReactNode;
 }) {
-  const body = children ?? <p className="cosmic-readable">{project.description}</p>;
-  if (!isShowcaseEligible(project.slug)) return <>{body}</>;
+  const isEligible = isShowcaseEligible(project.slug);
+  const body =
+    children ??
+    (isEligible ? (
+      <DossierGlance project={project} />
+    ) : (
+      <p className="cosmic-readable">{project.description}</p>
+    ));
+  if (!isEligible) return <>{body}</>;
   const card = cardOf(project);
   return (
     <div className="showcase-explain" data-tier={card?.tier ?? "none"}>

@@ -1,0 +1,787 @@
+"use client";
+
+import { Html } from "@react-three/drei";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { CapabilityId } from "@/data/capability-meta";
+import type {
+  CapabilityOrbitGroup,
+  CapabilityOrbitRepository,
+  SceneBodyVisual,
+} from "@/lib/capability-orbit";
+import type { OrbitSceneStatus } from "./orbit-interaction";
+import SceneFrame, {
+  useSceneOverlay,
+  type SceneFrameLifecycle,
+} from "@/components/scene/SceneFrame";
+import {
+  bodyScaleFor,
+  dampValue,
+  moonOffset,
+  orbitLayout,
+  orbitRadiiRem,
+  ringScale,
+  type OrbitSlot,
+} from "@/components/scene/orbit-layout";
+import {
+  FitScale,
+  Star,
+  useSharedSphereGeometry,
+} from "@/components/scene/scene-rig";
+import {
+  Planet,
+  type PlanetQuality,
+} from "@/components/scene/planets/Planet";
+import {
+  CapabilityGroupMarker,
+  CapabilityMoonMarker,
+  type CapabilityMarkerHandlers,
+} from "./CapabilityMarkers";
+import { moonListId } from "./RepositoryPreview";
+import styles from "./capability-orbit.module.css";
+
+/**
+ * Capability scene (KTD2). It composes only U4's low-level primitives: the
+ * shared SceneFrame, FitScale, Star/lighting, shared sphere, Planet and pure
+ * orbit math. It never imports OrbitalScene, EnrichedProject, or the legacy
+ * stack/live Moons composition.
+ *
+ * One rig owns camera, ring flex, planet transforms, repository-moon orbits,
+ * and the DOM anchors. All per-frame work writes Three refs; React state stays
+ * in the host reducer.
+ */
+
+const ORIGIN_SLOT: OrbitSlot = {
+  x: 0,
+  z: 0,
+  angle: 0,
+  ring: 0,
+  labelAbove: true,
+};
+
+const BODY_RADIUS_REM = 1.75;
+const SIZE_SCALE: Record<SceneBodyVisual["size"], number> = {
+  xs: 0.62,
+  sm: 0.78,
+  md: 1,
+  lg: 1.28,
+  xl: 1.55,
+};
+const RING_SEGMENTS = 160;
+const Z_INDEX_RANGE: [number, number] = [12, 4];
+const COMPACT_RING_OUTER_CAP = 1.55;
+const WIDE_RING_OUTER_CAP = 2;
+const MIN_RING_INNER = 1.1;
+const MARKER_ANCHOR_CLEARANCE = 0.2;
+
+function bodyRadius(visual: SceneBodyVisual): number {
+  return BODY_RADIUS_REM * SIZE_SCALE[visual.size];
+}
+
+function moonRadius(visual: SceneBodyVisual): number {
+  return 0.34 + SIZE_SCALE[visual.size] * 0.16;
+}
+
+/**
+ * Responsive body/ring footprint for one capability planet. Compact stages
+ * use U4's narrow body scale and cap the authored ring annulus so adjacent
+ * ringed planets keep clear space. The DOM anchor is derived from the same
+ * capped footprint, never from a second set of visual constants.
+ */
+export function capabilityGroupGeometry(
+  visual: SceneBodyVisual,
+  stageWidth: number
+) {
+  const bodyScale = bodyScaleFor(stageWidth);
+  const radius = bodyRadius(visual) * bodyScale;
+  const outerCap =
+    stageWidth / 16 <= 64 ? COMPACT_RING_OUTER_CAP : WIDE_RING_OUTER_CAP;
+  const rings = visual.rings.map((ring) => {
+    const outer = Math.min(ring.outer, outerCap);
+    return {
+      ...ring,
+      inner: Math.min(
+        ring.inner,
+        Math.max(MIN_RING_INNER, outer - 0.2)
+      ),
+      outer,
+    };
+  });
+  const ringExtent = rings.reduce(
+    (extent, ring) => Math.max(extent, ring.outer * radius),
+    radius
+  );
+  return {
+    bodyScale,
+    radius,
+    rings,
+    ringExtent,
+    markerY: ringExtent + MARKER_ANCHOR_CLEARANCE * bodyScale,
+  };
+}
+
+const ACTIVE_GROUP_SCALE = 1.3;
+const INACTIVE_GROUP_SCALE = 0.92;
+const STAGE_EDGE_MARGIN = 10;
+const RING_BULGE_ALLOWANCE = 1.07;
+const FIT_EDGE_CLEARANCE = 0.35;
+const MOON_ORBIT_CLEARANCE = 1.4;
+const MOON_ORBIT_VARIATION = 0.7;
+
+/**
+ * Effective orbit extents for FitScale. Radial labels sit beyond the ring,
+ * and the active group/moons scale up with focus, so the legacy body-only
+ * radius cannot keep their DOM anchors inside the stage.
+ */
+export function capabilityFitRadii(
+  groups: readonly CapabilityOrbitGroup[],
+  rx: number,
+  rz: number,
+  stageWidth: number
+): { rx: number; ry: number } {
+  let markerRadius = 0;
+  for (const group of groups) {
+    const visual = groupVisual(group);
+    if (!visual) continue;
+    const geometry = capabilityGroupGeometry(visual, stageWidth);
+    const moonRadiusMax = group.moons.reduce(
+      (largest, moon) => Math.max(largest, moonRadius(moon.visual)),
+      0
+    );
+    const activeMoonRadius =
+      geometry.ringExtent +
+      MOON_ORBIT_CLEARANCE * geometry.bodyScale +
+      MOON_ORBIT_VARIATION +
+      moonRadiusMax;
+    markerRadius = Math.max(
+      markerRadius,
+      geometry.markerY,
+      activeMoonRadius
+    );
+  }
+  const radialMarkerExtent = markerRadius * ACTIVE_GROUP_SCALE;
+  return {
+    rx: rx * RING_BULGE_ALLOWANCE + radialMarkerExtent + FIT_EDGE_CLEARANCE,
+    ry: rz * RING_BULGE_ALLOWANCE + radialMarkerExtent + FIT_EDGE_CLEARANCE,
+  };
+}
+
+export interface MarkerLaneBox {
+  key: string;
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Greedy compact-screen collision lanes. Markers keep their radial anchor
+ * until a collision is measured; each subsequent pill takes the smallest
+ * offset (0, then marker-height + gap steps toward its nearest stage edge)
+ * that leaves every already-placed pill clear.
+ */
+export function markerCollisionLanes(
+  boxes: readonly MarkerLaneBox[],
+  stageHeight: number,
+  gap = 4
+): Map<string, number> {
+  const offsets = new Map<string, number>();
+  const placed: Array<{
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }> = [];
+
+  const ordered = [...boxes].sort(
+    (a, b) => a.top - b.top || a.left - b.left || a.key.localeCompare(b.key)
+  );
+  for (const box of ordered) {
+    const step = box.height + gap;
+    const towardTop = box.top + box.height / 2 < stageHeight / 2;
+    const direction = towardTop ? -1 : 1;
+    const candidates = [0];
+    for (let index = 1; index <= boxes.length + 1; index += 1) {
+      candidates.push(direction * index * step);
+    }
+    for (let index = 1; index <= boxes.length + 1; index += 1) {
+      candidates.push(-direction * index * step);
+    }
+    const topEdge = STAGE_EDGE_MARGIN - box.top;
+    const bottomEdge =
+      stageHeight - STAGE_EDGE_MARGIN - box.top - box.height;
+    candidates.push(towardTop ? topEdge : bottomEdge);
+    candidates.push(towardTop ? bottomEdge : topEdge);
+    for (const other of placed) {
+      // Exact lane fits matter on compact stages: a full height+gap step can
+      // straddle the only free band between two occupied labels.
+      candidates.push(other.bottom + gap / 2 - box.top);
+      candidates.push(other.top - box.top - box.height - gap / 2);
+    }
+
+    let fallback: number | null = null;
+    let chosen = 0;
+    for (const candidate of candidates) {
+      const top = box.top + candidate;
+      const bottom = top + box.height;
+      const rect = {
+        left: box.left - gap / 2,
+        right: box.left + box.width + gap / 2,
+        top: top - gap / 2,
+        bottom: bottom + gap / 2,
+      };
+      const overlaps = placed.some(
+        (other) =>
+          rect.left < other.right &&
+          rect.right > other.left &&
+          rect.top < other.bottom &&
+          rect.bottom > other.top
+      );
+      if (overlaps) continue;
+      if (fallback === null) fallback = candidate;
+      if (
+        top >= STAGE_EDGE_MARGIN &&
+        bottom <= stageHeight - STAGE_EDGE_MARGIN
+      ) {
+        chosen = candidate;
+        break;
+      }
+    }
+    if (chosen === 0 && fallback !== null) chosen = fallback;
+    offsets.set(box.key, chosen);
+    placed.push({
+      left: box.left - gap / 2,
+      right: box.left + box.width + gap / 2,
+      top: box.top + chosen - gap / 2,
+      bottom: box.top + chosen + box.height + gap / 2,
+    });
+  }
+
+  const fitsStage = ordered.every((box) => {
+    const top = box.top + (offsets.get(box.key) ?? 0);
+    return (
+      top >= STAGE_EDGE_MARGIN &&
+      top + box.height <= stageHeight - STAGE_EDGE_MARGIN
+    );
+  });
+  if (!fitsStage) {
+    // Dense compact fallback: preserve every target, name, and count while
+    // guaranteeing an in-stage lane for dense active-moon states.
+    let cursor = STAGE_EDGE_MARGIN;
+    for (const box of ordered) {
+      offsets.set(box.key, cursor - box.top);
+      cursor += box.height + gap;
+    }
+  }
+  return offsets;
+}
+
+function groupVisual(group: CapabilityOrbitGroup): SceneBodyVisual | null {
+  return (
+    group.moons.find((moon) => moon.pinned)?.visual ??
+    group.moons[0]?.visual ??
+    null
+  );
+}
+
+export interface CapabilitySceneProps extends CapabilityMarkerHandlers {
+  groups: readonly CapabilityOrbitGroup[];
+  activeGroupId: CapabilityId | null;
+  previewSlug: string | null;
+  previewPinned: boolean;
+  rovingGroupId: CapabilityId;
+  interactive: boolean;
+  motionPaused: boolean;
+  quality: PlanetQuality;
+  onStatusChange: (status: OrbitSceneStatus) => void;
+  onLifecycleChange?: (lifecycle: SceneFrameLifecycle) => void;
+}
+
+export default function CapabilityScene({
+  groups,
+  activeGroupId,
+  previewSlug,
+  previewPinned,
+  rovingGroupId,
+  interactive,
+  motionPaused,
+  quality,
+  onStatusChange,
+  onLifecycleChange,
+  ...handlers
+}: CapabilitySceneProps) {
+  return (
+    <div className={styles.sceneWrap}>
+      <SceneFrame
+        className={styles.sceneFrame}
+        camera={{ position: [0, 14, 26], fov: 45, near: 0.1, far: 200 }}
+        dpr={quality === "full" ? [1, 1.5] : [1, 1.25]}
+        preserveDrawingBuffer
+        onStatusChange={onStatusChange}
+        onLifecycleChange={onLifecycleChange}
+      >
+        <CapabilityRig
+          groups={groups}
+          activeGroupId={activeGroupId}
+          previewSlug={previewSlug}
+          previewPinned={previewPinned}
+          rovingGroupId={rovingGroupId}
+          interactive={interactive}
+          motionPaused={motionPaused}
+          quality={quality}
+          handlers={handlers}
+        />
+      </SceneFrame>
+    </div>
+  );
+}
+
+function CapabilityRig({
+  groups,
+  activeGroupId,
+  previewSlug,
+  previewPinned,
+  rovingGroupId,
+  interactive,
+  motionPaused,
+  quality,
+  handlers,
+}: {
+  groups: readonly CapabilityOrbitGroup[];
+  activeGroupId: CapabilityId | null;
+  previewSlug: string | null;
+  previewPinned: boolean;
+  rovingGroupId: CapabilityId;
+  interactive: boolean;
+  motionPaused: boolean;
+  quality: PlanetQuality;
+  handlers: CapabilityMarkerHandlers;
+}) {
+  const overlay = useSceneOverlay();
+  const size = useThree((state) => state.size);
+  const { rx, ry: rz } = useMemo(
+    () => orbitRadiiRem(size.width),
+    [size.width]
+  );
+  const slots = useMemo(
+    () => orbitLayout(groups.length, rx, rz),
+    [groups.length, rx, rz]
+  );
+  const sphere = useSharedSphereGeometry(quality);
+  const activeIndex = groups.findIndex((group) => group.id === activeGroupId);
+  const activeGroup = activeIndex >= 0 ? groups[activeIndex] : undefined;
+  const activeVisual = activeGroup ? groupVisual(activeGroup) : null;
+  const activeGeometry = activeVisual
+    ? capabilityGroupGeometry(activeVisual, size.width)
+    : null;
+  const fitRadii = useMemo(
+    () => capabilityFitRadii(groups, rx, rz, size.width),
+    [groups, rx, rz, size.width]
+  );
+
+  const groupRefs = useRef<(THREE.Group | null)[]>([]);
+  const labelRefs = useRef<(THREE.Group | null)[]>([]);
+  const groupMarkerElements = useRef(new Map<string, HTMLDivElement>());
+  const moonRefs = useRef<(THREE.Group | null)[]>([]);
+  const ringRef = useRef<THREE.LineLoop | null>(null);
+  const rig = useRef({
+    focus: 0,
+    flex: 0,
+    x: 0,
+    z: 0,
+    spin: 0,
+    orbitTime: 0,
+    parallaxX: 0,
+    parallaxY: 0,
+  });
+  const cameraTarget = useMemo(() => new THREE.Vector3(), []);
+  const lookTarget = useMemo(() => new THREE.Vector3(), []);
+
+  const ringGeometry = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(
+        new Float32Array((RING_SEGMENTS + 1) * 3),
+        3
+      )
+    );
+    return geometry;
+  }, []);
+  useEffect(() => () => ringGeometry.dispose(), [ringGeometry]);
+
+  const portal = useMemo(
+    () => (overlay ? { current: overlay } : undefined),
+    [overlay]
+  );
+
+  useEffect(() => {
+    if (!overlay || !interactive) return;
+    const solve = () => {
+      const overlayRect = overlay.getBoundingClientRect();
+      const elements = [
+        ...overlay.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
+      ].filter(
+        (element) => !element.hidden && element.getClientRects().length > 0
+      );
+      const boxes: MarkerLaneBox[] = elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        const current =
+          Number.parseFloat(
+            element.style.getPropertyValue("--marker-collision-y")
+          ) || 0;
+        return {
+          key: element.dataset.markerAnchor ?? "",
+          top: rect.top - overlayRect.top - current,
+          left: rect.left - overlayRect.left,
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const visibleLaneHeight = Math.max(
+        1,
+        Math.min(
+          overlay.clientHeight || size.height,
+          viewportHeight - overlayRect.top - STAGE_EDGE_MARGIN
+        )
+      );
+      const offsets = markerCollisionLanes(boxes, visibleLaneHeight);
+      for (const element of elements) {
+        const key = element.dataset.markerAnchor ?? "";
+        const value = `${(offsets.get(key) ?? 0).toFixed(2)}px`;
+        if (
+          element.style.getPropertyValue("--marker-collision-y") !== value
+        ) {
+          element.style.setProperty("--marker-collision-y", value);
+        }
+      }
+    };
+    solve();
+    const interval = window.setInterval(solve, 200);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(solve);
+    observer?.observe(overlay);
+    return () => {
+      window.clearInterval(interval);
+      observer?.disconnect();
+    };
+  }, [
+    activeGroupId,
+    groups,
+    interactive,
+    overlay,
+    previewSlug,
+    size.height,
+    size.width,
+  ]);
+
+  useFrame((frame, rawDt) => {
+    const dt = Math.min(rawDt, 0.1);
+    const current = rig.current;
+    const hasFocus = activeIndex >= 0;
+    const target = hasFocus ? 1 : 0;
+    current.focus = dampValue(current.focus, target, 3.5, dt);
+    current.flex = dampValue(current.flex, target, 3.5, dt);
+    // Hold the rig still while a planet/moon is under pointer or keyboard
+    // interaction. Moving targets make the revealed moons hard to reach and
+    // click; the damped focus/flex transition still follows the pointer.
+    if (!motionPaused && !hasFocus) {
+      current.spin += dt * 0.025;
+      current.orbitTime += dt;
+    }
+
+    const activeSlot = hasFocus ? slots[activeIndex] : undefined;
+    const activeBaseAngle = activeSlot?.angle ?? 0;
+    const activeRing = activeSlot ? ringScale(activeSlot.ring) : 1;
+    const activeAngle = activeBaseAngle + current.spin;
+    const targetX = activeSlot
+      ? rx * activeRing * Math.cos(activeAngle)
+      : 0;
+    const targetZ = activeSlot
+      ? rz * activeRing * Math.sin(activeAngle)
+      : 0;
+    current.x = dampValue(current.x, targetX, 3.5, dt);
+    current.z = dampValue(current.z, targetZ, 3.5, dt);
+    current.parallaxX = dampValue(
+      current.parallaxX,
+      frame.pointer.x * 1.1,
+      2.5,
+      dt
+    );
+    current.parallaxY = dampValue(
+      current.parallaxY,
+      frame.pointer.y * 0.7,
+      2.5,
+      dt
+    );
+
+    cameraTarget.set(
+      current.x * 0.25 + current.parallaxX,
+      14 + current.focus * 2 + current.parallaxY,
+      26 - current.focus * 9
+    );
+    frame.camera.position.x = dampValue(
+      frame.camera.position.x,
+      cameraTarget.x,
+      3.5,
+      dt
+    );
+    frame.camera.position.y = dampValue(
+      frame.camera.position.y,
+      cameraTarget.y,
+      3.5,
+      dt
+    );
+    frame.camera.position.z = dampValue(
+      frame.camera.position.z,
+      cameraTarget.z,
+      3.5,
+      dt
+    );
+    lookTarget.set(current.x * 0.35, 0, current.z * 0.35);
+    frame.camera.lookAt(lookTarget);
+
+    groups.forEach((group, index) => {
+      const object = groupRefs.current[index];
+      const slot = slots[index];
+      if (!object || !slot) return;
+      let angle = slot.angle + current.spin;
+      if (hasFocus && index !== activeIndex) {
+        const delta = Math.atan2(
+          Math.sin(slot.angle - activeBaseAngle),
+          Math.cos(slot.angle - activeBaseAngle)
+        );
+        angle +=
+          current.flex *
+          0.18 *
+          Math.sign(delta) *
+          Math.min(1, Math.abs(delta) / 0.9);
+      }
+      const k = ringScale(slot.ring);
+      object.position.set(
+        rx * k * Math.cos(angle),
+        0,
+        rz * k * Math.sin(angle)
+      );
+      const scale =
+        1 +
+        current.focus *
+          (index === activeIndex
+            ? ACTIVE_GROUP_SCALE - 1
+            : INACTIVE_GROUP_SCALE - 1);
+      object.scale.setScalar(scale);
+      const label = labelRefs.current[index];
+      if (label) label.rotation.y = -angle;
+    });
+
+    const ring = ringRef.current;
+    if (ring) {
+      ring.rotation.y = current.spin;
+      const positions = ring.geometry.attributes.position;
+      for (let i = 0; i <= RING_SEGMENTS; i += 1) {
+        const theta = (i / RING_SEGMENTS) * Math.PI * 2;
+        const bulge = ringBulge(current.flex, theta, activeBaseAngle);
+        positions.setXYZ(
+          i,
+          rx * bulge * Math.cos(theta),
+          0,
+          rz * bulge * Math.sin(theta)
+        );
+      }
+      positions.needsUpdate = true;
+    }
+
+    if (activeGroup && activeGeometry) {
+      const count = activeGroup.moons.length;
+      const orbitRadius =
+        activeGeometry.ringExtent + 1.4 * activeGeometry.bodyScale;
+      activeGroup.moons.forEach((moon, index) => {
+        const object = moonRefs.current[index];
+        if (!object) return;
+        const [x, y, z] = moonOffset(
+          index,
+          count,
+          current.orbitTime,
+          orbitRadius + (index % 3) * 0.35
+        );
+        object.position.set(x, y, z);
+        object.rotation.y = current.orbitTime * 0.2;
+      });
+    }
+  });
+
+  return (
+    <FitScale rx={fitRadii.rx} radiusY={fitRadii.ry}>
+      <Star>
+        <lineLoop ref={ringRef} geometry={ringGeometry} frustumCulled={false}>
+          <lineBasicMaterial
+            color="#FFFFFF"
+            transparent
+            opacity={0.2}
+            depthWrite={false}
+          />
+        </lineLoop>
+        {groups.map((group, index) => {
+          const visual = groupVisual(group);
+          if (!visual) return null;
+          const geometry = capabilityGroupGeometry(visual, size.width);
+          const renderVisual = {
+            ...visual,
+            rings: geometry.rings,
+            moons: [],
+            rotationSpeed: motionPaused ? 0 : visual.rotationSpeed,
+          };
+          const isActive = group.id === activeGroupId;
+          return (
+            <group
+              key={group.id}
+              ref={(object) => {
+                groupRefs.current[index] = object;
+              }}
+              userData={{ capabilityPlanet: group.id }}
+            >
+              <Planet
+                slot={ORIGIN_SLOT}
+                visual={renderVisual}
+                radius={geometry.radius}
+                sphere={sphere}
+                quality={quality}
+              />
+              <group
+                ref={(object) => {
+                  labelRefs.current[index] = object;
+                }}
+              >
+                <Html
+                  position={[geometry.markerY, 0, 0]}
+                  center
+                  portal={portal}
+                  zIndexRange={Z_INDEX_RANGE}
+                >
+                  <CapabilityGroupMarker
+                    group={group}
+                    interactive={interactive}
+                    expanded={isActive}
+                    roving={rovingGroupId === group.id}
+                    below={slots[index]?.labelAbove === false}
+                    moonListId={moonListId(group.id)}
+                    registerMarker={(element) => {
+                      if (element) {
+                        groupMarkerElements.current.set(group.id, element);
+                      } else {
+                        groupMarkerElements.current.delete(group.id);
+                      }
+                    }}
+                    handlers={handlers}
+                  />
+                </Html>
+              </group>
+              {isActive
+                ? group.moons.map((moon, moonIndex) => (
+                    <RepositoryMoon
+                      key={moon.slug}
+                      moon={moon}
+                      groupId={group.id}
+                      sphere={sphere}
+                      interactive={interactive}
+                      expanded={previewSlug === moon.slug}
+                      previewPinned={previewPinned}
+                      handlers={handlers}
+                      portal={portal}
+                      register={(object) => {
+                        moonRefs.current[moonIndex] = object;
+                      }}
+                    />
+                  ))
+                : null}
+            </group>
+          );
+        })}
+      </Star>
+    </FitScale>
+  );
+}
+
+function RepositoryMoon({
+  moon,
+  groupId,
+  sphere,
+  interactive,
+  expanded,
+  previewPinned,
+  handlers,
+  portal,
+  register,
+}: {
+  moon: CapabilityOrbitRepository;
+  groupId: CapabilityId;
+  sphere: THREE.BufferGeometry;
+  interactive: boolean;
+  expanded: boolean;
+  previewPinned: boolean;
+  handlers: CapabilityMarkerHandlers;
+  portal: { current: HTMLElement } | undefined;
+  register: (object: THREE.Group | null) => void;
+}) {
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: moon.visual.color,
+        roughness: 0.9,
+        metalness: 0,
+      }),
+    [moon.visual.color]
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  const radius = moonRadius(moon.visual);
+
+  return (
+    <group
+      ref={register}
+      userData={{
+        repositoryMoon: moon.slug,
+        pinnedPreview: previewPinned && expanded,
+      }}
+    >
+      <mesh
+        geometry={sphere}
+        material={material}
+        scale={radius}
+        frustumCulled={false}
+      />
+      <Html
+        position={[0, radius + 0.8, 0]}
+        center
+        portal={portal}
+        zIndexRange={Z_INDEX_RANGE}
+      >
+        <CapabilityMoonMarker
+          groupId={groupId}
+          moon={moon}
+          interactive={interactive}
+          expanded={expanded}
+          previewId="capability-repository-preview"
+          handlers={handlers}
+        />
+      </Html>
+    </group>
+  );
+}
+
+/** Exposed for tests: the ring's damped bulge is shared with the camera. */
+export function ringBulge(flex: number, theta: number, activeAngle: number): number {
+  return 1 + 0.07 * flex * Math.cos(theta - activeAngle);
+}
+
+/** Exposed for tests: active moons are repository records, not legacy labels. */
+export function repositoryMoonSlugs(
+  group: CapabilityOrbitGroup | undefined
+): string[] {
+  return group ? group.moons.map((moon) => moon.slug) : [];
+}
+
+/** Exposed for tests: the scene composes DTO order, never legacy moons. */

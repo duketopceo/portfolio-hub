@@ -3,7 +3,14 @@ import { CAPABILITY_IDS } from "@/data/capability-meta";
 import { projectConfigs } from "@/data/projects";
 import { isListedProject } from "@/lib/catalog-filter";
 import { rankProjects } from "@/lib/ranking";
-import { layoutSphere, projectPoint, wirePaths, latitudeLine, type SphereInput } from "./sphere-layout";
+import {
+  hitRadiusForRenderedSize,
+  layoutSphere,
+  projectPoint,
+  wirePaths,
+  latitudeLine,
+  type SphereInput,
+} from "./sphere-layout";
 
 const ranked = rankProjects(projectConfigs);
 const inputs: SphereInput[] = ranked.map((p, i) => ({
@@ -73,5 +80,19 @@ describe("projection", () => {
     expect(front.length).toBeGreaterThan(0);
     expect(back.length).toBeGreaterThan(0);
     expect(front.split("M").length + back.split("M").length - 2).toBe(72);
+  });
+});
+
+describe("hitRadiusForRenderedSize", () => {
+  it("produces a target at least 44 CSS px wide at supported rendered sizes", () => {
+    for (const renderedSize of [272, 288, 343, 400, 416]) {
+      const radius = hitRadiusForRenderedSize(renderedSize, 400);
+      expect((radius * 2 * renderedSize) / 400).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("uses a conservative fallback before layout is available", () => {
+    expect(hitRadiusForRenderedSize(0, 400)).toBe(34);
+    expect(hitRadiusForRenderedSize(Number.NaN, 400)).toBe(34);
   });
 });

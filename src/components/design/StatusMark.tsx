@@ -7,7 +7,7 @@ export function StatusMark({
   className,
 }: {
   children: ReactNode;
-  tone?: "interactive" | "live" | "restricted";
+  tone?: "interactive" | "live" | "restricted" | "neutral";
   className?: string;
 }) {
   return (

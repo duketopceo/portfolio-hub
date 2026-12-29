@@ -35,6 +35,30 @@ describe("case study (plan U7)", () => {
     expect(html).toContain('href="#evidence"');
   });
 
+  it("condensed keeps only One hard decision without repeating measured values", () => {
+    for (const slug of ["orchestral", "argus", "kurultai"]) {
+      const project = bySlug(slug);
+      const html = renderToStaticMarkup(
+        <CaseStudy project={project} variant="condensed" />,
+      );
+
+      expect(html).toContain('id="case-study"');
+      expect(html).toContain(">One hard decision</");
+      expect(html).toContain(project.caseStudy!.decision);
+      expect(html).not.toContain(">Problem</");
+      expect(html).not.toContain(">Approach</");
+      expect(html).not.toContain(">Result</");
+      expect(html).not.toContain(`id="case-result-${slug}"`);
+      expect(html).not.toContain(project.caseStudy!.problem);
+      expect(html).not.toContain(project.caseStudy!.approach);
+      expect(html).not.toContain(project.caseStudy!.result);
+      expect(html).not.toContain('href="#evidence"');
+      for (const record of project.measured ?? []) {
+        expect(html).not.toContain(record.value);
+      }
+    }
+  });
+
   it("renders nothing for a project without a case study", () => {
     const p = { ...bySlug("orchestral"), caseStudy: undefined };
     expect(renderToStaticMarkup(<CaseStudy project={p} />)).toBe("");

@@ -79,14 +79,16 @@ export type PlanetQualityTier = "lite" | "full";
 /**
  * Detail tier for the lit planet bodies. Phones and low-memory devices get
  * "lite": coarser sphere meshes, no ring shadow on the planet, a lower DPR
- * cap. The 3D scene still runs there; only the cost per frame changes.
+ * cap. Unknown memory is treated conservatively as lite; only a known
+ * `deviceMemory` above 4 GB may select "full".
  */
 export function planetQuality(opts: {
   coarsePointer: boolean;
   deviceMemory?: number;
 }): PlanetQualityTier {
-  const lowMemory = opts.deviceMemory !== undefined && opts.deviceMemory <= 4;
-  return opts.coarsePointer || lowMemory ? "lite" : "full";
+  const knownCapableMemory =
+    opts.deviceMemory !== undefined && opts.deviceMemory > 4;
+  return opts.coarsePointer || !knownCapableMemory ? "lite" : "full";
 }
 
 /** Chromium-only `navigator.deviceMemory` (GB, coarse), else undefined. */
@@ -96,13 +98,27 @@ export function readDeviceMemory(): number | undefined {
   return typeof v === "number" ? v : undefined;
 }
 
-/**
- * True when the visitor should get the static survey plate instead of the 3D
- * scene at all: Save-Data, or a device reporting 2 GB or less.
- */
-export function shouldSkipScene(opts: {
+export interface SceneSkipInput {
   saveData: boolean;
   deviceMemory?: number;
-}): boolean {
-  return opts.saveData || (opts.deviceMemory !== undefined && opts.deviceMemory <= 2);
+  /** Result of the one-time WebGL probe. */
+  webgl?: "gpu" | "software" | "none";
+  /** Explicit availability flag for hosts that probe WebGL themselves. */
+  webglAvailable?: boolean;
+  /** Host-owned first-frame watchdog result. */
+  firstFrameTimedOut?: boolean;
+}
+
+/**
+ * True when the visitor should get the static fallback instead of a scene
+ * canvas at all. This is the hard gate: Save-Data, a device reporting 2 GB or
+ * less, no usable WebGL context, or a host-managed first-frame timeout. The
+ * host owns the timeout and the fallback decision; this function only makes
+ * the combined policy deterministic and testable.
+ */
+export function shouldSkipScene(opts: SceneSkipInput): boolean {
+  if (opts.saveData) return true;
+  if (opts.deviceMemory !== undefined && opts.deviceMemory <= 2) return true;
+  if (opts.webgl === "none" || opts.webglAvailable === false) return true;
+  return opts.firstFrameTimedOut === true;
 }

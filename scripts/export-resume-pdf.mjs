@@ -1,10 +1,10 @@
-// Renders a 1-page Letter PDF from src/data/resume.ts using Playwright Chromium.
+// Renders a 1–2-page Letter PDF from src/data/resume.ts using Playwright Chromium.
 // Usage:
 //   node scripts/export-resume-pdf.mjs                        # writes public/resume.pdf (public contact: hello@luke-the-duke.com, no phone)
 //   node scripts/export-resume-pdf.mjs --out <path>           # writes PDF (respects RESUME_EMAIL and RESUME_PHONE env vars)
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { catalogFileNames } from "./lib/catalog-files.mjs";
 
@@ -12,25 +12,36 @@ import { catalogFileNames } from "./lib/catalog-files.mjs";
 // PDF uses the same ranking code as the web page, JSON and Markdown.
 const { buildRanking, orderByRank, DEFAULT_PIN_COUNT } = await import("../src/lib/ranking-core.ts");
 const { RANKING_PINS } = await import("../src/data/ranking-pins.ts");
+const {
+  PRINT_TYPE_SCALE,
+  SELF_CONTAINED_FONT_STACKS,
+  TYPE_SCALE_ROLES,
+} = await import("../src/lib/type-scale.ts");
+const printTypeTokens = TYPE_SCALE_ROLES.map(
+  (role) => `    --text-${role}: ${PRINT_TYPE_SCALE[role]};`,
+).join("\n");
 
-const MAX_PAGES = 2;
+export const MAX_PAGES = 2;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const resumeTsPath = join(root, "src/data/resume.ts");
 
-function loadResumeData() {
-  const raw = readFileSync(resumeTsPath, "utf8");
-  const js = raw
-    .replace(/^\/\/.*$/gm, "")
-    .replace(/\bexport\s+const\s+/g, "const ");
-  const fn = new Function(
-    `${js}\nreturn { SITE, resumeRevisionDate, basics, skills, projects, work, education, awards };`,
-  );
-  return fn();
+export async function loadResumeData() {
+  const resume = await import(pathToFileURL(resumeTsPath).href);
+  return {
+    SITE: resume.SITE,
+    resumeRevisionDate: resume.resumeRevisionDate,
+    basics: resume.basics,
+    skills: resume.skills,
+    projects: resume.projects,
+    work: resume.work,
+    education: resume.education,
+    awards: resume.awards,
+  };
 }
 
 /** Résumé projects in ranking order: the same rule as src/lib/resume-order.ts. */
-function rankProjectsForResume(projects) {
+export function rankProjectsForResume(projects) {
   const catalogDir = join(root, "src/data/catalog");
   const listed = catalogFileNames(catalogDir).map((f) => {
     const e = JSON.parse(readFileSync(join(catalogDir, f), "utf8"));
@@ -65,8 +76,8 @@ function displayUrl(url) {
   return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
 
-function buildHtml(data, { email, phone }) {
-  const { basics, skills, projects, work, education } = data;
+export function buildHtml(data, { email, phone }) {
+  const { basics, skills, projects, work, education, awards, resumeRevisionDate } = data;
 
   const contactParts = [];
   contactParts.push(
@@ -135,12 +146,34 @@ function buildHtml(data, { email, phone }) {
     )
     .join("\n");
 
+  const awardsHtml = awards
+    .map(
+      (a) =>
+        `<div class="award-row"><strong>${escapeHtml(a.title)}</strong> (${escapeHtml(a.date)}) — ${escapeHtml(a.summary)}</div>`,
+    )
+    .join("\n");
+
+  const siteUrl = basics.url.replace(/\/$/, "");
+  const revisionHtml = resumeRevisionDate
+    ? `<footer class="doc-foot">
+    <span>Revised <time datetime="${escapeHtml(resumeRevisionDate)}">${escapeHtml(resumeRevisionDate)}</time></span>
+    <span>
+      <a href="${escapeHtml(`${siteUrl}/resume`)}">Web</a> ·
+      <a href="${escapeHtml(`${siteUrl}/resume.json`)}">JSON</a> ·
+      <a href="${escapeHtml(`${siteUrl}/resume.md`)}">Markdown</a>
+    </span>
+  </footer>`
+    : "";
+
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>${escapeHtml(basics.name)} — Resume</title>
 <style>
+  :root {
+${printTypeTokens}
+  }
   @page {
     size: Letter;
     margin: 0.28in 0.38in;
@@ -151,10 +184,10 @@ function buildHtml(data, { email, phone }) {
     padding: 0;
   }
   html, body {
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: ${SELF_CONTAINED_FONT_STACKS.body};
     color: #111111;
     background: #ffffff;
-    font-size: 7.8pt;
+    font-size: var(--text-base);
     line-height: 1.22;
     -webkit-font-smoothing: antialiased;
     print-color-adjust: exact;
@@ -170,7 +203,7 @@ function buildHtml(data, { email, phone }) {
     margin-bottom: 5px;
   }
   .name {
-    font-size: 16pt;
+    font-size: var(--text-3xl);
     font-weight: 800;
     letter-spacing: 0.02em;
     color: #111111;
@@ -178,18 +211,18 @@ function buildHtml(data, { email, phone }) {
     text-transform: uppercase;
   }
   .headline {
-    font-size: 8.4pt;
+    font-size: var(--text-xl);
     font-weight: 700;
     color: #222222;
     margin-top: 1.5px;
   }
   .contact {
-    font-size: 7.55pt;
+    font-size: var(--text-sm);
     color: #555555;
     margin-top: 1.5px;
   }
   .summary {
-    font-size: 7.75pt;
+    font-size: var(--text-base);
     line-height: 1.22;
     color: #222222;
     margin-bottom: 5px;
@@ -198,7 +231,7 @@ function buildHtml(data, { email, phone }) {
     margin-top: 5px;
   }
   .sec-title {
-    font-size: 7.8pt;
+    font-size: var(--text-base);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.07em;
@@ -213,7 +246,7 @@ function buildHtml(data, { email, phone }) {
   }
   .skills-list li {
     margin-bottom: 1.5px;
-    font-size: 7.65pt;
+    font-size: var(--text-sm);
     line-height: 1.2;
   }
   .proj {
@@ -227,7 +260,7 @@ function buildHtml(data, { email, phone }) {
   }
   .proj-name {
     font-weight: 700;
-    font-size: 8.0pt;
+    font-size: var(--text-lg);
     color: #111111;
   }
   .proj-link {
@@ -235,7 +268,7 @@ function buildHtml(data, { email, phone }) {
     text-decoration: none;
   }
   .proj-stack {
-    font-size: 7.25pt;
+    font-size: var(--text-xs);
     color: #555555;
     white-space: nowrap;
   }
@@ -245,7 +278,7 @@ function buildHtml(data, { email, phone }) {
     margin-top: 1px;
   }
   .bullets li {
-    font-size: 7.6pt;
+    font-size: var(--text-sm);
     line-height: 1.19;
     color: #222222;
     margin-bottom: 1px;
@@ -261,16 +294,16 @@ function buildHtml(data, { email, phone }) {
   }
   .role-title {
     font-weight: 700;
-    font-size: 7.95pt;
+    font-size: var(--text-lg);
     color: #111111;
   }
   .role-company {
     font-weight: 600;
-    font-size: 7.85pt;
+    font-size: var(--text-base);
     color: #333333;
   }
   .role-meta {
-    font-size: 7.3pt;
+    font-size: var(--text-xs);
     color: #555555;
     white-space: nowrap;
   }
@@ -278,9 +311,31 @@ function buildHtml(data, { email, phone }) {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 7.65pt;
+    font-size: var(--text-sm);
     color: #222222;
     margin-bottom: 1px;
+  }
+  .award-row {
+    font-size: var(--text-sm);
+    color: #222222;
+    margin-bottom: 1px;
+  }
+  .doc-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 3px;
+    border-top: 0.75px solid #cccccc;
+    font-size: var(--text-xs);
+    color: #555555;
+  }
+  .proj,
+  .role {
+    break-inside: avoid;
+  }
+  .sec-title {
+    break-after: avoid;
   }
 </style>
 </head>
@@ -314,6 +369,17 @@ function buildHtml(data, { email, phone }) {
     <h2 class="sec-title">Education</h2>
     ${eduHtml}
   </section>
+
+  ${
+    awardsHtml
+      ? `<section>
+    <h2 class="sec-title">Awards</h2>
+    ${awardsHtml}
+  </section>`
+      : ""
+  }
+
+  ${revisionHtml}
 </body>
 </html>`;
 }
@@ -326,7 +392,7 @@ async function main() {
       ? resolve(args[outIdx + 1])
       : join(root, "public/resume.pdf");
 
-  const data = loadResumeData();
+  const data = await loadResumeData();
   data.projects = rankProjectsForResume(data.projects);
   const email = process.env.RESUME_EMAIL || data.basics.email;
   const phone = process.env.RESUME_PHONE || "";
@@ -352,7 +418,13 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

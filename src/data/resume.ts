@@ -210,7 +210,7 @@ export const awards = [
 export const aiFiles = [
   { path: "/resume.json", type: "application/json", schema: "JSON Resume", desc: "Full structured resume (basics, skills, projects, work, education)." },
   { path: "/resume.md", type: "text/markdown", schema: "Markdown", desc: "Resume in plain markdown — easiest for LLM ingestion." },
-  { path: "/resume.pdf", type: "application/pdf", schema: "PDF", desc: "Print-ready one-page resume." },
+  { path: "/resume.pdf", type: "application/pdf", schema: "PDF", desc: "Print-ready PDF resume." },
   { path: "/llms.txt", type: "text/plain", schema: "llms.txt", desc: "This index — start here." },
   { path: "/sitemap.xml", type: "application/xml", schema: "Sitemap", desc: "All crawlable routes." },
 ];

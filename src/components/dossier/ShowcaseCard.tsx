@@ -30,7 +30,7 @@ export function ShowcaseCard({ showcase }: { showcase: ProjectShowcase }) {
   return (
     <SurveyPlate
       className="dossier-page__showcase"
-      metadata={["Showcase", "Source withheld"]}
+      metadata={["Showcase", "Private source"]}
     >
       <EvidencePanel
         eyebrow="Hand-written"

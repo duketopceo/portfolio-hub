@@ -180,6 +180,8 @@ export interface ProjectConfig {
   repoName: string;
   /** GitHub owner/org — defaults to the portfolio account login (GITHUB_USER). */
   repoOwner?: string;
+  /** UTC calendar date (YYYY-MM-DD) from bot-owned github.createdAt. */
+  repoCreatedAt?: string;
   displayName: string;
   tagline: string;
   description: string;

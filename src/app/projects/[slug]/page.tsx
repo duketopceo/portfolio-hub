@@ -6,7 +6,6 @@ import {
   getAllSlugs,
   getEnrichedProjects,
   fetchReadme,
-  fetchShowcaseMd,
   enrichProjectActivity,
 } from "@/lib/github";
 import { getOrbitAdjacent } from "@/lib/project-completeness";
@@ -27,7 +26,10 @@ import {
   DossierEvidence,
   DossierSection,
 } from "@/components/dossier";
-import { DossierDemoSection } from "@/components/dossier/demo/DossierDemoSection";
+import {
+  DossierDemoSection,
+  hasDossierDemo,
+} from "@/components/dossier/demo/DossierDemoSection";
 import { getProjectActivityTimeline } from "@/lib/github-activity";
 import { MediaFrame, PageShell } from "@/components/design";
 import ShowcaseExplainer from "@/components/showcase/ShowcaseExplainer";
@@ -70,20 +72,16 @@ export default async function ProjectDetailPage({
   const { project: baseProject, prev: prevProject, next: nextProject } =
     adjacent;
 
-  // Gating fields (private/showcase/siteOnly/repoName/repoOwner) are untouched
-  // by enrichProjectActivity, so the independent fetches can start together.
-  // `showcase` is the hand-written card; `showcaseMd` is the runtime-fetched SHOWCASE.md.
+  // Private entries are a publication boundary: use curated catalog fields only.
+  // No enrichment, activity, README, or runtime SHOWCASE.md fetch is started.
   const hasShowcase = Boolean(baseProject.private && baseProject.showcase);
-  const [project, githubActivity, readme, showcaseMd] = await Promise.all([
-    enrichProjectActivity(baseProject),
-    hasShowcase ? null : getProjectActivityTimeline(slug),
+  const [project, githubActivity, readme] = await Promise.all([
+    baseProject.private ? baseProject : enrichProjectActivity(baseProject),
+    baseProject.private ? null : getProjectActivityTimeline(slug),
     !baseProject.private && !baseProject.siteOnly
       ? fetchReadme(baseProject.repoName, baseProject.repoOwner, [
           baseProject.displayName,
         ])
-      : null,
-    baseProject.private && !hasShowcase && !baseProject.siteOnly
-      ? fetchShowcaseMd(baseProject.repoName, baseProject.repoOwner)
       : null,
   ]);
 
@@ -109,6 +107,50 @@ export default async function ProjectDetailPage({
     "--dossier-accent": accentColor,
   } as CSSProperties;
 
+  const mediaSection = (
+    <ProjectMediaSection
+      media={project.media}
+      title={project.displayName}
+      slug={project.slug}
+      fallbackPoster={
+        isShowcaseEligible(project.slug) ? (
+          <ThemedPoster
+            slug={project.slug}
+            name={project.displayName}
+            capability={project.capability}
+            accent={accentColor}
+          />
+        ) : undefined
+      }
+    />
+  );
+
+  const demoSection =
+    hasDossierDemo(slug) || useIframeEmbed ? (
+      <>
+        <DossierDemoSection slug={slug} />
+        {useIframeEmbed && embedUrl && (
+          <PageShell className="dossier-page__demo">
+            <MediaFrame caption={embedUrl.replace(/^https?:\/\//, "")}>
+              <DemoEmbed
+                url={embedUrl}
+                title={project.displayName}
+                embeddable
+              />
+            </MediaFrame>
+          </PageShell>
+        )}
+      </>
+    ) : undefined;
+
+  const activitySection =
+    !project.private && githubActivity ? (
+      <DossierActivityTimeline
+        project={toClientProject(project)}
+        activity={githubActivity}
+      />
+    ) : undefined;
+
   return (
     <article className="dossier-page animate-fade-up" style={pageStyle}>
       <ProjectHero
@@ -120,7 +162,7 @@ export default async function ProjectDetailPage({
 
       <PageShell className="dossier-page__explain">
         <DossierSection
-          title="What it is"
+          title="At a glance"
           id={`dossier-about-${project.slug}`}
           surface="glass"
         >
@@ -130,51 +172,16 @@ export default async function ProjectDetailPage({
 
       <DossierEvidence measured={project.measured} />
 
-      <ProjectMediaSection
-        media={project.media}
-        title={project.displayName}
-        slug={project.slug}
-        fallbackPoster={
-          isShowcaseEligible(project.slug) ? (
-            <ThemedPoster
-              slug={project.slug}
-              name={project.displayName}
-              capability={project.capability}
-              accent={accentColor}
-            />
-          ) : undefined
-        }
-      />
-
-      {githubActivity && (
-        <DossierActivityTimeline
-          project={toClientProject(project)}
-          activity={githubActivity}
-        />
-      )}
-
       <DossierBody
         project={project}
         accentColor={accentColor}
         readme={readme}
-        showcaseMd={showcaseMd}
         hasShowcase={hasShowcase}
         relatedProjects={relatedProjects}
+        media={mediaSection}
+        demo={demoSection}
+        activity={activitySection}
       />
-
-      <DossierDemoSection slug={slug} />
-
-      {useIframeEmbed && embedUrl && (
-        <PageShell className="dossier-page__demo">
-          <MediaFrame caption={embedUrl.replace(/^https?:\/\//, "")}>
-            <DemoEmbed
-              url={embedUrl}
-              title={project.displayName}
-              embeddable
-            />
-          </MediaFrame>
-        </PageShell>
-      )}
 
       <ComponentsList components={componentsOf(slug)} />
 

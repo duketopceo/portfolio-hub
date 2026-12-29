@@ -14,10 +14,18 @@ const PredictiveArcCanvas = dynamic(
 
 /**
  * Trajectory arcs behind the dossier hero — survey-chart telemetry lines.
- * Disabled under reduced motion; the hero reads fine without it.
+ * Disabled under reduced motion and on touch-sized/non-fine-pointer screens;
+ * the hero reads fine without it.
  */
 export default function DossierArcField() {
-  const enabled = !useMediaQuery("(prefers-reduced-motion: reduce)", true);
+  // PredictiveArcCanvas redraws a full pixel field every frame. On touch-sized
+  // screens that can occupy the main thread continuously under CPU pressure,
+  // so the hero keeps its static composition instead. One media subscription
+  // covers both the viewport/pointer capability and motion preference.
+  const enabled = useMediaQuery(
+    "(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    false,
+  );
 
   if (!enabled) return null;
 

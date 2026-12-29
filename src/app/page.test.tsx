@@ -1,15 +1,19 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { projectConfigs } from "@/data/projects";
 import { RANKING_PINS } from "@/data/ranking-pins";
 import { CAPABILITY_IDS, capabilityMeta } from "@/data/capability-meta";
 import { rankProjects } from "@/lib/ranking";
+import { listedProjects } from "@/lib/catalog";
 import { isListedProject } from "@/lib/catalog-filter";
 import type { EnrichedProject } from "@/lib/types";
 
 const enriched = vi.hoisted(() => ({ all: [] as unknown[] }));
 
-// GravityMap pushes /projects?group= through the app router; server render has no router mounted.
+// The strict DTO builder is server-only; Vitest has no Next bundler alias.
+vi.mock("server-only", () => ({}));
+// Client children may call the app router during server render.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/github", () => ({
   getEnrichedProjects: async () => enriched.all,
@@ -44,17 +48,41 @@ async function home(): Promise<string> {
   return renderToStaticMarkup(await Page());
 }
 
+function section(html: string, startMarker: string, endMarker: string): string {
+  const start = html.indexOf(startMarker);
+  const end = html.indexOf(endMarker, start + startMarker.length);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return html.slice(start, end);
+}
+
+function renderedText(markup: string): string {
+  return markup
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
 describe("home layout", () => {
-  it("renders the four pinned projects before the signal section", async () => {
+  it("renders the four pinned projects as editorial rows", async () => {
     const html = await home();
-    const signal = html.indexOf("home-transmissions-heading");
-    expect(signal).toBeGreaterThan(-1);
-    const cards = [...html.matchAll(/<article class="lead-card"[^>]*data-lead-rank="(\d)"[\s\S]*?<\/article>/g)];
-    expect(cards.map((m) => m[1])).toEqual(["1", "2", "3", "4"]);
-    cards.forEach((m, i) => {
-      expect(m[0]).toContain(`href="/projects/${RANKING_PINS[i]}`);
-      expect(m.index!).toBeLessThan(signal);
+    const work = section(html, "home-work-heading", "home-proof-heading");
+    const rows = [
+      ...work.matchAll(
+        /<article class="ds-project-row"[\s\S]*?<\/article>/g
+      ),
+    ].map((match) => match[0]);
+
+    expect(rows).toHaveLength(RANKING_PINS.length);
+    rows.forEach((row, index) => {
+      expect(row).toContain(`Rank ${index + 1}`);
+      expect(row).toContain(`href="/projects/${RANKING_PINS[index]}"`);
     });
+    expect(work).not.toContain("lead-card");
+    expect(work).not.toContain("ds-metric-row");
   });
 
   it("never renders a private project's repository path or GitHub URL", async () => {
@@ -71,55 +99,32 @@ describe("home layout", () => {
     expect(html).not.toContain("solar-system");
   });
 
-  it("gives lead cards with and without video the same structure", async () => {
-    const html = await home();
-    const cards = [...html.matchAll(/<article class="lead-card"[\s\S]*?<\/article>/g)].map((m) => m[0]);
-    expect(cards).toHaveLength(RANKING_PINS.length);
-    const shape = (c: string) =>
-      [...c.matchAll(/class="(lead-card__[a-z-]+)/g)]
-        .map((m) => m[1])
-        .filter((c) =>
-          ["lead-card__figure", "lead-card__body", "lead-card__kicker", "lead-card__title", "lead-card__outcome", "lead-card__proof", "lead-card__stack", "lead-card__cta"].includes(c)
-        );
-    expect(shape(cards[1])).toEqual(shape(cards[0]));
-    cards.slice(2).forEach((c) => expect(shape(c)).toEqual(shape(cards[0])));
-  });
-
-  it("orders each lead card outcome, proof, stack", async () => {
-    const html = await home();
-    const cards = [...html.matchAll(/<article class="lead-card"[\s\S]*?<\/article>/g)].map((m) => m[0]);
-    expect(cards).toHaveLength(RANKING_PINS.length);
-    for (const c of cards) {
-      const outcome = c.indexOf("lead-card__outcome");
-      const proof = c.indexOf("lead-card__proof");
-      const stack = c.indexOf("lead-card__stack");
-      expect(outcome).toBeGreaterThan(-1);
-      expect(proof).toBeGreaterThan(outcome);
-      expect(stack).toBeGreaterThan(proof);
-      // proof is a link even when no number exists
-      expect(c.slice(proof, stack)).toMatch(/href="/);
-    }
-  });
-
-  it("leads with the words, then the map, the flagships, the signal and the close", async () => {
+  it("orders the hero and the five below-hero sections", async () => {
     const html = await home();
     const order = [
       'class="landing"',
       "landing__words",
       "landing__map",
-      "home-flagships-heading",
-      "home-transmissions-heading",
-      "home-close",
-    ].map((k) => html.indexOf(k));
-    expect(order.every((n) => n > -1)).toBe(true);
-    expect(order.every((n, i, a) => i === 0 || n > a[i - 1])).toBe(true);
+      "home-work-heading",
+      "home-proof-heading",
+      "home-capabilities-heading",
+      "home-activity-heading",
+      "home-contact-heading",
+    ].map((marker) => html.indexOf(marker));
+    expect(order.every((index) => index > -1)).toBe(true);
+    expect(order.every((index, i, all) => i === 0 || index > all[i - 1])).toBe(
+      true
+    );
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html).toMatch(/Luke\s*<br\/>\s*Kimball/);
   });
 
   it("answers role, stack, location and contact in the first screen", async () => {
     const html = await home();
-    const words = html.slice(html.indexOf("landing__words"), html.indexOf("landing__map"));
+    const words = html.slice(
+      html.indexOf("landing__words"),
+      html.indexOf("landing__map")
+    );
     expect(words).toContain("Applied AI engineer");
     expect(words).toMatch(/Python · TypeScript · Rust · Go/);
     expect(words).toContain("Provo, UT");
@@ -131,46 +136,185 @@ describe("home layout", () => {
     expect(email).toBeGreaterThan(resume);
     expect(github).toBeGreaterThan(email);
     // Resume is the primary action: no secondary modifier on it.
-    expect(words.slice(words.lastIndexOf("<a", resume), resume)).not.toContain("detail-cta--secondary");
+    expect(words.slice(words.lastIndexOf("<a", resume), resume)).not.toContain(
+      "detail-cta--secondary"
+    );
   });
 
   it("shows one measured result in the first screen, linked to its method", async () => {
     const html = await home();
-    const words = html.slice(html.indexOf("landing__words"), html.indexOf("landing__map"));
+    const words = html.slice(
+      html.indexOf("landing__words"),
+      html.indexOf("landing__map")
+    );
     expect(words).toContain("14 of 16 runs (88%)");
     expect(words).toContain('href="/projects/orchestral#evidence"');
   });
 
-  it("shows only the four flagships as cards, and no full project grid", async () => {
+  it("does not render a full project grid or the retired lead cards", async () => {
     const html = await home();
     expect(html).not.toContain('id="project-catalog"');
     expect(html).not.toContain("category-group");
-    const cards = [...html.matchAll(/<article class="lead-card[^"]*"[^>]*data-variant="([a-z]+)"/g)];
-    expect(cards.map((m) => m[1])).toEqual(RANKING_PINS.map(() => "flagship"));
+    expect(html).not.toContain("lead-card");
   });
 
   it("links to the archive with the count of public listed projects", async () => {
     const html = await home();
-    const publicCount = projectConfigs.filter((p) => isListedProject(p) && !p.private).length;
+    const publicCount = projectConfigs.filter(
+      (p) => isListedProject(p) && !p.private
+    ).length;
     expect(html).toContain(`All ${publicCount} public projects`);
-    expect(html).toMatch(/href="\/projects"[^>]*>[^<]*All \d+ public projects/);
+    expect(html).toMatch(
+      /href="\/projects"[^>]*>[^<]*All \d+ public projects/
+    );
   });
 
-  it("puts every listed project on the map, in one group each", async () => {
+  it("renders the complete capability navigator in the initial HTML", async () => {
     const html = await home();
-    const map = html.slice(html.indexOf("landing__map"), html.indexOf("home-flagships-heading"));
-    expect(map).toContain('aria-label="Lead projects at the centre, capability groups around them"');
-    // Both the wide and the tall rendering are in the markup (CSS shows one: no hydration flash).
-    expect(map).toContain("svgWide");
-    expect(map).toContain("svgTall");
-    const all = [...map.matchAll(/role="button"[^>]*aria-label="([^"]+), (\d+) projects\. Show this group\."/g)];
-    expect(all).toHaveLength(CAPABILITY_IDS.length * 2);
-    const groups = all.slice(0, CAPABILITY_IDS.length);
-    expect(all.slice(CAPABILITY_IDS.length).map((m) => m[1])).toEqual(groups.map((m) => m[1]));
-    expect(groups.map((m) => m[1].replaceAll("&amp;", "&"))).toEqual(CAPABILITY_IDS.map((id) => capabilityMeta[id].label));
-    const ranked = rankProjects(projectConfigs);
-    expect(groups.reduce((n, m) => n + Number(m[2]), 0)).toBe(ranked.length);
-    for (const p of ranked) expect(map).toContain(`href="/projects/${p.slug}"`);
+    const mapStart = html.indexOf("landing__map");
+    // Bound the hero by the next page region so this assertion stays independent
+    // of which below-hero sections a given homepage revision renders.
+    const mapEnd = html.indexOf('class="home-work"', mapStart);
+    expect(mapStart).toBeGreaterThan(-1);
+    expect(mapEnd).toBeGreaterThan(mapStart);
+    const map = html.slice(mapStart, mapEnd);
+
+    expect(html.match(/data-capability-orbit=""/g)).toHaveLength(1);
+    expect(map).toContain('aria-label="Capability repository navigator"');
+    expect(map.match(/data-fallback-group=/g)).toHaveLength(
+      CAPABILITY_IDS.length
+    );
+    expect(map.match(/data-tree="fallback"/g)).toHaveLength(1);
+    expect(map).not.toContain("<canvas");
+    expect(map).not.toContain("svgWide");
+    expect(map).not.toContain("svgTall");
+    expect(map).not.toContain("gravity-group");
+
+    // The one SSR fallback is the complete accessible destination set.
+    const renderedSlugs = [...map.matchAll(/href="\/projects\/([^"?#]+)"/g)]
+      .map((match) => match[1])
+      .sort();
+    const listedSlugs = rankProjects(listedProjects())
+      .map((project) => project.slug)
+      .sort();
+    expect(renderedSlugs).toEqual(listedSlugs);
+  });
+});
+
+describe("home evidence and capabilities", () => {
+  it("groups every measured record under its project with source labels intact", async () => {
+    const html = await home();
+    const proof = section(
+      html,
+      "home-proof-heading",
+      "home-capabilities-heading"
+    );
+    const measuredProjects = projectConfigs.filter(
+      (project) => (project.measured ?? []).length > 0
+    );
+    const expectedRecords = measuredProjects.flatMap(
+      (project) => project.measured ?? []
+    );
+
+    const evidenceSlugs = [
+      ...proof.matchAll(/data-evidence-project="([^"]+)"/g),
+    ].map((match) => match[1]);
+    expect(evidenceSlugs.sort()).toEqual(
+      measuredProjects.map((project) => project.slug).sort()
+    );
+    expect(expectedRecords.length).toBeGreaterThan(0);
+
+    for (const project of measuredProjects) {
+      const start = proof.indexOf(
+        `data-evidence-project="${project.slug}"`
+      );
+      const end = proof.indexOf("</section>", start);
+      const group = proof.slice(start, end);
+      const text = renderedText(group);
+
+      expect(group).toContain(
+        `<h3 id="home-proof-${project.slug}-heading" class="home-proof__project">${project.displayName}</h3>`
+      );
+      for (const record of project.measured ?? []) {
+        expect(text).toContain(record.label);
+        expect(text).toContain(record.value);
+        expect(text).toContain(record.method);
+        expect(text).toContain(record.source);
+        expect(text).toContain(record.measuredOn);
+        expect(group).not.toContain(
+          `${project.displayName} · ${record.label}`
+        );
+      }
+    }
   });
 
+  it("renders exactly the three approved capability rows with real project links", async () => {
+    const html = await home();
+    const capabilities = section(
+      html,
+      "home-capabilities-heading",
+      "home-activity-heading"
+    );
+    const ids = [
+      ...capabilities.matchAll(/data-capability="([^"]+)"/g),
+    ].map((match) => match[1]);
+
+    expect(ids).toEqual(CAPABILITY_IDS.slice(0, 3));
+    for (const id of CAPABILITY_IDS.slice(0, 3)) {
+      const meta = capabilityMeta[id];
+      const start = capabilities.indexOf(`data-capability="${id}"`);
+      const end = capabilities.indexOf("</article>", start);
+      const row = capabilities.slice(start, end);
+      expect(renderedText(row)).toContain(meta.label);
+      expect(renderedText(row)).toContain(meta.description);
+      expect(row).toMatch(/href="\/projects\/[a-z0-9-]+"/);
+    }
+  });
+
+  it("gives capability project links a 45px minimum touch target", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const targetRule = css.match(/\.home-capability__projects a\s*\{([^}]*)\}/);
+
+    expect(targetRule, "capability project link rule").not.toBeNull();
+    expect(targetRule?.[1]).toMatch(/display:\s*inline-flex/);
+    expect(targetRule?.[1]).toMatch(/align-items:\s*center/);
+    expect(targetRule?.[1]).toMatch(/justify-content:\s*center/);
+    expect(targetRule?.[1]).toMatch(/min-width:\s*2\.8125rem/);
+    expect(targetRule?.[1]).toMatch(/min-height:\s*2\.75rem/);
+  });
+});
+
+describe("home activity and contact", () => {
+  it("renders the activity ledger with a real fallback and as-of date", async () => {
+    const html = await home();
+    const activity = section(
+      html,
+      "home-activity-heading",
+      "home-contact-heading"
+    );
+
+    expect(activity).toContain("ds-activity-ledger");
+    expect(activity).toContain('href="/projects"');
+    expect(activity).toContain("All");
+    expect(activity).toContain("public projects");
+    expect(activity).toContain("2026-11-10");
+    expect(activity).not.toContain("signal__row");
+    expect(activity).not.toContain("home-transmissions-heading");
+  });
+
+  it("closes with the published Hire copy and real contact actions", async () => {
+    const html = await home();
+    const contact = html.slice(html.indexOf("home-contact-heading"));
+    const text = renderedText(contact);
+
+    expect(text).toContain("Start the engagement");
+    expect(text).toContain(
+      "Send the role, scope, and decision timeline. The portfolio carries the technical evidence; email starts the conversation."
+    );
+    expect(contact).toContain('href="mailto:hello@luke-the-duke.com"');
+    expect(contact).toContain('href="/resume"');
+    expect(contact).toContain('href="/about"');
+    expect(contact).not.toContain('href="/hire"');
+    expect(contact).not.toContain("Bring the role, problem, and timeline");
+  });
 });

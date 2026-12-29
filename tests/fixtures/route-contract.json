@@ -1,0 +1,3595 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-29",
+  "origin": "https://luke-the-duke.com",
+  "baseline": {
+    "buildId": "NZCSqra83RTvYNLx8E_bE",
+    "description": "Pre-rebuild production build, inventoried from source and direct GET responses on http://127.0.0.1:3100; independent of scripts/site-map.mjs reachability.",
+    "dossierSlugs": [
+      "agent-zero-plugins",
+      "agentflow",
+      "argus",
+      "blip",
+      "cairn",
+      "dayflow-linux",
+      "dixi",
+      "fivebyfive",
+      "harbor-openrouter-ios-client",
+      "helm-qmk-macropad",
+      "homelab",
+      "kate",
+      "keep-receipts",
+      "keytypist",
+      "khan",
+      "kurultai",
+      "luke-agents",
+      "military-hardware-db",
+      "omarchy-plugins",
+      "omaseal",
+      "open-computer",
+      "openrouter",
+      "openrouter-usage",
+      "orchestral",
+      "pace-gallery",
+      "pace-server",
+      "personal-blog",
+      "pinetree-solari-demo",
+      "portfolio-hub",
+      "reactor-sim",
+      "rts-skyrim",
+      "scooter-ios",
+      "snapdex",
+      "tallyline",
+      "wisp",
+      "wordink"
+    ],
+    "responseCount": 96,
+    "redirectCount": 64,
+    "anchorContractCount": 29
+  },
+  "discovery": {
+    "independentOf": "scripts/site-map.mjs",
+    "html": "App Router source plus prerender-manifest",
+    "machineAndImages": "App Router source and direct GET verification",
+    "unlinkedExamples": [
+      "/api/activity",
+      "/api/github/pulls",
+      "/resume.md",
+      "/resume.pdf",
+      "/llms.txt",
+      "/projects/agent-zero-plugins#components"
+    ]
+  },
+  "routes": [
+    {
+      "id": "html:/",
+      "path": "/",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Luke Kimball · Applied AI engineer",
+        "description": "Luke Kimball, applied AI engineer. Evals, retrieval and agent runtimes in Python, TypeScript, Rust and Go, with measured results and live demos. Provo, Utah; open to remote.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "capability-moons-agents-computer-use",
+        "capability-moons-desktop-devtools",
+        "capability-moons-evals-routing",
+        "capability-moons-hardware-sim",
+        "capability-moons-mobile-apps",
+        "capability-moons-platforms-web",
+        "capability-moons-retrieval-memory",
+        "home-activity-heading",
+        "home-capabilities-heading",
+        "home-contact-heading",
+        "home-proof-heading",
+        "home-title",
+        "home-work-heading"
+      ],
+      "body": {
+        "contains": [
+          "Luke Kimball"
+        ]
+      }
+    },
+    {
+      "id": "html:/projects",
+      "path": "/projects",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Work · Luke Kimball",
+        "description": "Every public project by Luke Kimball, searchable by name and stack, filterable by capability and status: live, released or experiment.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "catalog-filter-agents-computer-use",
+        "catalog-filter-all",
+        "catalog-filter-desktop-devtools",
+        "catalog-filter-evals-routing",
+        "catalog-filter-hardware-sim",
+        "catalog-filter-mobile-apps",
+        "catalog-filter-platforms-web",
+        "catalog-filter-retrieval-memory",
+        "catalog-status-all",
+        "catalog-status-experiment",
+        "catalog-status-live",
+        "catalog-status-released",
+        "catalog-view-list",
+        "catalog-view-map",
+        "earlier-work",
+        "earlier-work-heading",
+        "gravity-list-full-agents-computer-use",
+        "gravity-list-full-desktop-devtools",
+        "gravity-list-full-evals-routing",
+        "gravity-list-full-hardware-sim",
+        "gravity-list-full-mobile-apps",
+        "gravity-list-full-platforms-web",
+        "gravity-list-full-retrieval-memory",
+        "project-catalog",
+        "projects-leads-heading",
+        "projects-strong-heading"
+      ],
+      "body": {
+        "contains": [
+          "Work"
+        ]
+      },
+      "conditions": {
+        "view": "list"
+      }
+    },
+    {
+      "id": "html:/projects/sphere",
+      "path": "/projects/sphere",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Work as a sphere · Luke Kimball",
+        "description": "Every project on one wireframe sphere, one sector per capability group.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "sphere-list-full-agents-computer-use",
+        "sphere-list-full-desktop-devtools",
+        "sphere-list-full-evals-routing",
+        "sphere-list-full-hardware-sim",
+        "sphere-list-full-mobile-apps",
+        "sphere-list-full-platforms-web",
+        "sphere-list-full-retrieval-memory"
+      ],
+      "body": {
+        "contains": [
+          "Work as a sphere"
+        ]
+      }
+    },
+    {
+      "id": "html:/about",
+      "path": "/about",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "About · Luke Kimball",
+        "description": "Luke Kimball — OpenRouter-native systems builder in Provo, UT. Bio, what I'm working on now, and open-source contributions.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "contributions",
+        "contributions-heading",
+        "now",
+        "now-heading",
+        "now-prs"
+      ],
+      "body": {
+        "contains": [
+          "Luke Kimball"
+        ]
+      }
+    },
+    {
+      "id": "html:/hire",
+      "path": "/hire",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Hire · Luke Kimball",
+        "description": "Hire Luke Kimball — Software Engineer. Email hello@luke-the-duke.com or read the web résumé.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "contact",
+        "hire-featured-title"
+      ],
+      "body": {
+        "contains": [
+          "Engage"
+        ]
+      }
+    },
+    {
+      "id": "html:/resume",
+      "path": "/resume",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Résumé · Luke Kimball",
+        "description": "Luke Kimball — Applied AI Engineer. Agent runtimes, multi-model routing and the platforms they run on, led by the strongest projects. Web résumé with optional PDF download.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": "https://luke-the-duke.com/resume",
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": [
+          "Person"
+        ]
+      },
+      "anchors": [],
+      "body": {
+        "contains": [
+          "Luke Kimball"
+        ]
+      }
+    },
+    {
+      "id": "html:/projects/agent-zero-plugins",
+      "path": "/projects/agent-zero-plugins",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Agent Zero plugins · Luke Kimball",
+        "description": "Seven public Agent Zero plugins: Argus review, OmaSeal, Jev compaction, device sync, durable runs, GlitchTip, Notion",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/agent-zero-plugins/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/agent-zero-plugins/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "components",
+        "dossier-about-agent-zero-plugins",
+        "dossier-backend-agent-zero-plugins",
+        "dossier-features-agent-zero-plugins",
+        "dossier-services-agent-zero-plugins"
+      ],
+      "body": {
+        "contains": [
+          "Agent Zero plugins"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/agentflow",
+      "path": "/projects/agentflow",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "AgentFlow · Luke Kimball",
+        "description": "Script-driven multi-agent orchestration across harnesses",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/agentflow/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/agentflow/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-agentflow",
+        "dossier-backend-agentflow",
+        "dossier-features-agentflow",
+        "dossier-services-agentflow"
+      ],
+      "body": {
+        "contains": [
+          "AgentFlow"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/argus",
+      "path": "/projects/argus",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Argus · Luke Kimball",
+        "description": "Vision-model E2E testing — record once, fingerprint-cache every step, heal on drift, cost-metered per run",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/argus/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/argus/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "case-approach-argus",
+        "case-decision-argus",
+        "case-problem-argus",
+        "case-result-argus",
+        "case-study",
+        "demo",
+        "demo-heading",
+        "dossier-about-argus",
+        "dossier-backend-argus",
+        "dossier-features-argus",
+        "dossier-services-argus",
+        "evidence",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Argus"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/blip",
+      "path": "/projects/blip",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Blip · Luke Kimball",
+        "description": "iMessage in the Omarchy bar, with your Mac as the gateway",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/blip/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/blip/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-blip",
+        "dossier-backend-blip",
+        "dossier-features-blip",
+        "dossier-services-blip"
+      ],
+      "body": {
+        "contains": [
+          "Blip"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/cairn",
+      "path": "/projects/cairn",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Cairn · Luke Kimball",
+        "description": "iOS-first study app: upload anything, quiz until you know it",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/cairn/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/cairn/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-cairn",
+        "dossier-backend-cairn",
+        "dossier-features-cairn",
+        "dossier-services-cairn"
+      ],
+      "body": {
+        "contains": [
+          "Cairn"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/dayflow-linux",
+      "path": "/projects/dayflow-linux",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Dayflow · Luke Kimball",
+        "description": "Private automatic work journal for Linux — screenshot sampling, dedupe, vision-model summaries into a readable timeline",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/dayflow-linux/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/dayflow-linux/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "demo",
+        "demo-heading",
+        "dossier-about-dayflow-linux",
+        "dossier-backend-dayflow-linux",
+        "dossier-features-dayflow-linux",
+        "dossier-services-dayflow-linux",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Dayflow"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/dixi",
+      "path": "/projects/dixi",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Dixi · Luke Kimball",
+        "description": "AI-powered interactive projection system with computer vision and gesture recognition",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/dixi/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/dixi/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-dixi",
+        "dossier-backend-dixi",
+        "dossier-features-dixi",
+        "dossier-services-dixi"
+      ],
+      "body": {
+        "contains": [
+          "Dixi"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/fivebyfive",
+      "path": "/projects/fivebyfive",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "FiveByFive · Luke Kimball",
+        "description": "Firmware for a 5-key, 5-knob USB macropad on RP2040",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/fivebyfive/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/fivebyfive/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-fivebyfive",
+        "dossier-backend-fivebyfive",
+        "dossier-features-fivebyfive",
+        "dossier-services-fivebyfive"
+      ],
+      "body": {
+        "contains": [
+          "FiveByFive"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/harbor-openrouter-ios-client",
+      "path": "/projects/harbor-openrouter-ios-client",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Harbor OpenRouter iOS Client · Luke Kimball",
+        "description": "Unofficial OpenRouter iOS client with BYOK",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/harbor-openrouter-ios-client/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/harbor-openrouter-ios-client/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-harbor-openrouter-ios-client",
+        "dossier-backend-harbor-openrouter-ios-client",
+        "dossier-features-harbor-openrouter-ios-client",
+        "dossier-services-harbor-openrouter-ios-client"
+      ],
+      "body": {
+        "contains": [
+          "Harbor OpenRouter iOS Client"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/helm-qmk-macropad",
+      "path": "/projects/helm-qmk-macropad",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Helm QMK Macropad · Luke Kimball",
+        "description": "6-key + 1-knob USB-C QMK macropad",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/helm-qmk-macropad/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/helm-qmk-macropad/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-helm-qmk-macropad",
+        "dossier-backend-helm-qmk-macropad",
+        "dossier-features-helm-qmk-macropad",
+        "dossier-services-helm-qmk-macropad"
+      ],
+      "body": {
+        "contains": [
+          "Helm QMK Macropad"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/homelab",
+      "path": "/projects/homelab",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Homelab · Luke Kimball",
+        "description": "Three Tailscale nodes (cluster1–cluster3) — Mac Mini Swarm with Traefik, tunnels, agents, and monitoring",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/homelab/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/homelab/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-homelab",
+        "dossier-backend-homelab",
+        "dossier-features-homelab",
+        "dossier-services-homelab"
+      ],
+      "body": {
+        "contains": [
+          "Homelab"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/kate",
+      "path": "/projects/kate",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Kate · Luke Kimball",
+        "description": "A shared field journal for any crew — native iOS built and deployed entirely on Linux via xtool",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/kate/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/kate/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "components",
+        "dossier-about-kate",
+        "dossier-backend-kate",
+        "dossier-features-kate",
+        "dossier-services-kate",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Kate"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/keep-receipts",
+      "path": "/projects/keep-receipts",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Keep Receipts · Luke Kimball",
+        "description": "Reversible context compaction for agent harnesses: keep what matters, restore the rest",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/keep-receipts/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/keep-receipts/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-keep-receipts",
+        "dossier-backend-keep-receipts",
+        "dossier-features-keep-receipts",
+        "dossier-services-keep-receipts"
+      ],
+      "body": {
+        "contains": [
+          "Keep Receipts"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/keytypist",
+      "path": "/projects/keytypist",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "KeyTypist · Luke Kimball",
+        "description": "Terminal next-key prediction with n-gram and local-LLM engines",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/keytypist/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/keytypist/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-keytypist",
+        "dossier-backend-keytypist",
+        "dossier-features-keytypist",
+        "dossier-services-keytypist"
+      ],
+      "body": {
+        "contains": [
+          "KeyTypist"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/khan",
+      "path": "/projects/khan",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Khan · Luke Kimball",
+        "description": "OpenRouter-native Agent Zero fork — Temporal, LiteLLM workers, risk scoring, MCP, Python CLI",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/khan/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/khan/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-khan",
+        "dossier-backend-khan",
+        "dossier-features-khan",
+        "dossier-finish-khan",
+        "dossier-services-khan"
+      ],
+      "body": {
+        "contains": [
+          "Khan"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/kurultai",
+      "path": "/projects/kurultai",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Kurultai · Luke Kimball",
+        "description": "Rust knowledge brain — MCP retrieval, Vite/React 3D graph, OpenRouter Kimi swarm",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/kurultai/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/kurultai/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "case-approach-kurultai",
+        "case-decision-kurultai",
+        "case-problem-kurultai",
+        "case-result-kurultai",
+        "case-study",
+        "components",
+        "demo",
+        "demo-heading",
+        "dossier-about-kurultai",
+        "dossier-backend-kurultai",
+        "dossier-features-kurultai",
+        "dossier-services-kurultai",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Kurultai"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/luke-agents",
+      "path": "/projects/luke-agents",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Luke Agents · Luke Kimball",
+        "description": "King-file standards for AI-assisted engineering — Karpathy principles, guardrails, inheritance",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/luke-agents/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/luke-agents/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-luke-agents",
+        "dossier-backend-luke-agents",
+        "dossier-features-luke-agents",
+        "dossier-services-luke-agents"
+      ],
+      "body": {
+        "contains": [
+          "Luke Agents"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/military-hardware-db",
+      "path": "/projects/military-hardware-db",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Open Military Hardware DB · Luke Kimball",
+        "description": "Comprehensive open-source weapons systems database — air, land, sea, munitions",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/military-hardware-db/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/military-hardware-db/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-military-hardware-db",
+        "dossier-backend-military-hardware-db",
+        "dossier-features-military-hardware-db",
+        "dossier-services-military-hardware-db"
+      ],
+      "body": {
+        "contains": [
+          "Open Military Hardware DB"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/omarchy-plugins",
+      "path": "/projects/omarchy-plugins",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Omarchy Plugins · Luke Kimball",
+        "description": "Umbrella catalog + subtree publisher for 11 bar plugins",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/omarchy-plugins/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/omarchy-plugins/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "components",
+        "dossier-about-omarchy-plugins",
+        "dossier-backend-omarchy-plugins",
+        "dossier-features-omarchy-plugins",
+        "dossier-services-omarchy-plugins"
+      ],
+      "body": {
+        "contains": [
+          "Omarchy Plugins"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/omaseal",
+      "path": "/projects/omaseal",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "OmaSeal · Luke Kimball",
+        "description": "First-party keyring manager for Omarchy",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/omaseal/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/omaseal/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-omaseal",
+        "dossier-backend-omaseal",
+        "dossier-features-omaseal",
+        "dossier-services-omaseal"
+      ],
+      "body": {
+        "contains": [
+          "OmaSeal"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/open-computer",
+      "path": "/projects/open-computer",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Open Computer · Luke Kimball",
+        "description": "Open-source multi-model computer-use agent with disposable sandboxes",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/open-computer/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/open-computer/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-open-computer",
+        "dossier-backend-open-computer",
+        "dossier-features-open-computer",
+        "dossier-services-open-computer"
+      ],
+      "body": {
+        "contains": [
+          "Open Computer"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/openrouter",
+      "path": "/projects/openrouter",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "OpenRouter Demos · Luke Kimball",
+        "description": "Role-aligned application demos — Deflect, Motion, Bakeoff, Caesar",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/openrouter/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/openrouter/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "demo",
+        "demo-heading",
+        "dossier-about-openrouter",
+        "dossier-backend-openrouter",
+        "dossier-features-openrouter",
+        "dossier-services-openrouter",
+        "openrouter-demos-heading",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "OpenRouter Demos"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/openrouter-usage",
+      "path": "/projects/openrouter-usage",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "OpenRouter Usage · Luke Kimball",
+        "description": "Workspace-aware OpenRouter org spend dashboard",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/openrouter-usage/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/openrouter-usage/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "components",
+        "dossier-about-openrouter-usage",
+        "dossier-backend-openrouter-usage",
+        "dossier-features-openrouter-usage",
+        "dossier-services-openrouter-usage"
+      ],
+      "body": {
+        "contains": [
+          "OpenRouter Usage"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/orchestral",
+      "path": "/projects/orchestral",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Orchestral · Luke Kimball",
+        "description": "OpenRouter eval harness for cheap orchestrator + worker stacks",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/orchestral/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/orchestral/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "case-approach-orchestral",
+        "case-decision-orchestral",
+        "case-problem-orchestral",
+        "case-result-orchestral",
+        "case-study",
+        "dossier-about-orchestral",
+        "dossier-backend-orchestral",
+        "dossier-features-orchestral",
+        "dossier-services-orchestral",
+        "evidence",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Orchestral"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/pace-gallery",
+      "path": "/projects/pace-gallery",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Pace Gallery · Luke Kimball",
+        "description": "A public static grid of authored WebGL and DOM component cards",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/pace-gallery/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/pace-gallery/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-pace-gallery",
+        "dossier-backend-pace-gallery",
+        "dossier-features-pace-gallery",
+        "dossier-services-pace-gallery"
+      ],
+      "body": {
+        "contains": [
+          "Pace Gallery"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/pace-server",
+      "path": "/projects/pace-server",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Pace Server · Luke Kimball",
+        "description": "Sustained production platform — Hetzner, Railway, Cloudflare, Grafana-as-code",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/pace-server/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/pace-server/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-pace-server",
+        "dossier-backend-pace-server",
+        "dossier-features-pace-server",
+        "dossier-finish-pace-server",
+        "dossier-services-pace-server",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Pace Server"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/personal-blog",
+      "path": "/projects/personal-blog",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Technical Blog · Luke Kimball",
+        "description": "Personal blog and writing platform",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/personal-blog/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/personal-blog/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-personal-blog",
+        "dossier-backend-personal-blog",
+        "dossier-features-personal-blog",
+        "dossier-services-personal-blog"
+      ],
+      "body": {
+        "contains": [
+          "Technical Blog"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/pinetree-solari-demo",
+      "path": "/projects/pinetree-solari-demo",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Pinetree Solari Demo · Luke Kimball",
+        "description": "Browser-to-sandbox pipeline that turns live SaaS pricing pages into CSV and JSON",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/pinetree-solari-demo/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/pinetree-solari-demo/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-pinetree-solari-demo",
+        "dossier-backend-pinetree-solari-demo",
+        "dossier-features-pinetree-solari-demo",
+        "dossier-services-pinetree-solari-demo"
+      ],
+      "body": {
+        "contains": [
+          "Pinetree Solari Demo"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/portfolio-hub",
+      "path": "/projects/portfolio-hub",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Portfolio Hub · Luke Kimball",
+        "description": "This site: a star-chart portfolio with live GitHub activity and a dossier per project",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/portfolio-hub/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/portfolio-hub/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-portfolio-hub",
+        "dossier-backend-portfolio-hub",
+        "dossier-features-portfolio-hub",
+        "dossier-services-portfolio-hub"
+      ],
+      "body": {
+        "contains": [
+          "Portfolio Hub"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/reactor-sim",
+      "path": "/projects/reactor-sim",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Reactor Sim · Luke Kimball",
+        "description": "Deterministic PWR plant simulator — real reactor physics in a walkable Unity control room",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/reactor-sim/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/reactor-sim/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-reactor-sim",
+        "dossier-backend-reactor-sim",
+        "dossier-features-reactor-sim",
+        "dossier-services-reactor-sim"
+      ],
+      "body": {
+        "contains": [
+          "Reactor Sim"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/rts-skyrim",
+      "path": "/projects/rts-skyrim",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "RTS-Skyrim · Luke Kimball",
+        "description": "Command Skyrim NPCs like an RTS, simulated by 0 A.D. over a local WebSocket",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/rts-skyrim/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/rts-skyrim/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-rts-skyrim",
+        "dossier-backend-rts-skyrim",
+        "dossier-features-rts-skyrim",
+        "dossier-services-rts-skyrim"
+      ],
+      "body": {
+        "contains": [
+          "RTS-Skyrim"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/scooter-ios",
+      "path": "/projects/scooter-ios",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Scooter · Luke Kimball",
+        "description": "No-account iPhone remote for an electric scooter, over Bluetooth LE",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/scooter-ios/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/scooter-ios/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-scooter-ios",
+        "dossier-backend-scooter-ios",
+        "dossier-features-scooter-ios",
+        "dossier-services-scooter-ios"
+      ],
+      "body": {
+        "contains": [
+          "Scooter"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/snapdex",
+      "path": "/projects/snapdex",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Snapdex · Luke Kimball",
+        "description": "Auto-rename and index Wayland screenshots with a vision model",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/snapdex/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/snapdex/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-snapdex",
+        "dossier-backend-snapdex",
+        "dossier-features-snapdex",
+        "dossier-services-snapdex"
+      ],
+      "body": {
+        "contains": [
+          "Snapdex"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/tallyline",
+      "path": "/projects/tallyline",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Tallyline · Luke Kimball",
+        "description": "Self-hostable, agent-native issue tracker where humans and agents share one board",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/tallyline/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/tallyline/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "case-approach-tallyline",
+        "case-decision-tallyline",
+        "case-problem-tallyline",
+        "case-result-tallyline",
+        "case-study",
+        "dossier-about-tallyline",
+        "dossier-backend-tallyline",
+        "dossier-features-tallyline",
+        "dossier-services-tallyline",
+        "video"
+      ],
+      "body": {
+        "contains": [
+          "Tallyline"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/wisp",
+      "path": "/projects/wisp",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Wisp · Luke Kimball",
+        "description": "Push-to-talk voice computer-use agent for Omarchy, decided by Jev",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/wisp/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/wisp/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "components",
+        "dossier-about-wisp",
+        "dossier-backend-wisp",
+        "dossier-features-wisp",
+        "dossier-services-wisp"
+      ],
+      "body": {
+        "contains": [
+          "Wisp"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "html:/projects/wordink",
+      "path": "/projects/wordink",
+      "kind": "html",
+      "status": 200,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "WordInk · Luke Kimball",
+        "description": "Speech-to-text dictation on Groq's inference API",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/projects/wordink/opengraph-image?<generated>",
+          "og:image:type": "image/png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:image:alt": "Project dossier",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/projects/wordink/opengraph-image?<generated>",
+          "twitter:image:alt": "Project dossier",
+          "twitter:image:type": "image/png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [
+        "dossier-about-wordink",
+        "dossier-backend-wordink",
+        "dossier-features-wordink",
+        "dossier-services-wordink"
+      ],
+      "body": {
+        "contains": [
+          "WordInk"
+        ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "not-found:/projects/not-a-project",
+      "path": "/projects/not-a-project",
+      "kind": "not-found",
+      "status": 404,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Luke Kimball · Applied AI engineer",
+        "description": "Luke Kimball, applied AI engineer. Evals, retrieval and agent runtimes in Python, TypeScript, Rust and Go, with measured results and live demos. Provo, Utah; open to remote.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [],
+      "body": {
+        "contains": [
+          "Page not found"
+        ]
+      }
+    },
+    {
+      "id": "not-found:/definitely-not-a-route",
+      "path": "/definitely-not-a-route",
+      "kind": "not-found",
+      "status": 404,
+      "contentType": "text/html",
+      "metadata": {
+        "title": "Luke Kimball · Applied AI engineer",
+        "description": "Luke Kimball, applied AI engineer. Evals, retrieval and agent runtimes in Python, TypeScript, Rust and Go, with measured results and live demos. Provo, Utah; open to remote.",
+        "robots": "index, follow",
+        "googlebot": "index, follow",
+        "canonical": null,
+        "openGraph": {
+          "og:title": "Luke Kimball · Applied AI engineer",
+          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "og:image": "https://luke-the-duke.com/brand/og-image.png",
+          "og:image:width": "1200",
+          "og:image:height": "630",
+          "og:type": "website"
+        },
+        "twitter": {
+          "twitter:card": "summary_large_image",
+          "twitter:title": "Luke Kimball · Applied AI engineer",
+          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
+          "twitter:image": "https://luke-the-duke.com/brand/og-image.png",
+          "twitter:image:width": "1200",
+          "twitter:image:height": "630"
+        },
+        "jsonLdTypes": []
+      },
+      "anchors": [],
+      "body": {
+        "contains": [
+          "Page not found"
+        ]
+      }
+    },
+    {
+      "id": "machine:/api/health",
+      "path": "/api/health",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonValues": {
+          "ok": true,
+          "service": "portfolio-hub"
+        }
+      }
+    },
+    {
+      "id": "machine:/api/repos",
+      "path": "/api/repos",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonRequired": [
+          "count",
+          "updated",
+          "projects"
+        ],
+        "jsonValues": {
+          "count": 27
+        },
+        "jsonArrays": {
+          "projects": 27
+        }
+      }
+    },
+    {
+      "id": "machine:/api/activity",
+      "path": "/api/activity",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonRequired": [
+          "fetchedAt",
+          "source",
+          "repos"
+        ]
+      }
+    },
+    {
+      "id": "machine:/api/activity/orchestral",
+      "path": "/api/activity/orchestral",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonRequired": [
+          "slug",
+          "displayName",
+          "headline",
+          "items",
+          "days"
+        ],
+        "jsonValues": {
+          "slug": "orchestral"
+        }
+      }
+    },
+    {
+      "id": "machine:/api/activity/not-a-project",
+      "path": "/api/activity/not-a-project",
+      "kind": "machine",
+      "status": 404,
+      "contentType": "application/json",
+      "body": {
+        "jsonValues": {
+          "error": "Project not found"
+        }
+      }
+    },
+    {
+      "id": "machine:/api/github/pulls",
+      "path": "/api/github/pulls",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonRequired": [
+          "pulls"
+        ],
+        "jsonArrays": {
+          "pulls": null
+        }
+      }
+    },
+    {
+      "id": "machine:/api/github/repo/portfolio-hub/summary",
+      "path": "/api/github/repo/portfolio-hub/summary",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonRequired": [
+          "repo",
+          "slug",
+          "displayName",
+          "private",
+          "pulls",
+          "ci"
+        ],
+        "jsonValues": {
+          "repo": "portfolio-hub",
+          "slug": "portfolio-hub",
+          "displayName": "Portfolio Hub",
+          "private": false
+        }
+      }
+    },
+    {
+      "id": "machine:/openrouter/api/bakeoff",
+      "path": "/openrouter/api/bakeoff",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonMinKeys": 1
+      }
+    },
+    {
+      "id": "machine:/resume.json",
+      "path": "/resume.json",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "jsonRequired": [
+          "$schema",
+          "basics",
+          "meta.canonical",
+          "meta.resumePdf"
+        ],
+        "jsonValues": {
+          "meta.canonical": "https://luke-the-duke.com/resume.json",
+          "meta.resumePdf": "https://luke-the-duke.com/resume.pdf",
+          "meta.resumeMarkdown": "https://luke-the-duke.com/resume.md",
+          "basics.name": "Luke Kimball"
+        }
+      }
+    },
+    {
+      "id": "machine:/resume.md",
+      "path": "/resume.md",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "text/markdown",
+      "body": {
+        "startsWith": "# Luke Kimball",
+        "contains": [
+          "## Core Capabilities",
+          "https://luke-the-duke.com/resume.json"
+        ]
+      }
+    },
+    {
+      "id": "machine:/resume.pdf",
+      "path": "/resume.pdf",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/pdf",
+      "body": {
+        "binarySignature": "pdf",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "machine:/sitemap.xml",
+      "path": "/sitemap.xml",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "application/xml",
+      "body": {
+        "contains": [
+          "<urlset",
+          "<loc>"
+        ]
+      }
+    },
+    {
+      "id": "machine:/robots.txt",
+      "path": "/robots.txt",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "text/plain",
+      "body": {
+        "contains": [
+          "User-agent: *",
+          "Sitemap: https://luke-the-duke.com/sitemap.xml",
+          "LLM-txt: https://luke-the-duke.com/llms.txt"
+        ]
+      }
+    },
+    {
+      "id": "machine:/llms.txt",
+      "path": "/llms.txt",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "text/plain",
+      "body": {
+        "contains": [
+          "https://luke-the-duke.com/resume.json",
+          "https://luke-the-duke.com/resume.md",
+          "https://luke-the-duke.com/resume.pdf",
+          "https://luke-the-duke.com/resume",
+          "https://luke-the-duke.com/api/repos",
+          "https://luke-the-duke.com/api/activity",
+          "https://luke-the-duke.com/api/github/pulls",
+          "https://luke-the-duke.com/api/health",
+          "https://luke-the-duke.com/projects",
+          "https://luke-the-duke.com/hire",
+          "https://luke-the-duke.com/about",
+          "https://luke-the-duke.com/sitemap.xml",
+          "/robots.txt"
+        ]
+      }
+    },
+    {
+      "id": "machine:/favicon.ico",
+      "path": "/favicon.ico",
+      "kind": "machine",
+      "status": 200,
+      "contentType": "image/x-icon",
+      "body": {
+        "binarySignature": "ico",
+        "minBytes": 100
+      }
+    },
+    {
+      "id": "share-image:/projects/agent-zero-plugins/opengraph-image",
+      "path": "/projects/agent-zero-plugins/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/agentflow/opengraph-image",
+      "path": "/projects/agentflow/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/argus/opengraph-image",
+      "path": "/projects/argus/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/blip/opengraph-image",
+      "path": "/projects/blip/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/cairn/opengraph-image",
+      "path": "/projects/cairn/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/dayflow-linux/opengraph-image",
+      "path": "/projects/dayflow-linux/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/dixi/opengraph-image",
+      "path": "/projects/dixi/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/fivebyfive/opengraph-image",
+      "path": "/projects/fivebyfive/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/harbor-openrouter-ios-client/opengraph-image",
+      "path": "/projects/harbor-openrouter-ios-client/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/helm-qmk-macropad/opengraph-image",
+      "path": "/projects/helm-qmk-macropad/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/homelab/opengraph-image",
+      "path": "/projects/homelab/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/kate/opengraph-image",
+      "path": "/projects/kate/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/keep-receipts/opengraph-image",
+      "path": "/projects/keep-receipts/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/keytypist/opengraph-image",
+      "path": "/projects/keytypist/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/khan/opengraph-image",
+      "path": "/projects/khan/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/kurultai/opengraph-image",
+      "path": "/projects/kurultai/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/luke-agents/opengraph-image",
+      "path": "/projects/luke-agents/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/military-hardware-db/opengraph-image",
+      "path": "/projects/military-hardware-db/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/omarchy-plugins/opengraph-image",
+      "path": "/projects/omarchy-plugins/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/omaseal/opengraph-image",
+      "path": "/projects/omaseal/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/open-computer/opengraph-image",
+      "path": "/projects/open-computer/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/openrouter/opengraph-image",
+      "path": "/projects/openrouter/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/openrouter-usage/opengraph-image",
+      "path": "/projects/openrouter-usage/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/orchestral/opengraph-image",
+      "path": "/projects/orchestral/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/pace-gallery/opengraph-image",
+      "path": "/projects/pace-gallery/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/pace-server/opengraph-image",
+      "path": "/projects/pace-server/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/personal-blog/opengraph-image",
+      "path": "/projects/personal-blog/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/pinetree-solari-demo/opengraph-image",
+      "path": "/projects/pinetree-solari-demo/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/portfolio-hub/opengraph-image",
+      "path": "/projects/portfolio-hub/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/reactor-sim/opengraph-image",
+      "path": "/projects/reactor-sim/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/rts-skyrim/opengraph-image",
+      "path": "/projects/rts-skyrim/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/scooter-ios/opengraph-image",
+      "path": "/projects/scooter-ios/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/snapdex/opengraph-image",
+      "path": "/projects/snapdex/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/tallyline/opengraph-image",
+      "path": "/projects/tallyline/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/wisp/opengraph-image",
+      "path": "/projects/wisp/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/projects/wordink/opengraph-image",
+      "path": "/projects/wordink/opengraph-image",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    },
+    {
+      "id": "share-image:/brand/og-image.png",
+      "path": "/brand/og-image.png",
+      "kind": "share-image",
+      "status": 200,
+      "contentType": "image/png",
+      "body": {
+        "binarySignature": "png",
+        "minBytes": 1000
+      }
+    }
+  ],
+  "redirects": [
+    {
+      "id": "retired:omarchy-fan",
+      "source": "/projects/omarchy-fan",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-numbat",
+      "source": "/projects/omarchy-numbat",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-standby",
+      "source": "/projects/omarchy-standby",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-ticker",
+      "source": "/projects/omarchy-ticker",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-bumblebee",
+      "source": "/projects/omarchy-bumblebee",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-pplx",
+      "source": "/projects/omarchy-pplx",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-nexus",
+      "source": "/projects/omarchy-nexus",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-agents",
+      "source": "/projects/omarchy-agents",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-power",
+      "source": "/projects/omarchy-power",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-connections",
+      "source": "/projects/omarchy-connections",
+      "destination": "/projects/omarchy-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:omarchy-wisp",
+      "source": "/projects/omarchy-wisp",
+      "destination": "/projects/wisp",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:kate-ios",
+      "source": "/projects/kate-ios",
+      "destination": "/projects/kate",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:kurultai-people",
+      "source": "/projects/kurultai-people",
+      "destination": "/projects/kurultai",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-openrouter-spend",
+      "source": "/projects/a0-openrouter-spend",
+      "destination": "/projects/openrouter-usage",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-plugin-argus",
+      "source": "/projects/a0-plugin-argus",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-plugin-omaseal",
+      "source": "/projects/a0-plugin-omaseal",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-plugin-jev-compact",
+      "source": "/projects/a0-plugin-jev-compact",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:jev-compact",
+      "source": "/projects/jev-compact",
+      "destination": "/projects/keep-receipts",
+      "status": 308,
+      "reason": "renamed"
+    },
+    {
+      "id": "retired:a0-plugin-device-sync",
+      "source": "/projects/a0-plugin-device-sync",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-plugin-durable",
+      "source": "/projects/a0-plugin-durable",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-plugin-glitchtip",
+      "source": "/projects/a0-plugin-glitchtip",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:a0-plugin-notion",
+      "source": "/projects/a0-plugin-notion",
+      "destination": "/projects/agent-zero-plugins",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:openrouter-demos",
+      "source": "/projects/openrouter-demos",
+      "destination": "/projects/openrouter",
+      "status": 308,
+      "reason": "merged"
+    },
+    {
+      "id": "retired:open-military-hardware-db",
+      "source": "/projects/open-military-hardware-db",
+      "destination": "/projects/military-hardware-db",
+      "status": 308,
+      "reason": "duplicate"
+    },
+    {
+      "id": "retired:ai-debate-arena",
+      "source": "/projects/ai-debate-arena",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:trading-bot",
+      "source": "/projects/trading-bot",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:alphahedge",
+      "source": "/projects/alphahedge",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:ikbr-dashboard",
+      "source": "/projects/ikbr-dashboard",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:finance-frenzy",
+      "source": "/projects/finance-frenzy",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:skyguard-ai",
+      "source": "/projects/skyguard-ai",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:quiz-the-best",
+      "source": "/projects/quiz-the-best",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:optimezer",
+      "source": "/projects/optimezer",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:etl-pipeline",
+      "source": "/projects/etl-pipeline",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:series65-study-app",
+      "source": "/projects/series65-study-app",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:chronicle-weaver",
+      "source": "/projects/chronicle-weaver",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:collaborative-essay",
+      "source": "/projects/collaborative-essay",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:curious-storycard",
+      "source": "/projects/curious-storycard",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:project-atlas",
+      "source": "/projects/project-atlas",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:void-sleep",
+      "source": "/projects/void-sleep",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:crucible",
+      "source": "/projects/crucible",
+      "destination": "/projects#earlier-work",
+      "status": 308,
+      "reason": "earlier"
+    },
+    {
+      "id": "retired:nem-stock-pitch",
+      "source": "/projects/nem-stock-pitch",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:dayflow-screenshots",
+      "source": "/projects/dayflow-screenshots",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:server-cluster",
+      "source": "/projects/server-cluster",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:omarchy-neo",
+      "source": "/projects/omarchy-neo",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:bartlett-data-platform",
+      "source": "/projects/bartlett-data-platform",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:bartlett-permits",
+      "source": "/projects/bartlett-permits",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:pace-grafana-dashboards",
+      "source": "/projects/pace-grafana-dashboards",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:luke-the-duke-show",
+      "source": "/projects/luke-the-duke-show",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:openclaw-macmini-hardened",
+      "source": "/projects/openclaw-macmini-hardened",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:stratum-hq",
+      "source": "/projects/stratum-hq",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:pixel-tycoon",
+      "source": "/projects/pixel-tycoon",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "retired:republic-atlas",
+      "source": "/projects/republic-atlas",
+      "destination": "/projects",
+      "status": 308,
+      "reason": "removed"
+    },
+    {
+      "id": "site:1",
+      "source": "/demos",
+      "destination": "/projects",
+      "status": 308
+    },
+    {
+      "id": "site:2",
+      "source": "/demos/pixel-tycoon",
+      "destination": "/projects",
+      "status": 308
+    },
+    {
+      "id": "site:3",
+      "source": "/demos/argus",
+      "destination": "/projects/argus#demo",
+      "status": 308
+    },
+    {
+      "id": "site:4",
+      "source": "/demos/kurultai",
+      "destination": "/projects/kurultai#demo",
+      "status": 308
+    },
+    {
+      "id": "site:5",
+      "source": "/demos/dayflow",
+      "destination": "/projects/dayflow-linux#demo",
+      "status": 308
+    },
+    {
+      "id": "site:6",
+      "source": "/openrouter",
+      "destination": "/projects/openrouter",
+      "status": 308
+    },
+    {
+      "id": "site:7",
+      "source": "/gravity",
+      "destination": "/projects",
+      "status": 308
+    },
+    {
+      "id": "site:8",
+      "source": "/now",
+      "destination": "/about#now",
+      "status": 308
+    },
+    {
+      "id": "site:9",
+      "source": "/contributions",
+      "destination": "/about#contributions",
+      "status": 308
+    },
+    {
+      "id": "site:10",
+      "source": "/contact",
+      "destination": "/hire#contact",
+      "status": 308
+    },
+    {
+      "id": "podcast:episodes/ep009",
+      "source": "/podcast/episodes/ep009",
+      "destination": "https://show.luke-the-duke.com/podcast/episodes/ep009",
+      "status": 308,
+      "pattern": "/podcast/:path*"
+    },
+    {
+      "id": "trailing-slash:projects",
+      "source": "/projects/",
+      "destination": "/projects",
+      "status": 308,
+      "pattern": "trailing-slash"
+    }
+  ],
+  "anchorContracts": [
+    {
+      "path": "/about",
+      "id": "contributions",
+      "referencedBy": "/contributions redirect target and contributions section"
+    },
+    {
+      "path": "/about",
+      "id": "now",
+      "referencedBy": "/now redirect target and Now section"
+    },
+    {
+      "path": "/hire",
+      "id": "contact",
+      "referencedBy": "/contact redirect target and contact section"
+    },
+    {
+      "path": "/projects/agent-zero-plugins",
+      "id": "components",
+      "referencedBy": "Merged component links and parent dossier section"
+    },
+    {
+      "path": "/projects/argus",
+      "id": "case-study",
+      "referencedBy": "Dossier case-study section"
+    },
+    {
+      "path": "/projects/argus",
+      "id": "demo",
+      "referencedBy": "Dossier demo section"
+    },
+    {
+      "path": "/projects/argus",
+      "id": "evidence",
+      "referencedBy": "ProjectCard evidence destination and dossier measured-proof section"
+    },
+    {
+      "path": "/projects/argus",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/dayflow-linux",
+      "id": "demo",
+      "referencedBy": "Dossier demo section"
+    },
+    {
+      "path": "/projects/dayflow-linux",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/kate",
+      "id": "components",
+      "referencedBy": "Merged component links and parent dossier section"
+    },
+    {
+      "path": "/projects/kate",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/kurultai",
+      "id": "case-study",
+      "referencedBy": "Dossier case-study section"
+    },
+    {
+      "path": "/projects/kurultai",
+      "id": "components",
+      "referencedBy": "Merged component links and parent dossier section"
+    },
+    {
+      "path": "/projects/kurultai",
+      "id": "demo",
+      "referencedBy": "Dossier demo section"
+    },
+    {
+      "path": "/projects/kurultai",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/omarchy-plugins",
+      "id": "components",
+      "referencedBy": "Merged component links and parent dossier section"
+    },
+    {
+      "path": "/projects/openrouter-usage",
+      "id": "components",
+      "referencedBy": "Merged component links and parent dossier section"
+    },
+    {
+      "path": "/projects/openrouter",
+      "id": "demo",
+      "referencedBy": "Dossier demo section"
+    },
+    {
+      "path": "/projects/openrouter",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/orchestral",
+      "id": "case-study",
+      "referencedBy": "Dossier case-study section"
+    },
+    {
+      "path": "/projects/orchestral",
+      "id": "evidence",
+      "referencedBy": "ProjectCard evidence destination and dossier measured-proof section"
+    },
+    {
+      "path": "/projects/orchestral",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/pace-server",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/tallyline",
+      "id": "case-study",
+      "referencedBy": "Dossier case-study section"
+    },
+    {
+      "path": "/projects/tallyline",
+      "id": "video",
+      "referencedBy": "Dossier media anchor"
+    },
+    {
+      "path": "/projects/wisp",
+      "id": "components",
+      "referencedBy": "Merged component links and parent dossier section"
+    },
+    {
+      "path": "/projects",
+      "id": "earlier-work",
+      "referencedBy": "14 retired project redirects plus the earlier-work section"
+    },
+    {
+      "path": "/projects",
+      "id": "project-catalog",
+      "referencedBy": "Gravity map catalog action and the on-page project registry"
+    }
+  ],
+  "sitemap": {
+    "path": "/sitemap.xml",
+    "urls": [
+      "https://luke-the-duke.com",
+      "https://luke-the-duke.com/projects",
+      "https://luke-the-duke.com/projects/sphere",
+      "https://luke-the-duke.com/about",
+      "https://luke-the-duke.com/hire",
+      "https://luke-the-duke.com/resume",
+      "https://luke-the-duke.com/resume.json",
+      "https://luke-the-duke.com/resume.md",
+      "https://luke-the-duke.com/llms.txt",
+      "https://luke-the-duke.com/projects/agent-zero-plugins",
+      "https://luke-the-duke.com/projects/agentflow",
+      "https://luke-the-duke.com/projects/argus",
+      "https://luke-the-duke.com/projects/blip",
+      "https://luke-the-duke.com/projects/cairn",
+      "https://luke-the-duke.com/projects/dayflow-linux",
+      "https://luke-the-duke.com/projects/dixi",
+      "https://luke-the-duke.com/projects/fivebyfive",
+      "https://luke-the-duke.com/projects/harbor-openrouter-ios-client",
+      "https://luke-the-duke.com/projects/helm-qmk-macropad",
+      "https://luke-the-duke.com/projects/homelab",
+      "https://luke-the-duke.com/projects/kate",
+      "https://luke-the-duke.com/projects/keep-receipts",
+      "https://luke-the-duke.com/projects/keytypist",
+      "https://luke-the-duke.com/projects/khan",
+      "https://luke-the-duke.com/projects/kurultai",
+      "https://luke-the-duke.com/projects/luke-agents",
+      "https://luke-the-duke.com/projects/military-hardware-db",
+      "https://luke-the-duke.com/projects/omarchy-plugins",
+      "https://luke-the-duke.com/projects/omaseal",
+      "https://luke-the-duke.com/projects/open-computer",
+      "https://luke-the-duke.com/projects/openrouter",
+      "https://luke-the-duke.com/projects/openrouter-usage",
+      "https://luke-the-duke.com/projects/orchestral",
+      "https://luke-the-duke.com/projects/pace-gallery",
+      "https://luke-the-duke.com/projects/pace-server",
+      "https://luke-the-duke.com/projects/personal-blog",
+      "https://luke-the-duke.com/projects/pinetree-solari-demo",
+      "https://luke-the-duke.com/projects/portfolio-hub",
+      "https://luke-the-duke.com/projects/reactor-sim",
+      "https://luke-the-duke.com/projects/rts-skyrim",
+      "https://luke-the-duke.com/projects/scooter-ios",
+      "https://luke-the-duke.com/projects/snapdex",
+      "https://luke-the-duke.com/projects/tallyline",
+      "https://luke-the-duke.com/projects/wisp",
+      "https://luke-the-duke.com/projects/wordink"
+    ]
+  },
+  "transportContracts": {
+    "monitoring": {
+      "path": "/monitoring",
+      "purpose": "Sentry tunnel rewrite; external proxy request excluded from deterministic checks",
+      "requiredQuery": [
+        "o",
+        "p"
+      ],
+      "optionalQuery": [
+        "r"
+      ],
+      "missingQueryStatus": 404
+    }
+  },
+  "conditionalAnchorRules": [
+    {
+      "id": "deployment-services",
+      "anchorPattern": "^dossier-services-[^/]+$",
+      "presentWhen": {
+        "hasDeploymentRows": true
+      },
+      "absentWhen": {
+        "hasDeploymentRows": false
+      }
+    },
+    {
+      "id": "full-case-study-sections",
+      "anchorPattern": "^case-(?:problem|approach|result)-[^/]+$",
+      "presentWhen": {
+        "showcaseEligible": false
+      },
+      "absentWhen": {
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "projects-map-only-anchors",
+      "anchorPattern": "^gravity-list-full-",
+      "absentWhen": {
+        "view": "list"
+      },
+      "presentWhen": {
+        "view": "map"
+      }
+    }
+  ]
+}

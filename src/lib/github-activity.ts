@@ -1,4 +1,5 @@
 import { listedProjects } from "@/lib/catalog";
+import { projectConfigs } from "@/data/projects";
 import { featuredSlugs } from "@/lib/featured";
 import { scrubActivityText, scrubBranchRef } from "@/lib/activity-scrubber";
 import {
@@ -42,6 +43,57 @@ interface RepoTarget {
   repoName: string;
   repoOwner: string;
   private: boolean;
+}
+
+/**
+ * Private project identity comes from the catalog, not GitHub. Returning a
+ * fixed empty payload before fixture/live branches keeps repository activity
+ * and metadata out of every caller, including API routes.
+ */
+function privateProjectForSlug(
+  slug: string
+): { slug: string; displayName: string } | null {
+  const project = projectConfigs.find(
+    (candidate) => candidate.slug === slug && candidate.private
+  );
+  return project
+    ? { slug: project.slug, displayName: project.displayName }
+    : null;
+}
+
+function emptyPrivateActivity(
+  slug: string,
+  displayName: string
+): ProjectActivityPayload {
+  return {
+    slug,
+    displayName,
+    private: true,
+    headline: "Private source — activity withheld",
+    items: [],
+    days: [],
+    fetchedAt: new Date().toISOString(),
+    source: "empty",
+  };
+}
+
+function withoutPrivateHomepageActivity(
+  payload: HomepageActivityPayload
+): HomepageActivityPayload {
+  const privateSlugs = new Set(
+    projectConfigs
+      .filter((project) => project.private)
+      .map((project) => project.slug)
+  );
+  return {
+    ...payload,
+    repos: payload.repos.filter(
+      (repo) => !repo.private && !privateSlugs.has(repo.slug)
+    ),
+    lines: payload.lines.filter(
+      (line) => !line.private && !privateSlugs.has(line.slug)
+    ),
+  };
 }
 
 interface GhPull {
@@ -583,6 +635,14 @@ export async function getProjectActivityTimeline(
   slug: string,
   options?: { useFixtures?: boolean }
 ): Promise<ProjectActivityPayload> {
+  const privateProject = privateProjectForSlug(slug);
+  if (privateProject) {
+    return emptyPrivateActivity(
+      privateProject.slug,
+      privateProject.displayName
+    );
+  }
+
   if (options?.useFixtures || process.env.ACTIVITY_USE_FIXTURES === "1") {
     return fixtureProjectActivity(slug);
   }
@@ -722,16 +782,16 @@ export async function getHomepageActivityShowcase(options?: {
   useFixtures?: boolean;
 }): Promise<HomepageActivityPayload> {
   if (options?.useFixtures || process.env.ACTIVITY_USE_FIXTURES === "1") {
-    return fixtureHomepageActivity();
+    return withoutPrivateHomepageActivity(fixtureHomepageActivity());
   }
 
   const sinceMs = Date.now() - HISTORY_MS;
-  const targets = featuredRepoTargets();
+  const targets = featuredRepoTargets().filter((target) => !target.private);
   const summaries: ProjectActivityPayload[] = [];
 
   for (const target of targets) {
     const activity = await buildRepoActivity(target, sinceMs);
-    if (activity && activity.items.length > 0) {
+    if (activity && !activity.private && activity.items.length > 0) {
       summaries.push(activity);
     }
   }
@@ -740,7 +800,7 @@ export async function getHomepageActivityShowcase(options?: {
     const token = await getGithubAccessToken();
     if (!token) {
       if (process.env.NODE_ENV === "test") {
-        return fixtureHomepageActivity();
+        return withoutPrivateHomepageActivity(fixtureHomepageActivity());
       }
       return {
         lines: [],

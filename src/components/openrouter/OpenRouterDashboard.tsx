@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { TYPE_SCALE } from "@/lib/type-scale";
 
 /**
  * Portfolio viewer for OpenRouter demo artifacts — not the Python dev_server.py dashboard.
@@ -136,7 +137,7 @@ export default function OpenRouterDashboard() {
       {/* Session API key */}
       <section className="openrouter-section">
         <h2>Run live against your own key</h2>
-        <p className="muted" style={{ color: "var(--color-text-muted)", fontSize: 14 }}>
+        <p className="muted" style={{ color: "var(--color-text-muted)", fontSize: TYPE_SCALE.sm }}>
           Your key lives only in this tab&apos;s session — it is cleared on refresh, never stored
           on the server, and used only for the request you trigger.
         </p>
@@ -179,7 +180,7 @@ export default function OpenRouterDashboard() {
       {/* Baked 3-model coding comparison (no key needed) */}
       <section className="openrouter-section">
         <h2>Baked coding comparison — 3 dense ~30B models</h2>
-        <p className="muted" style={{ color: "var(--color-text-muted)", fontSize: 14 }}>
+        <p className="muted" style={{ color: "var(--color-text-muted)", fontSize: TYPE_SCALE.sm }}>
           Qwen 3.8-27b vs Muse Glimmer 30B vs Gemma 4 31B. Figures below are a{" "}
           <strong>baked snapshot</strong> from <code>{BAKED_SOURCE}</code> — not output from
           the RouteKit harness in{" "}
@@ -249,7 +250,7 @@ export default function OpenRouterDashboard() {
         {/* Full baked test data (every case, not just aggregates) */}
         <div className="openrouter-full-data">
           <h3 className="openrouter-full-data__title">Full baked data — every case</h3>
-          <p className="muted" style={{ color: "var(--color-text-muted)", fontSize: 13 }}>
+          <p className="muted" style={{ color: "var(--color-text-muted)", fontSize: TYPE_SCALE.sm }}>
             {BAKED_RUN_COUNT} baked runs (3 models × 5 tasks × 5 runs) from{" "}
             <code>src/data/bakeoff.json</code>. Expand a model, then a task, to see latency,
             tokens, and the captured model output.
