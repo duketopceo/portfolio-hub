@@ -6438,3 +6438,19 @@ main table td {
     line-height: 1.55;
   }
 }
+/* U13: the server-rendered navigator is document content until its scene is
+   ready. Let the landscape hero grow instead of clipping/overlapping it. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .landing:has(
+    > .landing__map [data-capability-orbit]:not([data-scene-status="ready"])
+  ) {
+    height: auto;
+  }
+
+  .landing:has(
+      > .landing__map [data-capability-orbit]:not([data-scene-status="ready"])
+    )
+    > .landing__map {
+    height: auto;
+  }
+}
