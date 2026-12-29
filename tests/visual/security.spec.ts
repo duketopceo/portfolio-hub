@@ -67,9 +67,10 @@ test.describe("production security boundaries", () => {
     for (const slug of ["kate", "pace-server", "khan"]) {
       const response = await request.get(`/projects/${slug}`);
       expect(response.status(), slug).toBe(200);
-      // The header's public profile link is allowed; a repo URL is not.
+      // Public profile links are allowed in HTML and escaped RSC payloads; a
+      // repository URL is not.
       expect(await response.text(), slug).not.toMatch(
-        /github\.com\/(?!duketopceo(?:["'?#]|$))/i,
+        /github\.com\/(?!duketopceo(?:\\?["'?#]|$))/i,
       );
     }
   });
