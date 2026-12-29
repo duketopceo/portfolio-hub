@@ -15,6 +15,16 @@ const dir = join(process.cwd(), "src/data/catalog");
 const jsonFiles: string[] = catalogFileNames(dir);
 const load = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
 
+const EARLIER_WORK_GITHUB = [
+  { slug: "ai-debate-arena", repoName: "ai-debate-arena", nodeId: "R_kgDOSQZYug", createdAt: "2026-04-30", year: 2026 },
+  { slug: "chronicle-weaver", repoName: "rork-chronicle-weaver", nodeId: "R_kgDOOzhwQQ", createdAt: "2025-05-31", year: 2025 },
+  { slug: "collaborative-essay", repoName: "Collaborative-essay", nodeId: "R_kgDORE9joA", createdAt: "2026-01-30", year: 2026 },
+  { slug: "crucible", repoName: "crucible", nodeId: "R_kgDOUJHFcg", createdAt: "2026-08-30", year: 2026 },
+  { slug: "etl-pipeline", repoName: "ETL-Pipeline", nodeId: "R_kgDOPk7ztA", createdAt: "2025-08-27", year: 2025 },
+  { slug: "finance-frenzy", repoName: "FinanceFrenzy", nodeId: "R_kgDOQKcgwA", createdAt: "2025-10-28", year: 2025 },
+  { slug: "quiz-the-best", repoName: "QuizTheBest", nodeId: "R_kgDOQSduOQ", createdAt: "2025-11-09", year: 2025 },
+] as const;
+
 describe("catalog JSON", () => {
   it("has one entry per file and every file validates against the schema", () => {
     expect(catalogEntries).toHaveLength(jsonFiles.length);
@@ -66,6 +76,22 @@ describe("catalog JSON", () => {
     const imported = [...src.matchAll(/from "\.\/([^"]+\.json)"/g)].map((m) => m[1]).sort();
     expect(imported).toEqual(jsonFiles);
     expect(catalogEntries).toHaveLength(jsonFiles.length);
+  });
+});
+
+describe("earlier-work creation dates", () => {
+  it("keeps canonical GitHub identity and exposes UTC creation years", () => {
+    for (const expected of EARLIER_WORK_GITHUB) {
+      const entry = catalogEntrySchema.parse(load(`${expected.slug}.json`));
+      expect(entry.github.node_id, expected.slug).toBe(expected.nodeId);
+      expect(entry.github.repoName, expected.slug).toBe(expected.repoName);
+      expect(entry.github.createdAt, expected.slug).toBe(expected.createdAt);
+
+      const config = projectConfigs.find((project) => project.slug === expected.slug);
+      expect(config?.repoCreatedAt, expected.slug).toBe(expected.createdAt);
+      const year = new Date(`${config?.repoCreatedAt}T00:00:00Z`).getUTCFullYear();
+      expect(year, expected.slug).toBe(expected.year);
+    }
   });
 });
 

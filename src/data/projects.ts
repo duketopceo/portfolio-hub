@@ -21,6 +21,7 @@ export const projectConfigs: ProjectConfig[] = catalogEntries
     slug,
     repoName: github.repoName,
     ...(github.owner !== DEFAULT_REPO_OWNER && { repoOwner: github.owner }),
+    ...(github.createdAt && { repoCreatedAt: github.createdAt }),
     ...curated,
   }));
 
