@@ -536,9 +536,6 @@
 }
 
 .ds-activity-ledger__more {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
   margin-top: var(--space-control-1);
   color: var(--color-accent);
   font-family: var(--font-mono);
@@ -654,9 +651,12 @@
   }
 }
 
-.ds-activity-ledger__project {
+.ds-activity-ledger__project,
+.ds-activity-ledger__more,
+.ds-activity-ledger__fallback a {
   display: inline-flex;
   align-items: center;
+  min-width: 2.8125rem;
   min-height: 2.75rem;
 }
 

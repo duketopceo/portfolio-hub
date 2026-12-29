@@ -99,10 +99,12 @@
         "gravity-list-landing-mobile-apps",
         "gravity-list-landing-platforms-web",
         "gravity-list-landing-retrieval-memory",
-        "home-flagships-heading",
+        "home-activity-heading",
+        "home-capabilities-heading",
+        "home-contact-heading",
+        "home-proof-heading",
         "home-title",
-        "home-transmissions-heading",
-        "signal-moving-heading"
+        "home-work-heading"
       ],
       "body": {
         "contains": [
