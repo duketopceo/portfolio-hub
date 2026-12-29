@@ -1,0 +1,33 @@
+{
+  "slug": "omarchy-homeindex",
+  "order": 79,
+  "curated": {
+    "parentSlug": "omarchy-plugins",
+    "displayName": "Home Index",
+    "tagline": "Home Index menu helper for Omarchy",
+    "description": "Menu helper for ~/INDEX.md and auto-detected Work, Projects, Agents, Screenshots, and Omarchy config lanes. It opens lanes, runs home-index audits, and rebuilds indexes without hardcoded usernames or host paths.",
+    "category": "apps",
+    "type": "app",
+    "featured": false,
+    "techStack": [
+      "Python",
+      "Omarchy",
+      "Markdown"
+    ],
+    "private": false,
+    "highlights": [
+      "Lanes discovered from the home layout",
+      "Open, audit, and rebuild actions from the menu",
+      "No hardcoded usernames or host paths"
+    ],
+    "architecture": "Omarchy menu action → lane discovery → INDEX.md viewer, audit, or rebuild",
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    }
+  },
+  "github": {
+    "repoName": "omarchy-homeindex",
+    "owner": "duketopceo"
+  }
+}
