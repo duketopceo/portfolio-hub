@@ -52,6 +52,7 @@ import styles from "./capability-orbit.module.css";
 
 const FIRST_FRAME_TIMEOUT_MS = 6000;
 const SYNTHETIC_MOUSE_WINDOW_MS = 800;
+const POINTER_FOCUS_REVEAL_SUPPRESSION_MS = 1000;
 
 export interface CapabilityOrbitProps {
   /** The strict server-built DTO. `groups` is accepted for page composition. */
@@ -101,6 +102,7 @@ export default function CapabilityOrbit({
   const suppressFocusKeyRef = useRef<string | null>(null);
   const pendingFocusKeyRef = useRef<string | null>(null);
   const lastTouchRef = useRef(0);
+  const lastPointerDownAtRef = useRef(0);
   const touchStartRef = useRef<{
     x: number;
     y: number;
@@ -297,14 +299,47 @@ export default function CapabilityOrbit({
     return true;
   }, []);
 
+  const revealStage = useCallback(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const viewportHeight =
+      window.visualViewport?.height ?? window.innerHeight;
+    if (rect.top >= 0 && rect.bottom <= viewportHeight) return;
+    // The navigator is embedded below the home hero on narrow screens. Bring
+    // the complete marker field into view when focus or touch activation enters
+    // it, rather than leaving the stage clipped by the document fold. Centering
+    // a stage that fits leaves room for both the sticky header and scroll-anchor
+    // adjustments while the marker lanes settle.
+    stage.scrollIntoView({
+      behavior: "instant",
+      block: rect.height <= viewportHeight ? "center" : "start",
+      inline: "nearest",
+    });
+  }, []);
+
+  // Mouse focus already has a native scroll contract. Moving the stage between
+  // pointerdown and pointerup would retarget the click, so only reveal for
+  // keyboard or programmatic focus. Touch reveals from activation after tap.
+  const revealStageForFocus = useCallback(() => {
+    if (
+      Date.now() - lastPointerDownAtRef.current <
+      POINTER_FOCUS_REVEAL_SUPPRESSION_MS
+    ) {
+      return;
+    }
+    revealStage();
+  }, [revealStage]);
+
   const onGroupFocus = useCallback(
     (groupId: CapabilityId) => {
       setLastGroup(groupId);
       if (consumeSuppressedFocus(groupFocusKey(groupId))) return;
       setSuppressedPreview(false);
+      revealStageForFocus();
       dispatch({ type: "focus/group", groupId });
     },
-    [consumeSuppressedFocus]
+    [consumeSuppressedFocus, revealStageForFocus]
   );
 
   const onMoonFocus = useCallback(
@@ -312,21 +347,23 @@ export default function CapabilityOrbit({
       setLastGroup(groupId);
       if (consumeSuppressedFocus(repositoryFocusKey(slug))) return;
       setSuppressedPreview(false);
+      revealStageForFocus();
       dispatch({ type: "focus/moon", groupId, slug });
     },
-    [consumeSuppressedFocus]
+    [consumeSuppressedFocus, revealStageForFocus]
   );
 
   const onGroupActivate = useCallback(
     (groupId: CapabilityId, _source: OrbitPinSource) => {
       setLastGroup(groupId);
       setSuppressedPreview(false);
+      revealStage();
       if (state.pinned && state.pinned.groupId !== groupId) {
         dispatch({ type: "dismiss/outside" });
       }
       dispatch({ type: "focus/group", groupId });
     },
-    [state.pinned]
+    [revealStage, state.pinned]
   );
 
   const onGroupKeyDown = useCallback(
@@ -452,6 +489,7 @@ export default function CapabilityOrbit({
 
   const onRootPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
+      lastPointerDownAtRef.current = Date.now();
       if (event.pointerType === "touch") {
         lastTouchRef.current = Date.now();
         touchStartRef.current = {
@@ -469,6 +507,7 @@ export default function CapabilityOrbit({
 
   const onRootPointerUp = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
+      lastPointerDownAtRef.current = 0;
       const start = touchStartRef.current;
       touchStartRef.current = null;
       if (!start || start.identifier !== event.pointerId) return;
@@ -503,6 +542,7 @@ export default function CapabilityOrbit({
 
   const onRootKeyDownCapture = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
+      lastPointerDownAtRef.current = 0;
       if (state.modality !== "keyboard") {
         dispatch({ type: "modality/set", modality: "keyboard" });
       }
