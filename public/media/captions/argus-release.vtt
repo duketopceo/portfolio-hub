@@ -1,0 +1,17 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:04.700
+Record once. Replay free. Record a browser flow once. Cache every step.
+
+2
+00:00:05.300 --> 00:00:09.700
+Heal the drift. Not the team. Replay from cache. Heal only on UI drift.
+
+3
+00:00:10.300 --> 00:00:12.400
+Every run has a price. See the exact model cost on every pull request.
+
+4
+00:00:12.500 --> 00:00:14.800
+Cold run: $0.0014, 3 of 3 pass. Warm replay: 0 of 6 vision calls. Install argus-reviewer-e2e.

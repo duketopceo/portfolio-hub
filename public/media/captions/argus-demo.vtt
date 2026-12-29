@@ -1,0 +1,89 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:04.200
+How Argus works. Record once. Fingerprint every page. Replay free.
+
+2
+00:00:04.300 --> 00:00:08.600
+Argus records a browser flow once, then fingerprints each page.
+
+3
+00:00:08.700 --> 00:00:12.700
+A page fingerprint is a per-page signature. When the page matches, Argus replays from cache.
+
+4
+00:00:13.200 --> 00:00:17.200
+The problem: every run pays the model, even when nothing changed.
+
+5
+00:00:17.300 --> 00:00:21.200
+Flaky end-to-end tests. Model calls on every run. No price per run.
+
+6
+00:00:21.300 --> 00:00:24.700
+Three identical runs hit the same page. Each triggers another vision call and another bill.
+
+7
+00:00:25.200 --> 00:00:29.200
+The loop is record once, fingerprint, replay.
+
+8
+00:00:29.300 --> 00:00:32.400
+First, record the browser flow with its cursor path and click.
+
+9
+00:00:32.500 --> 00:00:35.700
+Second, fingerprint each page and compare it on the next run.
+
+10
+00:00:35.800 --> 00:00:39.700
+Third, replay from cache. A matching page makes no model call and costs $0. That run passed 3 of 3.
+
+11
+00:00:40.200 --> 00:00:43.000
+Measured proof: cold run $0.0014. Warm replay: 0 vision calls.
+
+12
+00:00:43.100 --> 00:00:45.600
+gemini-2.5-flash-lite on the 3-task fixture. Cold: 3 of 3 pass, 6 vision calls.
+
+13
+00:00:45.700 --> 00:00:47.600
+Warm replay: 3 of 3 pass, 0 vision calls.
+
+14
+00:00:47.700 --> 00:00:50.700
+A separate review run posted 3 findings for $0.000739. Source: docs/evals/2026-09-30.md.
+
+15
+00:00:51.200 --> 00:00:54.500
+A cache hit costs nothing. The recorded checkout flow replays with no API key set.
+
+16
+00:00:54.600 --> 00:01:00.700
+The terminal cast runs argus-reviewer. The checkout flow passes. One of one tests passes. Total cost: $0.000000 of a $1.00 budget.
+
+17
+00:01:01.200 --> 00:01:04.100
+The rule: reproduce before blocking.
+
+18
+00:01:04.200 --> 00:01:07.000
+Argus requests changes only for findings it reproduced in a sandbox; anything merely suspected stays advisory.
+
+19
+00:01:07.100 --> 00:01:09.700
+A finding that fails on head and passes on base is stamped reproduced. Anything merely suspected stays advisory.
+
+20
+00:01:10.200 --> 00:01:13.400
+Cache hit. Zero vision calls. Record once. Replay free. Heal only on drift.
+
+21
+00:01:13.500 --> 00:01:16.300
+Install with npm i -D argus-reviewer-e2e, then run npx argus-reviewer init.
+
+22
+00:01:16.400 --> 00:01:18.800
+AGPL-3.0. Self-hosted. Bring your own key. github.com/duketopceo/Argus. luke-the-duke.com/projects/argus.

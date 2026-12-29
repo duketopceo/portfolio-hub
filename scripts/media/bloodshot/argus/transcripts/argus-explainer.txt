@@ -1,0 +1,72 @@
+ARGUS EXPLAINER FILM - TRANSCRIPT (silent, on-screen copy and captions)
+
+ARGUS / EXPLAINER
+VISION-MODEL E2E / SELF-HOSTED
+
+HOW ARGUS WORKS
+Record once. Fingerprint every page. Replay free.
+A browser flow is recorded once. Every page gets a fingerprint.
+FINGERPRINT / PAGE
+
+01 / THE PROBLEM
+Every run pays the model.
+Even when nothing changed.
+01 Flaky end-to-end tests
+02 Model calls on every run
+03 No price per run
+RUN 01 / RUN 02 / RUN 03
+SAME PAGE / SAME BILL
+ILLUSTRATIVE FLOW
+
+02 / THE LOOP
+Record once. Fingerprint. Replay.
+01 RECORD / BROWSER FLOW
+02 FINGERPRINT / PER-PAGE SIGNATURE
+03 REPLAY / CACHE FIRST
+$0.0000 / 0 VISION CALLS / 3 / 3 PASS
+A replay that matches the recorded page makes no model call and costs $0.
+SOURCE / ARGUS README / COST
+
+03 / MEASURED PROOF
+Cold: $0.0014.
+Warm: 0 vision calls.
+gemini-2.5-flash-lite on the 3-task fixture.
+Cold: 3/3 pass, 6 vision calls. Warm: 3/3 pass, 0 vision calls.
+COLD RUN: $0.0014, 3/3 PASS / 6 CALLS
+WARM REPLAY: $0.0000, 3/3 PASS / 0 CALLS
+SOURCE: DOCS/EVALS/2026-09-30.MD / MEASURED 2026-09-30
+REAL PR SURFACE / SEPARATE REVIEW RUN
+A separate review run: 3 findings, $0.000739.
+Source: docs/assets/hero-dark.png
+
+04 / REPLAY FROM CACHE
+A cache hit costs nothing.
+The recorded checkout flow replays with no API key set.
+ARGUS-REVIEWER RUN / RECORDED TERMINAL CAST
+The cast runs argus-reviewer with no provider key set.
+It shows PASS checkout, flow passed, 1/1 tests, and total $0.000000 of a $1.00 budget.
+SOURCE / ARGUS README / DOCS/ASSETS/DEMO/RUN-CACHE-HIT.GIF
+
+05 / THE RULE
+Reproduce before blocking.
+Argus requests changes only for findings it reproduced in a sandbox; anything merely suspected stays advisory.
+REPRODUCED / Request changes
+A finding that fails on head and passes on base is stamped reproduced.
+SUSPECTED / Advisory
+Anything merely suspected stays advisory.
+Blocking on every model suspicion trains a team to ignore the bot.
+THE VERDICT IS WORTH READING BECAUSE IT IS REPRODUCED.
+
+ARGUS / VISION-MODEL E2E
+CACHE HIT. ZERO VISION CALLS.
+Record once. Replay free. Heal only on drift.
+$ npm i -D argus-reviewer-e2e
+$ npx argus-reviewer init
+AGPL-3.0 / SELF-HOSTED / BYOK
+github.com/duketopceo/Argus
+luke-the-duke.com/projects/argus
+FINGERPRINT MATCH
+0 VISION CALLS / $0.0000
+
+DUKETOPCEO / ARGUS
+MEASURED 2026-09-30 / DOCS/EVALS
