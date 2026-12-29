@@ -26,11 +26,12 @@ describe("capability groups", () => {
     for (const id of CAPABILITY_IDS) expect(palette.has(capabilityMeta[id].color), id).toBe(true);
   });
 
-  it("spreads the listed projects evenly: every group holds 4 to 9, none more than twice another", () => {
+  it("spreads the listed projects evenly: every group holds 3 to 9, none more than twice another", () => {
     const listed = projectConfigs.filter(isListedProject);
     const counts = CAPABILITY_IDS.map((id) => listed.filter((p) => p.capability === id).length);
+    // Mobile fell from 4 to 3 when the archived Harbor client was removed.
     for (const [i, n] of counts.entries()) {
-      expect(n, CAPABILITY_IDS[i]).toBeGreaterThanOrEqual(4);
+      expect(n, CAPABILITY_IDS[i]).toBeGreaterThanOrEqual(3);
       expect(n, CAPABILITY_IDS[i]).toBeLessThanOrEqual(9);
     }
     expect(Math.max(...counts)).toBeLessThanOrEqual(2 * Math.min(...counts));
@@ -59,14 +60,14 @@ describe("capability groups", () => {
 describe("capability orbit catalog contract", () => {
   const listed = listedProjects();
 
-  it("has exactly 36 listed projects across seven capability groups", () => {
+  it("has exactly 35 listed projects across seven capability groups", () => {
     expect(CAPABILITY_IDS).toHaveLength(7);
-    expect(listed).toHaveLength(36);
+    expect(listed).toHaveLength(35);
     const counts = CAPABILITY_IDS.map(
       (id) => listed.filter((project) => project.capability === id).length
     );
-    expect(counts).toEqual([4, 5, 6, 6, 5, 4, 6]);
-    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(36);
+    expect(counts).toEqual([4, 5, 6, 6, 5, 3, 6]);
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(35);
   });
 
   it("places every listed project exactly once and excludes components and earlier work", () => {

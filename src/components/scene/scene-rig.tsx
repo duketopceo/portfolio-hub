@@ -137,6 +137,7 @@ export function FitScale({
   rx,
   radiusY,
   marginYPx,
+  paddingX = 2.5,
   overlay,
   children,
 }: {
@@ -145,6 +146,8 @@ export function FitScale({
   radiusY?: number;
   /** Screen-space vertical margin for markers; measured when omitted. */
   marginYPx?: number;
+  /** World-space slack beyond rx; callers with tight radial art lower it. */
+  paddingX?: number;
   overlay?: HTMLElement | null;
   children: ReactNode;
 }) {
@@ -204,7 +207,7 @@ export function FitScale({
   let scale = fitScaleForOrbit({
     viewportWidth: viewport.width,
     stageWidth: size.width,
-    radiusX: rx + 2.5,
+    radiusX: rx + paddingX,
     marginPx,
   });
   if (radiusY !== undefined && radiusY > 0) {

@@ -8,6 +8,7 @@ import {
   capabilityMeta,
   type CapabilityId,
 } from "@/data/capability-meta";
+import { CAPABILITY_PLANETS } from "@/lib/capability-planet";
 import type {
   CapabilityOrbitGroup,
   CapabilityOrbitRepository,
@@ -78,6 +79,7 @@ vi.mock("@/components/scene/planets/Planet", () => ({
   }) => (
     <div
       data-planet=""
+      data-surface={visual.surface}
       data-radius={radius}
       data-rotation-speed={visual.rotationSpeed}
       data-legacy-moons={visual.moons.length}
@@ -141,6 +143,7 @@ function makeGroups(): CapabilityOrbitGroup[] {
     short: capabilityMeta[id].short,
     description: capabilityMeta[id].description,
     count: 2,
+    visual: CAPABILITY_PLANETS[id],
     moons: [makeMoon(id, 1), makeMoon(id, 2)],
     publicMoonCount: 2,
     registry: {
@@ -190,6 +193,10 @@ describe("CapabilityScene", () => {
     });
 
     expect(host.querySelectorAll("[data-planet]")).toHaveLength(7);
+    const surfaces = [...host.querySelectorAll("[data-planet]")].map((node) =>
+      node.getAttribute("data-surface")
+    );
+    expect(new Set(surfaces).size).toBe(7);
     expect(host.querySelectorAll("[data-orbit-group]")).toHaveLength(7);
     expect(host.querySelectorAll("[data-orbit-moon]")).toHaveLength(2);
     expect(

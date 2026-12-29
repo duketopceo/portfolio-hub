@@ -425,17 +425,6 @@ const a0plugins: Motif = () => (
   </g>
 );
 
-const harbor: Motif = () => (
-  <g>
-    {box(60, 30, 200, 120)}
-    {box(76, 44, 110, 22, "rule")}
-    {box(134, 76, 110, 22, "line")}
-    {box(76, 108, 90, 22, "rule")}
-    {path("M84 55 h70 M142 87 h80 M84 119 h50", "rule")}
-    {box(76, 134, 168, 8, "fill")}
-  </g>
-);
-
 const paceGallery: Motif = () => (
   <g>
     {Array.from({ length: 8 }, (_, i) => box(34 + (i % 4) * 64, 34 + Math.floor(i / 4) * 58, 56, 48, i === 5 ? "line" : "rule", `c${i}`))}
@@ -543,7 +532,6 @@ export const SLUG_MOTIFS: Record<string, Motif> = {
   "omarchy-plugins": pluginsBar,
   blip,
   "agent-zero-plugins": a0plugins,
-  "harbor-openrouter-ios-client": harbor,
   "pace-gallery": paceGallery,
   "scooter-ios": scooter,
   "rts-skyrim": rts,

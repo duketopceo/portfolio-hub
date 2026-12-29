@@ -234,7 +234,7 @@ test.describe("Capability navigator acceptance", () => {
     await dropHttpsUpgradeFromDocuments(page);
   });
 
-  test("SSR exposes seven groups, 36 repositories, one fallback, and no canvas", async ({
+  test("SSR exposes seven groups, 35 repositories, one fallback, and no canvas", async ({
     page,
   }) => {
     const response = await page.request.get(navigatorPath);
@@ -246,7 +246,7 @@ test.describe("Capability navigator acceptance", () => {
       )?.[0] ?? "";
 
     expect(navigator).not.toBe("");
-    expect(navigator.match(/data-focus-key="repository:/g)).toHaveLength(36);
+    expect(navigator.match(/data-focus-key="repository:/g)).toHaveLength(35);
     expect(navigator.match(/data-fallback-group=/g)).toHaveLength(7);
     expect(navigator.match(/data-tree="fallback"/g)).toHaveLength(1);
     expect(navigator).not.toContain("<canvas");

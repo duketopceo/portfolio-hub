@@ -121,18 +121,29 @@ export function capabilityGroupGeometry(
   };
 }
 
-const ACTIVE_GROUP_SCALE = 1.3;
-const INACTIVE_GROUP_SCALE = 0.92;
+const ACTIVE_GROUP_SCALE = 1.42;
+const INACTIVE_GROUP_SCALE = 0.88;
 const STAGE_EDGE_MARGIN = 10;
-const RING_BULGE_ALLOWANCE = 1.07;
+const RING_BULGE_ALLOWANCE = 1.09;
 const FIT_EDGE_CLEARANCE = 0.35;
 const MOON_ORBIT_CLEARANCE = 1.4;
 const MOON_ORBIT_VARIATION = 0.7;
 
+/** Radial slack inside FitScale: room for the ring horizon, not a full pill. */
+const FIT_PADDING_X = 0.9;
+
+/** Idle orbit speed (radians/second) and its easing constants. */
+const IDLE_SPIN_RATE = 0.025;
+const SPIN_DAMPING = 2.2;
+const FOCUS_DAMPING = 4.5;
+const CAMERA_DAMPING = 4;
+const PARALLAX_DAMPING = 3;
+
 /**
  * Effective orbit extents for FitScale. Radial labels sit beyond the ring,
  * and the active group/moons scale up with focus, so the legacy body-only
- * radius cannot keep their DOM anchors inside the stage.
+ * radius cannot keep their DOM anchors inside the stage. Each group carries
+ * its own bespoke planet visual; moons never define the landmark.
  */
 export function capabilityFitRadii(
   groups: readonly CapabilityOrbitGroup[],
@@ -142,9 +153,7 @@ export function capabilityFitRadii(
 ): { rx: number; ry: number } {
   let markerRadius = 0;
   for (const group of groups) {
-    const visual = groupVisual(group);
-    if (!visual) continue;
-    const geometry = capabilityGroupGeometry(visual, stageWidth);
+    const geometry = capabilityGroupGeometry(group.visual, stageWidth);
     const moonRadiusMax = group.moons.reduce(
       (largest, moon) => Math.max(largest, moonRadius(moon.visual)),
       0
@@ -277,14 +286,6 @@ export function markerCollisionLanes(
   return offsets;
 }
 
-function groupVisual(group: CapabilityOrbitGroup): SceneBodyVisual | null {
-  return (
-    group.moons.find((moon) => moon.pinned)?.visual ??
-    group.moons[0]?.visual ??
-    null
-  );
-}
-
 export interface CapabilitySceneProps extends CapabilityMarkerHandlers {
   groups: readonly CapabilityOrbitGroup[];
   activeGroupId: CapabilityId | null;
@@ -371,9 +372,8 @@ function CapabilityRig({
   const sphere = useSharedSphereGeometry(quality);
   const activeIndex = groups.findIndex((group) => group.id === activeGroupId);
   const activeGroup = activeIndex >= 0 ? groups[activeIndex] : undefined;
-  const activeVisual = activeGroup ? groupVisual(activeGroup) : null;
-  const activeGeometry = activeVisual
-    ? capabilityGroupGeometry(activeVisual, size.width)
+  const activeGeometry = activeGroup
+    ? capabilityGroupGeometry(activeGroup.visual, size.width)
     : null;
   const fitRadii = useMemo(
     () => capabilityFitRadii(groups, rx, rz, size.width),
@@ -388,9 +388,8 @@ function CapabilityRig({
   const rig = useRef({
     focus: 0,
     flex: 0,
-    x: 0,
-    z: 0,
     spin: 0,
+    spinRate: IDLE_SPIN_RATE,
     orbitTime: 0,
     parallaxX: 0,
     parallaxY: 0,
@@ -459,7 +458,7 @@ function CapabilityRig({
       }
     };
     solve();
-    const interval = window.setInterval(solve, 200);
+    const interval = window.setInterval(solve, 120);
     const observer =
       typeof ResizeObserver === "undefined"
         ? null
@@ -484,65 +483,61 @@ function CapabilityRig({
     const current = rig.current;
     const hasFocus = activeIndex >= 0;
     const target = hasFocus ? 1 : 0;
-    current.focus = dampValue(current.focus, target, 3.5, dt);
-    current.flex = dampValue(current.flex, target, 3.5, dt);
-    // Hold the rig still while a planet/moon is under pointer or keyboard
-    // interaction. Moving targets make the revealed moons hard to reach and
-    // click; the damped focus/flex transition still follows the pointer.
-    if (!motionPaused && !hasFocus) {
-      current.spin += dt * 0.025;
-      current.orbitTime += dt;
-    }
+    current.focus = dampValue(current.focus, target, FOCUS_DAMPING, dt);
+    current.flex = dampValue(current.flex, target, FOCUS_DAMPING, dt);
+    // Ease the orbit to a stop while a planet or moon is focused, then ease
+    // it back up on release. An instant stop read as a jolt; a damped rate
+    // keeps the ring breathing without moving the revealed moons.
+    const spinTarget = !motionPaused && !hasFocus ? IDLE_SPIN_RATE : 0;
+    current.spinRate = dampValue(current.spinRate, spinTarget, SPIN_DAMPING, dt);
+    // Freeze the angle on focus so a hovered planet stays under the pointer;
+    // the rate itself still eases for a smooth restart on release.
+    if (!hasFocus) current.spin += dt * current.spinRate;
+    if (!motionPaused && !hasFocus) current.orbitTime += dt;
 
     const activeSlot = hasFocus ? slots[activeIndex] : undefined;
     const activeBaseAngle = activeSlot?.angle ?? 0;
-    const activeRing = activeSlot ? ringScale(activeSlot.ring) : 1;
-    const activeAngle = activeBaseAngle + current.spin;
-    const targetX = activeSlot
-      ? rx * activeRing * Math.cos(activeAngle)
-      : 0;
-    const targetZ = activeSlot
-      ? rz * activeRing * Math.sin(activeAngle)
-      : 0;
-    current.x = dampValue(current.x, targetX, 3.5, dt);
-    current.z = dampValue(current.z, targetZ, 3.5, dt);
     current.parallaxX = dampValue(
       current.parallaxX,
-      frame.pointer.x * 1.1,
-      2.5,
+      frame.pointer.x * 0.9,
+      PARALLAX_DAMPING,
       dt
     );
     current.parallaxY = dampValue(
       current.parallaxY,
-      frame.pointer.y * 0.7,
-      2.5,
+      frame.pointer.y * 0.6,
+      PARALLAX_DAMPING,
       dt
     );
 
+    // Keep the orbit centred: any pan or dolly pushes far-side markers past
+    // FitScale's envelope. The active body's scale and ring flex carry the zoom.
     cameraTarget.set(
-      current.x * 0.25 + current.parallaxX,
-      14 + current.focus * 2 + current.parallaxY,
-      26 - current.focus * 9
+      current.parallaxX,
+      14 + current.focus * 0.8 + current.parallaxY,
+      26 - current.focus * 2.4
     );
     frame.camera.position.x = dampValue(
       frame.camera.position.x,
       cameraTarget.x,
-      3.5,
+      CAMERA_DAMPING,
       dt
     );
     frame.camera.position.y = dampValue(
       frame.camera.position.y,
       cameraTarget.y,
-      3.5,
+      CAMERA_DAMPING,
       dt
     );
     frame.camera.position.z = dampValue(
       frame.camera.position.z,
       cameraTarget.z,
-      3.5,
+      CAMERA_DAMPING,
       dt
     );
-    lookTarget.set(current.x * 0.35, 0, current.z * 0.35);
+    // Hold the orbit at frame centre: a moving camera would push markers off
+    // the stage and make neighbouring groups harder to reach.
+    lookTarget.set(0, 0, 0);
     frame.camera.lookAt(lookTarget);
 
     groups.forEach((group, index) => {
@@ -615,7 +610,7 @@ function CapabilityRig({
   });
 
   return (
-    <FitScale rx={fitRadii.rx} radiusY={fitRadii.ry}>
+    <FitScale rx={fitRadii.rx} radiusY={fitRadii.ry} paddingX={FIT_PADDING_X}>
       <Star>
         <lineLoop ref={ringRef} geometry={ringGeometry} frustumCulled={false}>
           <lineBasicMaterial
@@ -626,8 +621,7 @@ function CapabilityRig({
           />
         </lineLoop>
         {groups.map((group, index) => {
-          const visual = groupVisual(group);
-          if (!visual) return null;
+          const visual = group.visual;
           const geometry = capabilityGroupGeometry(visual, size.width);
           const renderVisual = {
             ...visual,
@@ -774,7 +768,7 @@ function RepositoryMoon({
 
 /** Exposed for tests: the ring's damped bulge is shared with the camera. */
 export function ringBulge(flex: number, theta: number, activeAngle: number): number {
-  return 1 + 0.07 * flex * Math.cos(theta - activeAngle);
+  return 1 + 0.09 * flex * Math.cos(theta - activeAngle);
 }
 
 /** Exposed for tests: active moons are repository records, not legacy labels. */

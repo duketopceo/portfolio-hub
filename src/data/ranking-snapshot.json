@@ -234,16 +234,6 @@
       }
     },
     {
-      "slug": "harbor-openrouter-ios-client",
-      "score": 92,
-      "inputs": {
-        "stars": 0,
-        "commits": 9,
-        "lastPush": "2026-11-05T17:35:20Z",
-        "hasRelease": false
-      }
-    },
-    {
       "slug": "keytypist",
       "score": 92,
       "inputs": {

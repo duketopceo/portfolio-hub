@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { CAPABILITY_PLANETS } from "@/lib/capability-planet";
 import {
   CAPABILITY_IDS,
   capabilityMeta,
@@ -11,8 +12,8 @@ import { RANKING_PINS } from "@/data/ranking-pins";
 import { listedProjects } from "@/lib/catalog";
 import { isProjectLive, projectLiveHref } from "@/lib/deployments";
 import { publicGithubUrl } from "@/lib/github-public-url";
-import { PLANET_SURFACES } from "@/lib/planet-spec";
 import { resolvePlanetVisual, type OrbitVisualTier } from "@/lib/planet-visual";
+import { sceneBodyVisualSchema, type SceneBodyVisual } from "@/lib/scene-visual";
 import { rankProjects } from "@/lib/ranking";
 import type { EnrichedProject, ProjectConfig } from "@/lib/types";
 
@@ -30,35 +31,7 @@ import type { EnrichedProject, ProjectConfig } from "@/lib/types";
  * from `orbit-interaction.ts`.
  */
 
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected a #RRGGBB colour");
-
-/** Visual primitives only: no legacy moon labels, hrefs, or URLs. */
-export const sceneBodyVisualSchema = z.strictObject({
-  surface: z.enum(PLANET_SURFACES),
-  palette: z.tuple([hex, hex, hex]),
-  seed: z.number().int(),
-  tilt: z.number(),
-  rotationSpeed: z.number(),
-  atmosphere: z.strictObject({
-    strength: z.number(),
-    color: hex,
-  }),
-  size: z.enum(["xs", "sm", "md", "lg", "xl"]),
-  shape: z.enum(["sphere", "hex", "diamond", "cube"]),
-  color: hex,
-  rings: z.array(
-    z.strictObject({
-      color: hex,
-      opacity: z.number(),
-      tilt: z.number(),
-      inner: z.number(),
-      outer: z.number(),
-      bands: z.number().int(),
-    })
-  ),
-});
-
-export type SceneBodyVisual = z.infer<typeof sceneBodyVisualSchema>;
+export { sceneBodyVisualSchema, type SceneBodyVisual } from "@/lib/scene-visual";
 
 export const capabilityOrbitActionSchema = z.strictObject({
   kind: z.enum(["dossier", "source", "live"]),
@@ -93,6 +66,7 @@ export const capabilityOrbitGroupSchema = z.strictObject({
   short: z.string().min(1),
   description: z.string().min(1),
   count: z.number().int().nonnegative(),
+  visual: sceneBodyVisualSchema,
   moons: z.array(capabilityOrbitRepositorySchema),
   publicMoonCount: z.number().int().nonnegative(),
   registry: z.strictObject({
@@ -256,6 +230,7 @@ export function buildCapabilityOrbit(
       short: meta.short,
       description: meta.description,
       count: inGroup.length,
+      visual: CAPABILITY_PLANETS[id],
       moons: inGroup.map((project) =>
         buildRepository(project, id, inGroup.length, pinSet.has(project.slug))
       ),

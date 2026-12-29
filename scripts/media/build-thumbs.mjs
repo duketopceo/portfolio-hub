@@ -64,7 +64,6 @@ const SPECS = {
   "omarchy-plugins": { kind: "img", file: "omarchy-plugins/plugins/io.github.duketopceo.bumblebee/preview.png", label: "plugin preview", filter: MUTE },
   "openrouter-usage": { kind: "img", file: "openrouter_usage/docs/social.png", label: "README image", filter: MUTE },
   "helm-qmk-macropad": { kind: "img", file: "helm-qmk-macropad/cad/preview_plate.png", label: "CAD render", filter: "grayscale(1) brightness(0.75)" },
-  "harbor-openrouter-ios-client": { kind: "poster", label: "generated poster" },
   "agent-zero-plugins": { kind: "poster", label: "generated poster" },
   "rts-skyrim": { kind: "poster", label: "generated poster" },
   "scooter-ios": { kind: "poster", label: "generated poster" },

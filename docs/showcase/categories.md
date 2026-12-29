@@ -55,7 +55,6 @@ Groups carry no colour (owner decision, 2026-11-15). A group is told apart by it
 | `portfolio-hub` | `products` | `platforms-web` | This website; it was in Products. |
 | `tallyline` | `products` | `platforms-web` | Hosted agent-native issue tracker; it was in Products. |
 | `cairn` | `products` | `mobile-apps` | iPhone study app; it was in Products. |
-| `harbor-openrouter-ios-client` | `products` | `mobile-apps` | iPhone OpenRouter client; it was in Products. |
 | `kate` | `products` | `mobile-apps` | iPhone app built and signed on Linux; it was in Products. |
 | `scooter-ios` | `products` | `mobile-apps` | iPhone Bluetooth remote; it was in Products. |
 | `dixi` | `products` | `hardware-sim` | Camera-and-projector installation; it was in Products. |

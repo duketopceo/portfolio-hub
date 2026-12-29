@@ -142,6 +142,9 @@
 @media (min-width: 1024px) and (orientation: landscape) {
   .landing {
     grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+    /* One fixed row: tall fallback content scrolls inside the map column
+       instead of stretching the row and pushing the hero below the fold. */
+    grid-template-rows: minmax(0, 1fr);
     height: calc(100svh - var(--site-header-h));
     min-height: 40rem;
   }
@@ -168,6 +171,8 @@
   .landing__map {
     order: 2;
     height: 100%;
+    min-height: 0;
+    overflow: clip;
     padding: var(--space-control-1) var(--space-micro-2);
   }
 
