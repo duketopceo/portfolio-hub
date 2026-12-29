@@ -170,7 +170,7 @@
     {
       "id": "home.cta.all-projects",
       "surface": "/",
-      "control": "All-projects CTA below flagships",
+      "control": "All-projects CTA below selected work",
       "source": "src/app/page.tsx",
       "baseline": {
         "event": "home-cta",
@@ -203,18 +203,15 @@
         "renderedInBaseline": true
       },
       "migration": {
-        "status": "survives",
-        "event": "home-cta",
-        "properties": {
-          "target": "hire"
-        },
-        "destination": "/hire"
+        "status": "retired",
+        "approvedRemoval": true,
+        "note": "U5 replaced the closing hire CTA with email, résumé, and About actions."
       }
     },
     {
       "id": "home.cta.about",
       "surface": "/",
-      "control": "Closing about CTA",
+      "control": "Contact about CTA",
       "source": "src/app/page.tsx",
       "baseline": {
         "event": "home-cta",
@@ -360,20 +357,16 @@
         "renderedInBaseline": true
       },
       "migration": {
-        "status": "survives",
-        "event": "lead-card-open",
-        "properties": {
-          "slug": "project slug",
-          "kind": "video | dossier"
-        },
-        "destination": "/projects/{slug} or /projects/{slug}#video when kind=video"
+        "status": "retired",
+        "approvedRemoval": true,
+        "note": "U5 replaced homepage lead cards with editorial ProjectRow entries; /projects keeps its preserved protocol."
       }
     },
     {
       "id": "home.signal.project",
       "surface": "/",
-      "control": "Engineering-signal project link",
-      "source": "src/components/SignalGlance.tsx",
+      "control": "Current-activity project link",
+      "source": "src/components/design/ActivityLedger.tsx",
       "baseline": {
         "event": "signal-project",
         "properties": {
@@ -396,8 +389,8 @@
     {
       "id": "home.signal.more",
       "surface": "/",
-      "control": "More-moving signal link",
-      "source": "src/components/SignalGlance.tsx",
+      "control": "More-moving activity link",
+      "source": "src/components/design/ActivityLedger.tsx",
       "baseline": {
         "event": "signal-more-moving",
         "properties": {},

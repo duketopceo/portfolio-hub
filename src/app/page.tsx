@@ -3,15 +3,34 @@ import { getEnrichedProjects } from "@/lib/github";
 import { leadProjects, rankProjects } from "@/lib/ranking";
 import { getSignalActivity } from "@/lib/github-activity";
 import { buildSignalSummary } from "@/lib/signal-summary";
-import { SignalGlance } from "@/components/SignalGlance";
-import ProjectCard from "@/components/ProjectCard";
 import CapabilityOrbit from "@/components/capability-orbit/CapabilityOrbit";
 import { buildCapabilityOrbit } from "@/lib/capability-orbit";
 import { basics, coreStack } from "@/data/resume";
 import { GITHUB_URL } from "@/data/site-nav";
-import { ActionRow, PageShell, SectionHeading } from "@/components/design";
+import {
+  capabilityMeta,
+  type CapabilityId,
+} from "@/data/capability-meta";
+import {
+  ActionRow,
+  ActivityLedger,
+  ContactClose,
+  EvidenceTable,
+  PageShell,
+  ProjectRow,
+  SectionHeading,
+} from "@/components/design";
 
 export const revalidate = 3600;
+
+const HOME_CAPABILITIES: ReadonlyArray<{
+  id: CapabilityId;
+  projectSlugs: readonly string[];
+}> = [
+  { id: "evals-routing", projectSlugs: ["orchestral", "argus"] },
+  { id: "retrieval-memory", projectSlugs: ["kurultai"] },
+  { id: "agents-computer-use", projectSlugs: ["open-computer"] },
+];
 
 export default async function Home() {
   const [all, activity] = await Promise.all([
@@ -36,6 +55,16 @@ export default async function Home() {
   // The first screen's proof: the first flagship that carries a measured result.
   const proofProject = flagships.find((p) => (p.measured ?? []).length > 0);
   const proof = proofProject?.measured?.[0];
+  const measuredProjects = ranked.filter(
+    (project) => (project.measured ?? []).length > 0
+  );
+  const capabilityRows = HOME_CAPABILITIES.map((capability) => ({
+    ...capability,
+    projects: capability.projectSlugs.flatMap((slug) => {
+      const project = all.find((candidate) => candidate.slug === slug);
+      return project ? [project] : [];
+    }),
+  }));
   const { city, region } = basics.location;
 
   return (
@@ -108,18 +137,17 @@ export default async function Home() {
       </section>
 
       <PageShell className="home-flow" measure="wide">
-        {/* 2 — the four flagships, then the way into everything else */}
-        <section className="home-work" aria-labelledby="home-flagships-heading">
-          <SectionHeading
-            eyebrow="Flagship work"
-            title={<span id="home-flagships-heading">Four projects, measured</span>}
-            description="Each one has a case study, the source, and a number from a recorded run where one exists."
-          />
-          <div className="lead-grid">
-            {flagships.map((p, i) => (
-              <ProjectCard key={p.slug} project={p} variant="flagship" rank={i + 1} />
-            ))}
-          </div>
+        {/* 2 — the four pinned projects, then the way into everything else */}
+        <section className="home-work" aria-labelledby="home-work-heading">
+          <SectionHeading id="home-work-heading" title="Selected work" />
+          {flagships.map((project, index) => (
+            <ProjectRow
+              key={project.slug}
+              project={project}
+              rank={index + 1}
+              evidence={[]}
+            />
+          ))}
           <Link
             href="/projects"
             className="detail-cta detail-cta--secondary home-work__all"
@@ -130,41 +158,128 @@ export default async function Home() {
           </Link>
         </section>
 
-        {/* 3 — compact activity strip */}
-        <section
-          className="home-transmissions"
-          aria-labelledby="home-transmissions-heading"
-        >
-          <div className="home-section__head">
-            <h2 id="home-transmissions-heading">Recent engineering signal</h2>
+        {/* 3 — every recorded measurement, grouped under its project */}
+        <section className="home-proof" aria-labelledby="home-proof-heading">
+          <SectionHeading id="home-proof-heading" title="Measured proof" />
+          <div className="home-proof__groups">
+            {measuredProjects.map((project) => {
+              const headingId = `home-proof-${project.slug}-heading`;
+              return (
+                <section
+                  key={project.slug}
+                  className="home-proof__group"
+                  aria-labelledby={headingId}
+                  data-evidence-project={project.slug}
+                >
+                  <h3 id={headingId} className="home-proof__project">
+                    {project.displayName}
+                  </h3>
+                  <EvidenceTable
+                    records={project.measured}
+                    ariaLabel={`${project.displayName} measured evidence`}
+                  />
+                </section>
+              );
+            })}
           </div>
-          <SignalGlance summary={signal} />
         </section>
 
-        {/* 4 — closing action */}
-        <section className="home-close" aria-label="Next steps">
-          <p className="home-close__line">
-            Hiring for applied AI or agent infrastructure?
-          </p>
-          <ActionRow>
-            <Link
-              href="/hire"
-              className="detail-cta"
-              data-umami-event="home-cta"
-              data-umami-event-target="hire"
-            >
-              Work with me →
-            </Link>
-            <Link
-              href="/about"
-              className="detail-cta detail-cta--secondary"
-              data-umami-event="home-cta"
-              data-umami-event-target="about"
-            >
-              About
-            </Link>
-          </ActionRow>
+        {/* 4 — the three capabilities the selected work supports */}
+        <section
+          className="home-capabilities"
+          aria-labelledby="home-capabilities-heading"
+        >
+          <SectionHeading
+            id="home-capabilities-heading"
+            title="Capabilities"
+          />
+          <div className="home-capabilities__rows">
+            {capabilityRows.map((capability) => {
+              const meta = capabilityMeta[capability.id];
+              return (
+                <article
+                  key={capability.id}
+                  className="home-capability"
+                  data-capability={capability.id}
+                >
+                  <h3 className="home-capability__title">{meta.label}</h3>
+                  <p className="home-capability__description">
+                    {meta.description}
+                  </p>
+                  <ul
+                    className="home-capability__projects"
+                    aria-label={`${meta.label} projects`}
+                  >
+                    {capability.projects.map((project) => (
+                      <li key={project.slug}>
+                        <Link href={`/projects/${project.slug}`}>
+                          {project.displayName}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              );
+            })}
+          </div>
         </section>
+
+        {/* 5 — public activity with an honest fallback and as-of date */}
+        <section
+          className="home-activity"
+          aria-labelledby="home-activity-heading"
+        >
+          <SectionHeading
+            id="home-activity-heading"
+            title="Current activity"
+          />
+          <ActivityLedger
+            summary={signal}
+            fallback={
+              <Link href="/projects">
+                All {publicCount} public projects →
+              </Link>
+            }
+          />
+        </section>
+
+        {/* 6 — closing action */}
+        <ContactClose
+          id="home-contact"
+          eyebrow="Contact"
+          title="Start the engagement"
+          actions={
+            <>
+              <a
+                href={`mailto:${basics.email}`}
+                className="detail-cta"
+                data-umami-event="contact-email"
+                data-umami-event-source="home"
+              >
+                Email {basics.email}
+              </a>
+              <Link
+                href="/resume"
+                className="detail-cta detail-cta--secondary"
+                data-umami-event="home-cta"
+                data-umami-event-target="resume"
+              >
+                View web résumé
+              </Link>
+              <Link
+                href="/about"
+                className="detail-cta detail-cta--secondary"
+                data-umami-event="home-cta"
+                data-umami-event-target="about"
+              >
+                About
+              </Link>
+            </>
+          }
+        >
+          Send the role, scope, and decision timeline. The portfolio carries the
+          technical evidence; email starts the conversation.
+        </ContactClose>
       </PageShell>
     </div>
   );

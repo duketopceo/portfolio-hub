@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import Link from "next/link";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -113,5 +114,18 @@ describe("ActivityLedger", () => {
     expect(html).toContain("Source:");
     expect(html).toContain('dateTime="2026-12-29T01:00:00.000Z"');
     expect(html).toContain("2026-12-29");
+  });
+
+  it("keeps project, more, and fallback links at least 45px wide", () => {
+    const css = readFileSync("src/app/design-system/primitives.css", "utf8");
+    const targetRule = css.match(
+      /\.ds-activity-ledger__project,\s*\.ds-activity-ledger__more,\s*\.ds-activity-ledger__fallback a\s*\{([^}]*)\}/,
+    );
+
+    expect(targetRule, "shared ActivityLedger tap-target rule").not.toBeNull();
+    expect(targetRule?.[1]).toMatch(/display:\s*inline-flex/);
+    expect(targetRule?.[1]).toMatch(/align-items:\s*center/);
+    expect(targetRule?.[1]).toMatch(/min-width:\s*2\.8125rem/);
+    expect(targetRule?.[1]).toMatch(/min-height:\s*2\.75rem/);
   });
 });
