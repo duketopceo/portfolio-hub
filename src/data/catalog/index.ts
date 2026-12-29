@@ -38,39 +38,45 @@ import entry35 from "./military-hardware-db.json";
 import entry36 from "./omarchy-agents.json";
 import entry37 from "./omarchy-bumblebee.json";
 import entry38 from "./omarchy-connections.json";
-import entry39 from "./omarchy-fan.json";
-import entry40 from "./omarchy-nexus.json";
-import entry41 from "./omarchy-numbat.json";
-import entry42 from "./omarchy-plugins.json";
-import entry43 from "./omarchy-power.json";
-import entry44 from "./omarchy-pplx.json";
-import entry45 from "./omarchy-standby.json";
-import entry46 from "./omarchy-ticker.json";
-import entry47 from "./omarchy-wisp.json";
-import entry48 from "./omaseal.json";
-import entry49 from "./open-computer.json";
-import entry50 from "./openrouter-usage.json";
-import entry51 from "./openrouter.json";
-import entry52 from "./optimezer.json";
-import entry53 from "./orchestral.json";
-import entry54 from "./pace-gallery.json";
-import entry55 from "./pace-server.json";
-import entry56 from "./personal-blog.json";
-import entry57 from "./pinetree-solari-demo.json";
-import entry58 from "./portfolio-hub.json";
-import entry59 from "./project-atlas.json";
-import entry60 from "./quiz-the-best.json";
-import entry61 from "./reactor-sim.json";
-import entry62 from "./rts-skyrim.json";
-import entry63 from "./scooter-ios.json";
-import entry64 from "./series65-study-app.json";
-import entry65 from "./skyguard-ai.json";
-import entry66 from "./snapdex.json";
-import entry67 from "./tallyline.json";
-import entry68 from "./trading-bot.json";
-import entry69 from "./void-sleep.json";
-import entry70 from "./wisp.json";
-import entry71 from "./wordink.json";
+import entry39 from "./omarchy-copyq.json";
+import entry40 from "./omarchy-fan.json";
+import entry41 from "./omarchy-homeindex.json";
+import entry42 from "./omarchy-neo.json";
+import entry43 from "./omarchy-netline.json";
+import entry44 from "./omarchy-nexus.json";
+import entry45 from "./omarchy-nordvpn.json";
+import entry46 from "./omarchy-numbat.json";
+import entry47 from "./omarchy-plugins.json";
+import entry48 from "./omarchy-power.json";
+import entry49 from "./omarchy-pplx.json";
+import entry50 from "./omarchy-screenshots.json";
+import entry51 from "./omarchy-standby.json";
+import entry52 from "./omarchy-ticker.json";
+import entry53 from "./omarchy-wisp.json";
+import entry54 from "./omaseal.json";
+import entry55 from "./open-computer.json";
+import entry56 from "./openrouter-usage.json";
+import entry57 from "./openrouter.json";
+import entry58 from "./optimezer.json";
+import entry59 from "./orchestral.json";
+import entry60 from "./pace-gallery.json";
+import entry61 from "./pace-server.json";
+import entry62 from "./personal-blog.json";
+import entry63 from "./pinetree-solari-demo.json";
+import entry64 from "./portfolio-hub.json";
+import entry65 from "./project-atlas.json";
+import entry66 from "./quiz-the-best.json";
+import entry67 from "./reactor-sim.json";
+import entry68 from "./rts-skyrim.json";
+import entry69 from "./scooter-ios.json";
+import entry70 from "./series65-study-app.json";
+import entry71 from "./skyguard-ai.json";
+import entry72 from "./snapdex.json";
+import entry73 from "./tallyline.json";
+import entry74 from "./trading-bot.json";
+import entry75 from "./void-sleep.json";
+import entry76 from "./wisp.json";
+import entry77 from "./wordink.json";
 
 /** Raw catalog entries; `src/data/projects.ts` validates them with the zod schema. */
 export const catalogEntries: readonly unknown[] = [
@@ -146,4 +152,10 @@ export const catalogEntries: readonly unknown[] = [
   entry69,
   entry70,
   entry71,
+  entry72,
+  entry73,
+  entry74,
+  entry75,
+  entry76,
+  entry77,
 ];

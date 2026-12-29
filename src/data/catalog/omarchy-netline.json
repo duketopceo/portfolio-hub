@@ -1,0 +1,34 @@
+{
+  "slug": "omarchy-netline",
+  "order": 81,
+  "curated": {
+    "parentSlug": "omarchy-plugins",
+    "displayName": "Netline",
+    "tagline": "Network lineage tracker for the Omarchy bar",
+    "description": "Passive network lineage widget that reads kernel conntrack state to attribute traffic to processes, flags outliers, and provides lightweight hex-map and arc-map views.",
+    "category": "apps",
+    "type": "app",
+    "featured": false,
+    "techStack": [
+      "Python",
+      "Quickshell",
+      "Omarchy",
+      "conntrack"
+    ],
+    "private": false,
+    "highlights": [
+      "Process-to-destination attribution from conntrack",
+      "Outlier flags directly in the bar",
+      "Hex and arc maps without packet capture"
+    ],
+    "architecture": "conntrack → process attribution → outlier model → bar glyph and map views",
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    }
+  },
+  "github": {
+    "repoName": "omarchy-netline",
+    "owner": "duketopceo"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "slug": "omarchy-copyq",
+  "order": 77,
+  "curated": {
+    "parentSlug": "omarchy-plugins",
+    "displayName": "CopyQ Clipboard",
+    "tagline": "Paste-like clipboard overlay backed by stock CopyQ",
+    "description": "Omarchy clipboard picker that keeps history and MCP in stock CopyQ while following the active Omarchy theme through Quickshell Commons.",
+    "category": "apps",
+    "type": "app",
+    "featured": false,
+    "techStack": [
+      "Python",
+      "Quickshell",
+      "CopyQ",
+      "Omarchy"
+    ],
+    "private": false,
+    "highlights": [
+      "Theme-aware clipboard picker overlay",
+      "Stock CopyQ history and MCP integration",
+      "Hyprland bindings for history and silent-next paste"
+    ],
+    "architecture": "Hyprland shortcut → Quickshell overlay → stock CopyQ daemon",
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    }
+  },
+  "github": {
+    "repoName": "omarchy-copyq",
+    "owner": "duketopceo"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "slug": "omarchy-screenshots",
+  "order": 80,
+  "curated": {
+    "parentSlug": "omarchy-plugins",
+    "displayName": "Screenshots",
+    "tagline": "Unified screenshot sink for Omarchy",
+    "description": "Saves fullscreen and area captures into dated folders under ~/Pictures/Screenshots and appends one timestamped line per capture to a shared INDEX.md log.",
+    "category": "apps",
+    "type": "library",
+    "featured": false,
+    "techStack": [
+      "Shell",
+      "Omarchy",
+      "Hyprland",
+      "grim"
+    ],
+    "private": false,
+    "highlights": [
+      "Dated screenshot folders with timestamped filenames",
+      "One shared INDEX.md capture log",
+      "Fullscreen, region, open, and note commands"
+    ],
+    "architecture": "Hyprland binding → screenshot-sink → grim/slurp capture + INDEX.md append",
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    }
+  },
+  "github": {
+    "repoName": "omarchy-screenshots",
+    "owner": "duketopceo"
+  }
+}

@@ -61,7 +61,17 @@ describe("U3 catalog restructure", () => {
   });
 
   it("components resolve under their parents", () => {
-    expect(componentsOf("omarchy-plugins").length).toBe(10);
+    expect(componentsOf("omarchy-plugins").length).toBe(16);
+    expect(componentsOf("omarchy-plugins").map((p) => p.slug)).toEqual(
+      expect.arrayContaining([
+        "omarchy-copyq",
+        "omarchy-homeindex",
+        "omarchy-neo",
+        "omarchy-netline",
+        "omarchy-nordvpn",
+        "omarchy-screenshots",
+      ])
+    );
     expect(componentsOf("agent-zero-plugins").length).toBe(7);
     expect(componentsOf("wisp").map((p) => p.slug)).toEqual(["omarchy-wisp"]);
     expect(componentsOf("kate").map((p) => p.slug)).toEqual(["kate-ios"]);

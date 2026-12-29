@@ -1,0 +1,34 @@
+{
+  "slug": "omarchy-nordvpn",
+  "order": 78,
+  "curated": {
+    "parentSlug": "omarchy-plugins",
+    "displayName": "NordVPN",
+    "tagline": "Binary NordVPN switch for the Omarchy bar",
+    "description": "Bar widget where the glyph is the switch. Clicking while off opens a country, city, and recommended-server picker; clicking while on disconnects. Connected details and a kill-switch toggle sit behind it.",
+    "category": "apps",
+    "type": "app",
+    "featured": false,
+    "techStack": [
+      "QML",
+      "Omarchy",
+      "NordVPN",
+      "Quickshell"
+    ],
+    "private": false,
+    "highlights": [
+      "One-click connect and disconnect from the bar",
+      "Country → city → recommended-server picker",
+      "Connection details and kill-switch toggle"
+    ],
+    "architecture": "Omarchy bar widget → NordVPN CLI → network state and server picker",
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    }
+  },
+  "github": {
+    "repoName": "omarchy-nordvpn",
+    "owner": "duketopceo"
+  }
+}

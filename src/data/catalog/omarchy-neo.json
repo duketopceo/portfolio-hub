@@ -1,0 +1,34 @@
+{
+  "slug": "omarchy-neo",
+  "order": 76,
+  "curated": {
+    "parentSlug": "omarchy-plugins",
+    "displayName": "Neo",
+    "tagline": "BrowserOS sidecar status and control in the Omarchy bar",
+    "description": "Bar status and control widget for the local BrowserOS neo sidecar. It reports systemd user-unit state, bound CDP, shim, and MCP ports, real MCP initialize health, and start or restart controls.",
+    "category": "apps",
+    "type": "app",
+    "featured": false,
+    "techStack": [
+      "QML",
+      "Omarchy",
+      "BrowserOS",
+      "MCP"
+    ],
+    "private": false,
+    "highlights": [
+      "Per-unit state and bound-port checks for the sidecar",
+      "Real MCP initialize health instead of socket-only status",
+      "Start and restart controls with the MCP endpoint copy action"
+    ],
+    "architecture": "Omarchy bar widget → systemd user units and port probes → MCP initialize health check → control actions",
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    }
+  },
+  "github": {
+    "repoName": "omarchy-neo",
+    "owner": "duketopceo"
+  }
+}

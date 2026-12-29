@@ -57,7 +57,7 @@ export const retiredSlugs: RetiredSlug[] = [
   { from: "nem-stock-pitch", to: "/projects", reason: "removed" },
   { from: "dayflow-screenshots", to: "/projects", reason: "removed" },
   { from: "server-cluster", to: "/projects", reason: "removed" },
-  { from: "omarchy-neo", to: "/projects", reason: "removed" },
+  { from: "omarchy-neo", to: "/projects/omarchy-plugins", reason: "merged" },
   { from: "bartlett-data-platform", to: "/projects", reason: "removed" },
   { from: "bartlett-permits", to: "/projects", reason: "removed" },
   { from: "pace-grafana-dashboards", to: "/projects", reason: "removed" },
