@@ -3,20 +3,15 @@ import FilterBar from "@/components/FilterBar";
 import { toClientProject } from "@/lib/client-project";
 import { PageHeader, PageShell, SectionHeading } from "@/components/design";
 import { rankProjects } from "@/lib/ranking";
-import GravityMap from "@/components/GravityMap";
-import { toGravityInput } from "@/lib/gravity-map";
 import { earlierWork } from "@/lib/catalog";
 import { publicGithubUrl } from "@/lib/github-public-url";
 
-/** Year each archived repo was created (GitHub createdAt, 2026-10-20 audit). */
-const EARLIER_WORK_YEAR: Record<string, number> = {
-  "ai-debate-arena": 2026,
-  "finance-frenzy": 2025,
-  "quiz-the-best": 2025,
-  "etl-pipeline": 2025,
-  "chronicle-weaver": 2025,
-  "collaborative-essay": 2026,
-};
+/** UTC year from the bot-owned catalog creation date; never invent one. */
+function earlierWorkYear(repoCreatedAt: string | undefined): string {
+  if (!repoCreatedAt) return "Unknown";
+  const date = new Date(`${repoCreatedAt}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? "Unknown" : String(date.getUTCFullYear());
+}
 
 export const revalidate = 3600;
 
@@ -39,20 +34,12 @@ export default async function ProjectsPage() {
   return (
     <PageShell>
       <PageHeader
-        metadata={[
-          { content: "Archive" },
-          { content: `${clientProjects.length} public projects` },
-        ]}
+        metadata={[{ content: `${clientProjects.length} public projects` }]}
         title="Work"
-        lede="Every public project in one place. Search by name or stack, or filter by capability and status."
+        lede="Search and filter every public project by capability, status, or stack."
       />
 
       <FilterBar projects={clientProjects} privateCount={privateCount} />
-
-      <details className="projects-map">
-        <summary className="catalog-small__summary">Map view</summary>
-        <GravityMap projects={toGravityInput(ranked)} />
-      </details>
 
       <section
         id="earlier-work"
@@ -82,7 +69,7 @@ export default async function ProjectsPage() {
                   <tr key={p.slug}>
                     <th scope="row">{p.displayName}</th>
                     <td>{p.tagline}</td>
-                    <td>{EARLIER_WORK_YEAR[p.slug] ?? "—"}</td>
+                    <td>{earlierWorkYear(p.repoCreatedAt)}</td>
                     <td>
                       {href && (
                         <a
