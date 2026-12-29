@@ -316,6 +316,64 @@ describe("CapabilityScene", () => {
     }
   });
 
+  it("locks the pointed group label while placing new moon labels around it", () => {
+    const boxes: MarkerLaneBox[] = [
+      { key: "group:evals-routing", top: 200, left: 120, width: 126, height: 44 },
+      { key: "group:retrieval-memory", top: 200, left: 120, width: 150, height: 44 },
+      { key: "repository:argus", top: 200, left: 120, width: 133, height: 44 },
+      { key: "repository:orchestral", top: 196, left: 120, width: 163, height: 44 },
+    ];
+    const offsets = markerCollisionLanes(boxes, 640, 4, {
+      locked: { "group:evals-routing": -36 },
+    });
+
+    expect(offsets.get("group:evals-routing")).toBe(-36);
+    const rects = boxes.map((box) => ({
+      key: box.key,
+      left: box.left,
+      right: box.left + box.width,
+      top: box.top + (offsets.get(box.key) ?? 0),
+      bottom: box.top + (offsets.get(box.key) ?? 0) + box.height,
+    }));
+    for (const rect of rects) {
+      expect(rect.top, rect.key).toBeGreaterThanOrEqual(8);
+      expect(rect.bottom, rect.key).toBeLessThanOrEqual(640 - 8);
+    }
+    for (let index = 0; index < rects.length; index += 1) {
+      for (let other = index + 1; other < rects.length; other += 1) {
+        const a = rects[index];
+        const b = rects[other];
+        const intersects =
+          a.left < b.right &&
+          a.right > b.left &&
+          a.top < b.bottom &&
+          a.bottom > b.top;
+        expect(intersects, `${a.key} overlaps ${b.key}`).toBe(false);
+      }
+    }
+  });
+
+  it("keeps a locked marker stable when the dense fallback packs neighbors", () => {
+    const boxes: MarkerLaneBox[] = Array.from({ length: 13 }, (_, index) => ({
+      key: index === 6 ? "group:evals-routing" : `repository:${index}`,
+      top: 330 + (index % 3),
+      left: 40,
+      width: 150,
+      height: 44,
+    }));
+    const offsets = markerCollisionLanes(boxes, 704, 4, {
+      locked: { "group:evals-routing": -20 },
+    });
+
+    expect(offsets.get("group:evals-routing")).toBe(-20);
+    for (const box of boxes) {
+      if (box.key === "group:evals-routing") continue;
+      const top = box.top + (offsets.get(box.key) ?? 0);
+      expect(top, box.key).toBeGreaterThanOrEqual(8);
+      expect(top + box.height, box.key).toBeLessThanOrEqual(704 - 8);
+    }
+  });
+
   it("keeps a marker inside the stage when one lane direction is blocked", () => {
     const boxes: MarkerLaneBox[] = [
       { key: "repository:top", top: -53, left: 10, width: 144, height: 44 },

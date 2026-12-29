@@ -39,6 +39,29 @@ const GRID_STEP = 64;
 // moon. Beyond this radius the direct, least-occluding side is better.
 const MAX_CLEAR_DISTANCE = 160;
 
+/**
+ * Visible part of a clipping stage in stage-local coordinates. A preview
+ * positioned outside this box is clipped by the stage even when it fits the
+ * viewport, so placement bounds must be the intersection of both.
+ */
+export function stageVisibleBounds(
+  stage: Rect,
+  viewport: { width: number; height: number },
+  pad: number,
+): Rect {
+  const left = Math.max(0, -stage.left) + pad;
+  const top = Math.max(0, -stage.top) + pad;
+  const right = Math.max(
+    left,
+    Math.min(stage.right - stage.left, viewport.width - stage.left) - pad,
+  );
+  const bottom = Math.max(
+    top,
+    Math.min(stage.bottom - stage.top, viewport.height - stage.top) - pad,
+  );
+  return { left, top, right, bottom };
+}
+
 export function overlapArea(a: Rect, b: Rect): number {
   const width = Math.max(
     0,

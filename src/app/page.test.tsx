@@ -102,9 +102,9 @@ describe("home layout", () => {
   it("orders the hero and the five below-hero sections", async () => {
     const html = await home();
     const order = [
-      'class="landing"',
-      "landing__words",
-      "landing__map",
+      'class="home-hero"',
+      "home-hero__masthead",
+      "home-hero__orbit",
       "home-work-heading",
       "home-proof-heading",
       "home-capabilities-heading",
@@ -116,17 +116,17 @@ describe("home layout", () => {
       true
     );
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html).toMatch(/Luke\s*<br\/>\s*Kimball/);
+    expect(html).toMatch(/Luke Kimball/);
   });
 
   it("answers role, stack, location and contact in the first screen", async () => {
     const html = await home();
     const words = html.slice(
-      html.indexOf("landing__words"),
-      html.indexOf("landing__map")
+      html.indexOf("home-hero__masthead"),
+      html.indexOf("home-hero__orbit")
     );
     expect(words).toContain("Applied AI engineer");
-    expect(words).toMatch(/Python · TypeScript · Rust · Go/);
+    expect(words).toMatch(/Python, TypeScript, Rust, Go/);
     expect(words).toContain("Provo, UT");
     expect(words).toContain("Open to remote");
     const resume = words.indexOf('href="/resume"');
@@ -141,14 +141,14 @@ describe("home layout", () => {
     );
   });
 
-  it("shows one measured result in the first screen, linked to its method", async () => {
+  it("keeps measured proof out of the masthead and below the orbit", async () => {
     const html = await home();
-    const words = html.slice(
-      html.indexOf("landing__words"),
-      html.indexOf("landing__map")
-    );
-    expect(words).toContain("14 of 16 runs (88%)");
-    expect(words).toContain('href="/projects/orchestral#evidence"');
+    const hero = section(html, 'class="home-hero"', 'class="home-work"');
+    expect(hero).not.toContain("14 of 16 runs (88%)");
+    expect(hero).not.toContain('href="/projects/orchestral#evidence"');
+    const proof = section(html, "home-proof-heading", "home-capabilities-heading");
+    expect(proof).toContain("14 of 16 runs (88%)");
+    expect(proof).toContain('id="home-proof-orchestral-heading"');
   });
 
   it("does not render a full project grid or the retired lead cards", async () => {
@@ -171,7 +171,7 @@ describe("home layout", () => {
 
   it("renders the complete capability navigator in the initial HTML", async () => {
     const html = await home();
-    const mapStart = html.indexOf("landing__map");
+    const mapStart = html.indexOf("home-hero__orbit");
     // Bound the hero by the next page region so this assertion stays independent
     // of which below-hero sections a given homepage revision renders.
     const mapEnd = html.indexOf('class="home-work"', mapStart);
@@ -307,7 +307,8 @@ describe("home activity and contact", () => {
     const contact = html.slice(html.indexOf("home-contact-heading"));
     const text = renderedText(contact);
 
-    expect(text).toContain("Start the engagement");
+    expect(text).toContain("Open to the right role");
+    expect(text).toContain("Hiring for a role like this?");
     expect(text).toContain(
       "Send the role, scope, and decision timeline. The portfolio carries the technical evidence; email starts the conversation."
     );

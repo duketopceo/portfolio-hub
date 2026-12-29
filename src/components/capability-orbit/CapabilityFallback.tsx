@@ -57,7 +57,7 @@ export default function CapabilityFallback({
       inert={!interactive}
     >
       <p className={styles.fallbackIntro}>
-        Browse seven capability groups and every listed repository.
+        Seven capability groups, with every linked repository.
       </p>
       <div className={styles.fallbackGroups}>
         {groups.map((group) => {

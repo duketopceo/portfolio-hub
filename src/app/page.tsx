@@ -52,9 +52,6 @@ export default async function Home() {
   const publicCount = all.filter((p) => !p.private).length;
   // Strict publish-safe DTO; the builder defaults to ranked listed projects.
   const capabilityOrbit = buildCapabilityOrbit();
-  // The first screen's proof: the first flagship that carries a measured result.
-  const proofProject = flagships.find((p) => (p.measured ?? []).length > 0);
-  const proof = proofProject?.measured?.[0];
   const measuredProjects = ranked.filter(
     (project) => (project.measured ?? []).length > 0
   );
@@ -69,69 +66,53 @@ export default async function Home() {
 
   return (
     <div className="home">
-      {/* 1 — first screen: who, what, where, how to reach him, one measured result; the map beside it */}
-      <section className="landing" aria-labelledby="home-title">
-        <div className="landing__words">
-          <p className="landing__eyebrow">
-            Applied AI engineer · {city}, {region} · Open to remote
-          </p>
-          <h1 id="home-title" className="landing__name">
-            Luke
-            <br />
-            Kimball
-          </h1>
-          <p className="landing__lede">
-            I build evals, retrieval and agent runtimes, and I measure them on
-            cost and quality.
-          </p>
-          <p className="landing__stack" aria-label="Core stack">
-            {coreStack.join(" · ")}
-          </p>
-          {proofProject && proof && (
-            <Link
-              href={`/projects/${proofProject.slug}#evidence`}
-              className="landing__proof"
-              prefetch={false}
-              data-umami-event="home-proof"
-              data-umami-event-slug={proofProject.slug}
-            >
-              <span className="landing__proof-label">
-                {proofProject.displayName} · {proof.label}
-              </span>
-              <span className="landing__proof-value">{proof.value}</span>
-              <span className="landing__proof-method">Sources and method →</span>
-            </Link>
-          )}
-          <ActionRow className="landing__actions">
-            <Link
-              href="/resume"
-              className="detail-cta"
-              data-umami-event="home-cta"
-              data-umami-event-target="resume"
-            >
-              Résumé →
-            </Link>
-            <a
-              href={`mailto:${basics.email}`}
-              className="detail-cta detail-cta--secondary"
-              data-umami-event="contact-email"
-              data-umami-event-source="home"
-            >
-              Email
-            </a>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="detail-cta detail-cta--secondary"
-              data-umami-event="home-cta"
-              data-umami-event-target="github"
-            >
-              GitHub ↗
-            </a>
-          </ActionRow>
+      {/* 1 — top: masthead, then the full-width capability orbit */}
+      <section className="home-hero" aria-labelledby="home-title">
+        <div className="home-hero__masthead">
+          <div className="home-hero__identity">
+            <p className="home-hero__role">
+              Applied AI engineer · {city}, {region} · Open to remote
+            </p>
+            <h1 id="home-title" className="home-hero__name">
+              Luke Kimball
+            </h1>
+          </div>
+          <div className="home-hero__summary">
+            <p className="home-hero__lede">
+              I build evals, retrieval, and agent runtimes in{" "}
+              {coreStack.join(", ")}, and I measure them on cost and quality.
+            </p>
+            <ActionRow className="home-hero__actions">
+              <Link
+                href="/resume"
+                className="detail-cta"
+                data-umami-event="home-cta"
+                data-umami-event-target="resume"
+              >
+                Résumé →
+              </Link>
+              <a
+                href={`mailto:${basics.email}`}
+                className="detail-cta detail-cta--secondary"
+                data-umami-event="contact-email"
+                data-umami-event-source="home"
+              >
+                Email
+              </a>
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="detail-cta detail-cta--secondary"
+                data-umami-event="home-cta"
+                data-umami-event-target="github"
+              >
+                GitHub ↗
+              </a>
+            </ActionRow>
+          </div>
         </div>
-        <div className="landing__map">
+        <div className="home-hero__orbit">
           <CapabilityOrbit data={capabilityOrbit} />
         </div>
       </section>
@@ -139,15 +120,21 @@ export default async function Home() {
       <PageShell className="home-flow" measure="wide">
         {/* 2 — the four pinned projects, then the way into everything else */}
         <section className="home-work" aria-labelledby="home-work-heading">
-          <SectionHeading id="home-work-heading" title="Selected work" />
-          {flagships.map((project, index) => (
-            <ProjectRow
-              key={project.slug}
-              project={project}
-              rank={index + 1}
-              evidence={[]}
-            />
-          ))}
+          <SectionHeading
+            id="home-work-heading"
+            title="Selected work"
+            description="Four projects that show how I scope, build, ship, and measure production software."
+          />
+          <div className="home-work__grid">
+            {flagships.map((project, index) => (
+              <ProjectRow
+                key={project.slug}
+                project={project}
+                rank={index + 1}
+                evidence={[]}
+              />
+            ))}
+          </div>
           <Link
             href="/projects"
             className="detail-cta detail-cta--secondary home-work__all"
@@ -160,7 +147,11 @@ export default async function Home() {
 
         {/* 3 — every recorded measurement, grouped under its project */}
         <section className="home-proof" aria-labelledby="home-proof-heading">
-          <SectionHeading id="home-proof-heading" title="Measured proof" />
+          <SectionHeading
+            id="home-proof-heading"
+            title="Measured proof"
+            description="Recorded outcomes with the method, source, and date behind each number."
+          />
           <div className="home-proof__groups">
             {measuredProjects.map((project) => {
               const headingId = `home-proof-${project.slug}-heading`;
@@ -192,6 +183,7 @@ export default async function Home() {
           <SectionHeading
             id="home-capabilities-heading"
             title="Capabilities"
+            description="Three areas of depth, with the projects that demonstrate each one."
           />
           <div className="home-capabilities__rows">
             {capabilityRows.map((capability) => {
@@ -232,6 +224,7 @@ export default async function Home() {
           <SectionHeading
             id="home-activity-heading"
             title="Current activity"
+            description="Recent public work, pulled from GitHub."
           />
           <ActivityLedger
             summary={signal}
@@ -246,8 +239,7 @@ export default async function Home() {
         {/* 6 — closing action */}
         <ContactClose
           id="home-contact"
-          eyebrow="Contact"
-          title="Start the engagement"
+          title="Open to the right role"
           actions={
             <>
               <a
@@ -277,8 +269,9 @@ export default async function Home() {
             </>
           }
         >
-          Send the role, scope, and decision timeline. The portfolio carries the
-          technical evidence; email starts the conversation.
+          Hiring for a role like this? Send the role, scope, and decision
+          timeline. The portfolio carries the technical evidence; email starts
+          the conversation.
         </ContactClose>
       </PageShell>
     </div>
