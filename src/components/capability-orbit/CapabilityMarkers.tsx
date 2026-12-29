@@ -72,6 +72,11 @@ const TOUCH_TAP_MAX_MS = 800;
 const TOUCH_TAP_MAX_TRAVEL_PX = 12;
 const SYNTHETIC_CLICK_SUPPRESSION_MS = 800;
 
+// A touch tap can be retargeted by the browser after the tapped group expands.
+// Share the suppression window across every marker so that synthetic click
+// cannot activate a newly mounted moon under the touch point.
+let markerTouchClickSuppressedUntil = 0;
+
 /**
  * Touch browsers retarget a click to the nearest common ancestor when a
  * moving marker changes between pointerdown and pointerup. Activate from the
@@ -88,8 +93,17 @@ function useMarkerActivation(onActivate: (source: OrbitPinSource) => void) {
   const suppressClickUntilRef = useRef(0);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType !== "touch") return;
-    suppressClickUntilRef.current = Date.now() + SYNTHETIC_CLICK_SUPPRESSION_MS;
+    if (event.pointerType !== "touch") {
+      markerTouchClickSuppressedUntil = 0;
+      return;
+    }
+    // Pointer capture keeps pointerup on this marker while the orbit moves.
+    // Prevent the compatibility mouse/focus defaults that would otherwise move
+    // focus (and open a transient preview) on a newly revealed moon.
+    event.preventDefault();
+    markerTouchClickSuppressedUntil =
+      Date.now() + SYNTHETIC_CLICK_SUPPRESSION_MS;
+    suppressClickUntilRef.current = markerTouchClickSuppressedUntil;
     touchStartRef.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -103,7 +117,9 @@ function useMarkerActivation(onActivate: (source: OrbitPinSource) => void) {
     if (event.pointerType !== "touch") return;
     const start = touchStartRef.current;
     touchStartRef.current = null;
-    suppressClickUntilRef.current = Date.now() + SYNTHETIC_CLICK_SUPPRESSION_MS;
+    markerTouchClickSuppressedUntil =
+      Date.now() + SYNTHETIC_CLICK_SUPPRESSION_MS;
+    suppressClickUntilRef.current = markerTouchClickSuppressedUntil;
     if (!start || start.id !== event.pointerId) return;
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -127,7 +143,12 @@ function useMarkerActivation(onActivate: (source: OrbitPinSource) => void) {
       onActivate("keyboard");
       return;
     }
-    if (Date.now() < suppressClickUntilRef.current) return;
+    if (
+      Date.now() < suppressClickUntilRef.current ||
+      Date.now() < markerTouchClickSuppressedUntil
+    ) {
+      return;
+    }
     onActivate("pointer");
   };
 
