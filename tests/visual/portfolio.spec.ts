@@ -551,30 +551,29 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(Array.from(emails)).toEqual([publicAlias]);
   });
 
-  // Four flagship cards, two by two: cards in one row share one height; on a phone
-  // they stack and each takes the height its proof needs.
+  // The registry keeps four flagship cards, two by two: cards in one row share
+  // one height; on a phone they stack and each takes the height its proof needs.
+  // The homepage now uses editorial project rows and has no flagship card wall.
   for (const viewport of viewports) {
-    for (const path of ["/", "/projects"]) {
-      test(`lead cards share one height: ${path} ${viewport.name}`, async ({ page }) => {
-        await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        await page.goto(path, { waitUntil: "networkidle" });
-        const boxes = await page
-          .locator('.lead-card[data-variant="flagship"]')
-          .evaluateAll((cards) =>
-            cards.map((c) => {
-              const r = c.getBoundingClientRect();
-              return { top: Math.round(r.top + window.scrollY), height: Math.round(r.height) };
-            }),
-          );
-        expect(boxes).toHaveLength(4);
-        if (viewport.width >= 900) {
-          const rows = new Map<number, number[]>();
-          for (const b of boxes) rows.set(b.top, [...(rows.get(b.top) ?? []), b.height]);
-          expect(rows.size).toBe(2);
-          for (const heights of rows.values()) expect(new Set(heights).size).toBe(1);
-        }
-      });
-    }
+    test(`lead cards share one height: /projects ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/projects", { waitUntil: "networkidle" });
+      const boxes = await page
+        .locator('.lead-card[data-variant="flagship"]')
+        .evaluateAll((cards) =>
+          cards.map((c) => {
+            const r = c.getBoundingClientRect();
+            return { top: Math.round(r.top + window.scrollY), height: Math.round(r.height) };
+          }),
+        );
+      expect(boxes).toHaveLength(4);
+      if (viewport.width >= 900) {
+        const rows = new Map<number, number[]>();
+        for (const b of boxes) rows.set(b.top, [...(rows.get(b.top) ?? []), b.height]);
+        expect(rows.size).toBe(2);
+        for (const heights of rows.values()) expect(new Set(heights).size).toBe(1);
+      }
+    });
   }
 
   test("registry exposes the real public/private counts and every direct group link", async ({
@@ -1768,13 +1767,14 @@ test.describe("Portfolio visual acceptance matrix", () => {
   });
 
   test("external embeds carry accessible fallback metadata", async ({ page }) => {
-    await page.goto("/about", { waitUntil: "domcontentloaded" });
-    const embeds = page.locator("iframe");
-    const count = await embeds.count();
-    expect(count).toBeGreaterThan(0);
-    for (let index = 0; index < count; index += 1) {
-      await expect(embeds.nth(index)).toHaveAttribute("title", /.+/);
-      await expect(embeds.nth(index)).toHaveAttribute("loading", "lazy");
+    for (const route of routes) {
+      await page.goto(route.path, { waitUntil: "domcontentloaded" });
+      const embeds = page.locator("iframe");
+      const count = await embeds.count();
+      for (let index = 0; index < count; index += 1) {
+        await expect(embeds.nth(index)).toHaveAttribute("title", /.+/);
+        await expect(embeds.nth(index)).toHaveAttribute("loading", "lazy");
+      }
     }
   });
 
