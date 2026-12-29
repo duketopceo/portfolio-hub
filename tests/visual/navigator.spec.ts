@@ -82,6 +82,24 @@ async function expectInsideViewport(page: Page, locator: Locator) {
   expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
 }
 
+async function expectPreviewContainedInStage(page: Page, label: string) {
+  const stageBox = await page.locator("[data-orbit-ring]").boundingBox();
+  const previewBox = await page
+    .locator("[data-repository-preview]")
+    .boundingBox();
+  expect(stageBox, label).not.toBeNull();
+  expect(previewBox, label).not.toBeNull();
+  if (!stageBox || !previewBox) return;
+  expect(previewBox.x, label).toBeGreaterThanOrEqual(stageBox.x - 1);
+  expect(previewBox.y, label).toBeGreaterThanOrEqual(stageBox.y - 1);
+  expect(previewBox.x + previewBox.width, label).toBeLessThanOrEqual(
+    stageBox.x + stageBox.width + 1,
+  );
+  expect(previewBox.y + previewBox.height, label).toBeLessThanOrEqual(
+    stageBox.y + stageBox.height + 1,
+  );
+}
+
 async function expectTargetSize(locator: Locator) {
   const box = await locator.boundingBox();
   expect(box).not.toBeNull();
@@ -455,6 +473,62 @@ test.describe("Capability navigator acceptance", () => {
     await expect(page.locator("[data-orbit-ring]")).toBeFocused();
   });
 
+  test("keeps a hovered planet under the pointer without opening a preview", async ({
+    page,
+  }) => {
+    await openNavigator(page, { width: 1300, height: 829 });
+    await expectLiveScene(page);
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    // Damping finishes shortly after the pause click; wait for the orbit itself
+    // to stop before capturing the pointer target.
+    await page.waitForTimeout(1_000);
+
+    const group = page.locator('[data-orbit-group="evals-routing"]');
+    await expect(group).toBeVisible();
+    await expectSettledMarker(group);
+    const before = await group.boundingBox();
+    expect(before).not.toBeNull();
+    if (!before) return;
+
+    await group.hover({ force: true });
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(800);
+    await expectSettledMarker(group);
+
+    const after = await group.boundingBox();
+    expect(after).not.toBeNull();
+    if (!after) return;
+
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
+
+    // The pointer stayed at the group's resting center while focus zoomed in.
+    // It must still resolve to the same planet, not a revealed moon underneath.
+    const centerX = before.x + before.width / 2;
+    const centerY = before.y + before.height / 2;
+    const target = await page.evaluate(
+      ({ x, y }) => {
+        const element = document.elementFromPoint(x, y);
+        return (
+          element
+            ?.closest("[data-orbit-group]")
+            ?.getAttribute("data-orbit-group") ??
+          element
+            ?.closest("[data-orbit-moon]")
+            ?.getAttribute("data-orbit-moon") ??
+          null
+        );
+      },
+      { x: centerX, y: centerY },
+    );
+    expect(target).toBe("evals-routing");
+
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    await hoverUntilPreview(page, moon);
+    await expectPreviewContainedInStage(page, "1300px group hover preview");
+  });
+
   test("keeps a hovered planet's moons reachable across empty space", async ({
     page,
   }) => {
@@ -530,6 +604,7 @@ test.describe("Capability navigator acceptance", () => {
     await expectSettledMarker(moon);
 
     const preview = await hoverUntilPreview(page, moon);
+    await expectPreviewContainedInStage(page, "relocated preview");
     const moonBox = await moon.boundingBox();
     const previewBox = await preview.boundingBox();
     expect(moonBox).not.toBeNull();
@@ -565,6 +640,7 @@ test.describe("Capability navigator acceptance", () => {
 
     const preview = page.locator("[data-repository-preview]");
     await expect(preview).toBeVisible();
+    await expectPreviewContainedInStage(page, "focused moon preview");
     const previewBox = await preview.boundingBox();
     const stageBox = await page.locator("[data-orbit-ring]").boundingBox();
     expect(previewBox).not.toBeNull();

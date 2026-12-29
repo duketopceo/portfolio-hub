@@ -218,7 +218,7 @@
   left: 0;
   z-index: 20;
   width: max-content;
-  max-width: min(28rem, calc(100vw - 1rem));
+  max-width: min(24rem, calc(100vw - 1rem));
   padding: 0.75rem;
   pointer-events: auto;
   will-change: transform;
@@ -226,7 +226,7 @@
 
 .previewCard {
   box-sizing: border-box;
-  width: min(26rem, calc(100vw - 2.5rem));
+  width: min(22rem, calc(100vw - 2.5rem));
   max-height: min(32rem, calc(100vh - 2rem));
   overflow: auto;
   overscroll-behavior: contain;
@@ -272,16 +272,11 @@
 }
 
 .previewOutcome,
-.previewTagline,
 .privateNote {
   margin: var(--space-control-2) 0 0;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   line-height: 1.55;
-}
-
-.previewTagline {
-  color: var(--color-text-faint);
 }
 
 .privateNote {

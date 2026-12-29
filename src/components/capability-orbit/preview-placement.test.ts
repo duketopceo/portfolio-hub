@@ -3,6 +3,7 @@ import {
   overlapArea,
   placePreview,
   rectIntersects,
+  stageVisibleBounds,
   type PreviewPlacementInput,
   type Rect,
 } from "./preview-placement";
@@ -138,6 +139,49 @@ describe("placePreview", () => {
 
     expect(result.overlap).toBeGreaterThan(0);
     expect(result.placement).not.toBe("grid");
+  });
+});
+
+describe("stageVisibleBounds", () => {
+  it("intersects stage-local bounds with the viewport and inset padding", () => {
+    const bounds = stageVisibleBounds(
+      rect(681, 167, 1287, 816),
+      { width: 1300, height: 829 },
+      8,
+    );
+
+    expect(bounds).toEqual(rect(8, 8, 598, 641));
+  });
+
+  it("clamps bounds when the stage extends beyond the viewport", () => {
+    const bounds = stageVisibleBounds(
+      rect(-40, -50, 760, 550),
+      { width: 800, height: 600 },
+      10,
+    );
+
+    expect(bounds).toEqual(rect(50, 60, 790, 590));
+  });
+
+  it("keeps previews inside a stage that clips the viewport bounds", () => {
+    const clipped = stageVisibleBounds(
+      rect(681, 167, 1287, 816),
+      { width: 1300, height: 829 },
+      8,
+    );
+    const input: PreviewPlacementInput = {
+      anchor: rect(0, 300, 120, 345),
+      obstacles: [],
+      bounds: clipped,
+      width: 352,
+      height: 240,
+    };
+
+    const placed = placedRect(input);
+    expect(placed.left).toBeGreaterThanOrEqual(clipped.left);
+    expect(placed.top).toBeGreaterThanOrEqual(clipped.top);
+    expect(placed.right).toBeLessThanOrEqual(clipped.right);
+    expect(placed.bottom).toBeLessThanOrEqual(clipped.bottom);
   });
 });
 

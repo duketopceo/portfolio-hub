@@ -10,7 +10,7 @@ import type {
   CapabilityOrbitRepository,
   SceneBodyVisual,
 } from "@/lib/capability-orbit";
-import type { OrbitSceneStatus } from "./orbit-interaction";
+import { groupFocusKey, type OrbitSceneStatus } from "./orbit-interaction";
 import SceneFrame, {
   useSceneOverlay,
   type SceneFrameLifecycle,
@@ -184,6 +184,11 @@ export interface MarkerLaneBox {
   height: number;
 }
 
+export interface MarkerCollisionOptions {
+  /** Markers the pointer already owns; preserve their current vertical offset. */
+  locked?: Readonly<Record<string, number>>;
+}
+
 /**
  * Greedy compact-screen collision lanes. Markers keep their radial anchor
  * until a collision is measured; each subsequent pill takes the smallest
@@ -193,7 +198,8 @@ export interface MarkerLaneBox {
 export function markerCollisionLanes(
   boxes: readonly MarkerLaneBox[],
   stageHeight: number,
-  gap = 4
+  gap = 4,
+  options: MarkerCollisionOptions = {}
 ): Map<string, number> {
   const offsets = new Map<string, number>();
   const placed: Array<{
@@ -202,11 +208,39 @@ export function markerCollisionLanes(
     top: number;
     bottom: number;
   }> = [];
+  const lockedOffsets = options.locked ?? {};
+  const lockedRects: Array<{
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+  }> = [];
+  const isLocked = (key: string) =>
+    Object.prototype.hasOwnProperty.call(lockedOffsets, key);
 
   const ordered = [...boxes].sort(
     (a, b) => a.top - b.top || a.left - b.left || a.key.localeCompare(b.key)
   );
+
+  // A hovered group label must stay under the pointer. Seed the collision
+  // field with its current offset before placing freshly revealed moons or
+  // neighbouring labels around it.
   for (const box of ordered) {
+    if (!isLocked(box.key)) continue;
+    const offset = lockedOffsets[box.key] ?? 0;
+    offsets.set(box.key, offset);
+    const rect = {
+      left: box.left - gap / 2,
+      right: box.left + box.width + gap / 2,
+      top: box.top + offset - gap / 2,
+      bottom: box.top + offset + box.height + gap / 2,
+    };
+    placed.push(rect);
+    lockedRects.push(rect);
+  }
+
+  for (const box of ordered) {
+    if (isLocked(box.key)) continue;
     const step = box.height + gap;
     const towardTop = box.top + box.height / 2 < stageHeight / 2;
     const direction = towardTop ? -1 : 1;
@@ -276,11 +310,26 @@ export function markerCollisionLanes(
   });
   if (!fitsStage) {
     // Dense compact fallback: preserve every target, name, and count while
-    // guaranteeing an in-stage lane for dense active-moon states.
+    // guaranteeing an in-stage lane for dense active-moon states. Locked
+    // markers keep their pointer position; unlocked markers pack around them.
     let cursor = STAGE_EDGE_MARGIN;
     for (const box of ordered) {
-      offsets.set(box.key, cursor - box.top);
-      cursor += box.height + gap;
+      if (isLocked(box.key)) continue;
+      let top = cursor;
+      for (const locked of lockedRects) {
+        const overlapsHorizontally =
+          box.left - gap / 2 < locked.right &&
+          box.left + box.width + gap / 2 > locked.left;
+        if (
+          overlapsHorizontally &&
+          top - gap / 2 < locked.bottom &&
+          top + box.height + gap / 2 > locked.top
+        ) {
+          top = locked.bottom + gap;
+        }
+      }
+      offsets.set(box.key, top - box.top);
+      cursor = top + box.height + gap;
     }
   }
   return offsets;
@@ -446,7 +495,22 @@ function CapabilityRig({
           viewportHeight - overlayRect.top - STAGE_EDGE_MARGIN
         )
       );
-      const offsets = markerCollisionLanes(boxes, visibleLaneHeight);
+      const locked: Record<string, number> = {};
+      if (activeGroupId) {
+        const key = groupFocusKey(activeGroupId);
+        const active = elements.find(
+          (element) => element.dataset.markerAnchor === key
+        );
+        if (active) {
+          locked[key] =
+            Number.parseFloat(
+              active.style.getPropertyValue("--marker-collision-y")
+            ) || 0;
+        }
+      }
+      const offsets = markerCollisionLanes(boxes, visibleLaneHeight, 4, {
+        locked,
+      });
       for (const element of elements) {
         const key = element.dataset.markerAnchor ?? "";
         const value = `${(offsets.get(key) ?? 0).toFixed(2)}px`;
@@ -544,18 +608,10 @@ function CapabilityRig({
       const object = groupRefs.current[index];
       const slot = slots[index];
       if (!object || !slot) return;
-      let angle = slot.angle + current.spin;
-      if (hasFocus && index !== activeIndex) {
-        const delta = Math.atan2(
-          Math.sin(slot.angle - activeBaseAngle),
-          Math.cos(slot.angle - activeBaseAngle)
-        );
-        angle +=
-          current.flex *
-          0.18 *
-          Math.sign(delta) *
-          Math.min(1, Math.abs(delta) / 0.9);
-      }
+      // Keep every planet on its resting slot. The ring bulges visually under
+      // focus, while marker anchors stay fixed so hover targets cannot slide
+      // away from the pointer.
+      const angle = slot.angle + current.spin;
       const k = ringScale(slot.ring);
       object.position.set(
         rx * k * Math.cos(angle),
@@ -570,7 +626,11 @@ function CapabilityRig({
             : INACTIVE_GROUP_SCALE - 1);
       object.scale.setScalar(scale);
       const label = labelRefs.current[index];
-      if (label) label.rotation.y = -angle;
+      if (label) {
+        label.rotation.y = -angle;
+        // Labels keep one screen size and one radial anchor in every state.
+        label.scale.setScalar(1 / scale);
+      }
     });
 
     const ring = ringRef.current;

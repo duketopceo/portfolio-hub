@@ -11,7 +11,11 @@ import type {
   CapabilityOrbitRepository,
 } from "@/lib/capability-orbit";
 import { previewFocusKey, repositoryFocusKey } from "./orbit-interaction";
-import { placePreview, type Rect } from "./preview-placement";
+import {
+  placePreview,
+  stageVisibleBounds,
+  type Rect,
+} from "./preview-placement";
 import { useMediaQuery } from "@/lib/use-media-query";
 import styles from "./capability-orbit.module.css";
 
@@ -111,7 +115,7 @@ export default function RepositoryPreview({
               .join(",")
           )
           .join("|");
-        const signature = `${geometry}|${width}x${height}|${window.innerWidth}x${window.innerHeight}`;
+        const signature = `${geometry}|${width}x${height}|${Math.round(hostRect.width)}x${Math.round(hostRect.height)}|${window.innerWidth}x${window.innerHeight}`;
         if (signature === lastGeometry) {
           raf = window.requestAnimationFrame(place);
           return;
@@ -121,12 +125,16 @@ export default function RepositoryPreview({
         const placement = placePreview({
           anchor: anchorRectInStage,
           obstacles,
-          bounds: {
-            left: VIEWPORT_PAD - hostRect.left,
-            top: VIEWPORT_PAD - hostRect.top,
-            right: window.innerWidth - VIEWPORT_PAD - hostRect.left,
-            bottom: window.innerHeight - VIEWPORT_PAD - hostRect.top,
-          },
+          bounds: stageVisibleBounds(
+            {
+              left: hostRect.left,
+              top: hostRect.top,
+              right: hostRect.right,
+              bottom: hostRect.bottom,
+            },
+            { width: window.innerWidth, height: window.innerHeight },
+            VIEWPORT_PAD
+          ),
           width,
           height,
         });
@@ -181,9 +189,6 @@ export default function RepositoryPreview({
         </div>
 
         <p className={styles.previewOutcome}>{moon.outcome}</p>
-        {moon.tagline && moon.tagline !== moon.outcome ? (
-          <p className={styles.previewTagline}>{moon.tagline}</p>
-        ) : null}
         {moon.private ? (
           <p className={styles.privateNote}>Private source</p>
         ) : null}
