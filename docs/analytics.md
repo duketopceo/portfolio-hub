@@ -43,12 +43,24 @@ normalized to `?<generated>` while origin and pathname remain exact.
 Stable semantic IDs are preserved; React-generated `_R_`, `B:*`, `S:*`, and
 similar IDs are excluded.
 
+Conditional anchors stay in the inventory with explicit route conditions. The
+U15 dossier rules require deployment/services and full case-study anchors only
+when the source has those sections. The U14 registry rule makes
+`gravity-list-full-*` absent in the default list view and required after map
+selection. The checker exercises `#catalog-view-map` in Chromium, verifies the
+map anchors and events, and fails if a map-only event appears in list HTML.
+
 Run the gate against a running production or preview server:
 
 ```bash
 node scripts/check-route-contract.mjs --base http://127.0.0.1:3100
 npx vitest run scripts/check-route-contract.test.mjs
 ```
+
+The route pass also uses the Playwright Chromium install for the conditional
+map view. Run `npx playwright install chromium` once on a fresh checkout. The
+browser blocks third-party requests, so map verification depends only on the
+fixture server.
 
 Focused modes:
 
@@ -59,7 +71,8 @@ node scripts/check-route-contract.mjs --route-only --base http://127.0.0.1:3100
 # Static migration structure only; no HTTP requests.
 node scripts/check-route-contract.mjs --analytics-only
 
-# Full fixture checks without the rendered /projects analytics pass.
+# Routes plus static migration; skips rendered event checks, but route-only
+# map anchors are still browser-verified when the fixture declares them.
 node scripts/check-route-contract.mjs --base http://127.0.0.1:3100 \
   --skip-rendered-analytics
 ```
@@ -112,18 +125,19 @@ All seven homepage navigator group destinations are fixed:
 
 `/projects` keeps the pre-rebuild event names and payload meanings. The
 homepage's `group-select`, `moon-open`, and `preview-open` names do not replace
-these registry events. The checker validates this table statically and against
-rendered `/projects` HTML.
+these registry events. The checker validates this table statically, against
+default list HTML, and against the DOM after `#catalog-view-map` is activated.
+Map-only events must be absent from the default list view.
 
-| Event | Exact payload keys | Behavior |
-|---|---|---|
-| `catalog-search` | none | Apply the search query in place |
-| `catalog-filter` | `group` | Apply a capability-group filter |
-| `catalog-status` | `status` | Apply `all`, `live`, `released`, or `experiment` |
-| `lead-card-open` | `slug`, `kind` | Open a flagship card; `kind` is `video` or `dossier` |
-| `survey-file-open` | `slug`, `kind` | Open a showcase-eligible archive card |
-| `gravity-group` | `group` | Filter the registry and scroll to `#project-catalog` |
-| `gravity-lead-open` | `slug` | Open a registry-map flagship dossier |
+| Event | View | Exact payload keys | Behavior |
+|---|---|---|---|
+| `catalog-search` | list | none | Apply the search query in place |
+| `catalog-filter` | list | `group` | Apply a capability-group filter |
+| `catalog-status` | list | `status` | Apply `all`, `live`, `released`, or `experiment` |
+| `lead-card-open` | list | `slug`, `kind` | Open a flagship card; `kind` is `video` or `dossier` |
+| `survey-file-open` | list | `slug`, `kind` | Open a showcase-eligible archive card |
+| `gravity-group` | map | `group` | Filter the registry and scroll to `#project-catalog` |
+| `gravity-lead-open` | map | `slug` | Open a registry-map flagship dossier |
 
 “Exact payload keys” includes the absence of keys for `catalog-search`. Do not
 add a `query` property to that event without changing the fixture and this
@@ -139,9 +153,12 @@ intentionally records only the filter action, not its contents.
 | `home-proof` | `slug` | Hero measured-proof link to `/projects/<slug>#evidence` |
 | `home-cta` | `target` (`resume`, `github`, `all-projects`, `hire`, `about`) | Homepage résumé, GitHub, all-projects, hire, and about CTAs |
 | `contact-email` | `source` (`home`, `hire`, `contact`, `hire-close`) | Email CTA on the relevant surface |
-| `gravity-group` | `group` | Capability group on the landing map or `/projects` map; behavior is surface-specific as above |
-| `gravity-lead-open` | `slug` | Flagship lead on the landing map or `/projects` map |
-| `lead-card-open` | `slug`, `kind` (`video`/`dossier`) | Flagship ProjectCard figure on home and `/projects` |
+| `group-select` | `group` | Activate a homepage capability group; destination is the group-filtered registry |
+| `preview-open` | `slug`, `group` | Open a homepage repository preview without leaving the page |
+| `moon-open` | `slug`, `group` | Open a project dossier from the homepage preview |
+| `gravity-group` | `group` | Capability group on the `/projects` registry map only |
+| `gravity-lead-open` | `slug` | Flagship lead on the `/projects` registry map only |
+| `lead-card-open` | `slug`, `kind` (`video`/`dossier`) | Flagship ProjectCard figure in the `/projects` list view |
 | `survey-file-open` | `slug`, `kind` on ProjectCard; `slug`, `source=hire` on `/hire` | Archive-card figure and hire featured-work card |
 | `signal-project` | `slug`, `state` (`moving`/`quiet`) | Project link in the home engineering-signal glance |
 | `signal-more-moving` | none | “More moving” link in the signal glance |

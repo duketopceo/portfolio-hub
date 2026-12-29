@@ -18,17 +18,21 @@ export function SiteFooter({ children }: { children: ReactNode }) {
 }
 
 /**
- * Site background: deep space and stars, nothing else. The static plate (SVG
- * stills of the same sky) is server-rendered and is what
- * first paint, reduced motion, and every WebGL failure show. After first
- * paint, when the visitor allows motion and WebGL is not a named software
- * rasteriser, the live scene mounts on top (one WebGL context, via
- * SceneFrame) and the plate steps aside only once its first frame has
- * rendered. If the scene is lost the plate comes back; if the frame rate
- * stays under budget the scene steps its quality down and then gives up for
- * the rest of the visit (`data-cosmos-tier` records the rung). The live scene
- * runs on home only; every other route keeps the plate, so reading pages costs
- * no GPU (plan 2026-12-16 R17).
+ * Site background: deep space and stars, nothing else. The server-rendered SVG
+ * plate is the first paint and the fallback for reduced motion, Save-Data,
+ * missing WebGL, low/unknown memory, software GL without the explicit QA
+ * override, and renderer failure.
+ *
+ * `useCosmosMode` reads the same deterministic capability tier as the
+ * navigator (`pickCosmosMode`): the starfield is live only when the navigator
+ * is full. Lite and static navigator tiers keep this plate with no background
+ * canvas; there is no independent starfield upgrade path. The live scene is
+ * also home-only, so reading routes never create a background GPU context.
+ *
+ * On the capable home tier the live scene mounts after first paint and the
+ * plate steps aside only after a real frame. Context loss restores the plate;
+ * sustained slow frames step quality down and then give up for the visit
+ * (`data-cosmos-tier` records the rung).
  */
 export function SiteBackground({ plate }: { plate: ReactNode }) {
   const pathname = usePathname();

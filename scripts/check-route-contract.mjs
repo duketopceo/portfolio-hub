@@ -23,14 +23,16 @@ const REQUIRED_GROUPS = [
 ];
 const REQUIRED_NEW_EVENTS = ["group-select", "moon-open", "preview-open"];
 const PROJECT_PROTOCOL = [
-  ["catalog-search", {}],
-  ["catalog-filter", { group: "capability ID or all" }],
-  ["catalog-status", { status: "all | live | released | experiment" }],
-  ["lead-card-open", { slug: "project slug", kind: "video | dossier" }],
-  ["survey-file-open", { slug: "project slug", kind: "dossier" }],
-  ["gravity-group", { group: "capability ID" }],
-  ["gravity-lead-open", { slug: "project slug" }],
+  ["catalog-search", {}, "list"],
+  ["catalog-filter", { group: "capability ID or all" }, "list"],
+  ["catalog-status", { status: "all | live | released | experiment" }, "list"],
+  ["lead-card-open", { slug: "project slug", kind: "video | dossier" }, "list"],
+  ["survey-file-open", { slug: "project slug", kind: "dossier" }, "list"],
+  ["gravity-group", { group: "capability ID" }, "map"],
+  ["gravity-lead-open", { slug: "project slug" }, "map"],
 ];
+const PROJECTS_MAP_SELECTOR = "#catalog-view-map";
+const PROJECTS_MAP_CACHE_KEY = "interactive:/projects#map";
 const PROJECT_CONTROL_BY_EVENT = {
   "catalog-search": "projects.search",
   "catalog-filter": "projects.group-filter",
@@ -324,6 +326,78 @@ function checkMetadata(route, actual) {
   return errors;
 }
 
+function isConditionMap(value) {
+  return (
+    isObject(value) &&
+    Object.values(value).every(
+      (entry) =>
+        entry === null ||
+        typeof entry === "string" ||
+        typeof entry === "number" ||
+        typeof entry === "boolean",
+    )
+  );
+}
+
+function conditionsMatch(expected, actual) {
+  if (!isConditionMap(expected)) return false;
+  return Object.entries(expected).every(
+    ([key, value]) => actual?.[key] === value,
+  );
+}
+
+/**
+ * Resolve how an inventory anchor should behave for one route.
+ *
+ * Unconditional anchors remain required. A matching conditional rule can make
+ * an anchor required, absent, or ignored when neither condition matches.
+ */
+export function resolveAnchorExpectation(anchor, conditions, rules = []) {
+  const ruleList = Array.isArray(rules) ? rules : [];
+  for (const rule of ruleList) {
+    if (!isObject(rule)) continue;
+    let matches = false;
+    try {
+      matches = new RegExp(rule.anchorPattern).test(anchor);
+    } catch {
+      matches = false;
+    }
+    if (!matches) continue;
+    if (conditionsMatch(rule.presentWhen, conditions)) {
+      return { status: "required", rule };
+    }
+    if (conditionsMatch(rule.absentWhen, conditions)) {
+      return { status: "absent", rule };
+    }
+    return { status: "ignored", rule };
+  }
+  return { status: "required", rule: null };
+}
+
+function checkRouteAnchors(route, actualAnchors, conditionalAnchorRules) {
+  const errors = [];
+  for (const anchor of route.anchors ?? []) {
+    const { status, rule } = resolveAnchorExpectation(
+      anchor,
+      route.conditions,
+      conditionalAnchorRules,
+    );
+    const present = actualAnchors.includes(anchor);
+    if (status === "required" && !present) {
+      errors.push(
+        rule
+          ? `route ${route.path}: conditional anchor #${anchor} is missing (rule ${rule.id})`
+          : `route ${route.path}: required anchor #${anchor} is missing`,
+      );
+    } else if (status === "absent" && present) {
+      errors.push(
+        `route ${route.path}: conditional anchor #${anchor} must be absent (rule ${rule.id})`,
+      );
+    }
+  }
+  return errors;
+}
+
 export function validateRouteFixture(fixture) {
   const errors = [];
   if (!isObject(fixture)) return ["route fixture must be an object"];
@@ -361,12 +435,51 @@ export function validateRouteFixture(fixture) {
     if (route.anchors !== undefined && !Array.isArray(route.anchors)) {
       errors.push(`route ${route.id ?? index}: anchors must be an array`);
     }
+    if (route.conditions !== undefined && !isConditionMap(route.conditions)) {
+      errors.push(`route ${route.id ?? index}: conditions must be a flat object`);
+    }
   }
   if (fixture.redirects !== undefined && !Array.isArray(fixture.redirects)) {
     errors.push("redirects must be an array");
   }
   if (fixture.anchorContracts !== undefined && !Array.isArray(fixture.anchorContracts)) {
     errors.push("anchorContracts must be an array");
+  }
+  if (fixture.conditionalAnchorRules !== undefined) {
+    if (!Array.isArray(fixture.conditionalAnchorRules)) {
+      errors.push("conditionalAnchorRules must be an array");
+    } else {
+      for (const [index, rule] of fixture.conditionalAnchorRules.entries()) {
+        const label = rule?.id ?? index;
+        if (!isObject(rule)) {
+          errors.push(`conditionalAnchorRules[${index}] must be an object`);
+          continue;
+        }
+        if (typeof rule.id !== "string" || !rule.id) {
+          errors.push(`conditionalAnchorRules[${index}] is missing id`);
+        }
+        if (typeof rule.anchorPattern !== "string" || !rule.anchorPattern) {
+          errors.push(`conditional anchor rule ${label}: anchorPattern is required`);
+        } else {
+          try {
+            new RegExp(rule.anchorPattern);
+          } catch {
+            errors.push(`conditional anchor rule ${label}: invalid anchorPattern`);
+          }
+        }
+        if (rule.presentWhen !== undefined && !isConditionMap(rule.presentWhen)) {
+          errors.push(`conditional anchor rule ${label}: presentWhen must be a flat object`);
+        }
+        if (rule.absentWhen !== undefined && !isConditionMap(rule.absentWhen)) {
+          errors.push(`conditional anchor rule ${label}: absentWhen must be a flat object`);
+        }
+        if (rule.presentWhen === undefined && rule.absentWhen === undefined) {
+          errors.push(
+            `conditional anchor rule ${label}: presentWhen or absentWhen is required`,
+          );
+        }
+      }
+    }
   }
   if (!isObject(fixture.sitemap) || !Array.isArray(fixture.sitemap.urls)) {
     errors.push("sitemap must contain a urls array");
@@ -408,6 +521,8 @@ export async function checkRouteContract({
   fetchImpl = globalThis.fetch,
   timeoutMs = 10_000,
   cache = new Map(),
+  interactive = true,
+  renderMap = null,
 } = {}) {
   if (typeof fetchImpl !== "function") throw new Error("A fetch implementation is required");
   const errors = validateRouteFixture(fixture);
@@ -417,6 +532,7 @@ export async function checkRouteContract({
     redirects: 0,
     anchorContracts: 0,
     sitemapUrls: 0,
+    mapViews: 0,
   };
   if (!Array.isArray(fixture?.routes) || fixture.routes.length === 0) {
     return { ok: false, errors, counts };
@@ -452,20 +568,22 @@ export async function checkRouteContract({
       counts.metadataRoutes += 1;
       const actual = parseHtmlContract(response.text);
       errors.push(...checkMetadata(route, actual.metadata));
-      if (Array.isArray(route.anchors)) {
-        for (const anchor of route.anchors) {
-          if (!actual.anchors.includes(anchor)) {
-            errors.push(`route ${route.path}: required anchor #${anchor} is missing`);
-          }
-        }
-      }
+      errors.push(
+        ...checkRouteAnchors(
+          route,
+          actual.anchors,
+          fixture.conditionalAnchorRules,
+        ),
+      );
     } else if (Array.isArray(route.anchors)) {
       const actual = parseHtmlContract(response.text);
-      for (const anchor of route.anchors) {
-        if (!actual.anchors.includes(anchor)) {
-          errors.push(`route ${route.path}: required anchor #${anchor} is missing`);
-        }
-      }
+      errors.push(
+        ...checkRouteAnchors(
+          route,
+          actual.anchors,
+          fixture.conditionalAnchorRules,
+        ),
+      );
     }
   }
 
@@ -526,6 +644,12 @@ export async function checkRouteContract({
     if (Array.isArray(route.anchors) && !route.anchors.includes(anchor.id)) {
       errors.push(`anchor ${key}: anchor is absent from the route inventory entry`);
     }
+    const expectation = resolveAnchorExpectation(
+      anchor.id,
+      route.conditions,
+      fixture.conditionalAnchorRules,
+    );
+    if (expectation.status === "ignored") continue;
     let response;
     try {
       response = await request(context, anchor.path);
@@ -534,7 +658,12 @@ export async function checkRouteContract({
       continue;
     }
     const actual = parseHtmlContract(response.text);
-    if (!actual.anchors.includes(anchor.id)) {
+    const present = actual.anchors.includes(anchor.id);
+    if (expectation.status === "absent" && present) {
+      errors.push(
+        `anchor ${key}: target must be absent under the route conditions (rule ${expectation.rule.id})`,
+      );
+    } else if (expectation.status === "required" && !present) {
       errors.push(`anchor ${key}: target is missing from the rendered route`);
     }
   }
@@ -562,6 +691,34 @@ export async function checkRouteContract({
       errors.push(
         `sitemap: URL set differs (missing: ${JSON.stringify(missing)}, extra: ${JSON.stringify(extra)})`,
       );
+    }
+  }
+
+  const mapAnchorRoutes = fixture.routes
+    .map((route) => ({
+      route,
+      anchors: mapOnlyAnchors(route, fixture.conditionalAnchorRules),
+    }))
+    .filter((entry) => entry.anchors.length > 0);
+  if (mapAnchorRoutes.length > 0) {
+    const map = await resolveProjectsMap(context, { interactive, renderMap });
+    counts.mapViews = mapAnchorRoutes.length;
+    if (map.error) {
+      for (const { route } of mapAnchorRoutes) {
+        errors.push(`route ${route.path} map view: ${map.error}`);
+      }
+    } else {
+      const anchors = renderedAnchorCounts(map.html);
+      for (const { route, anchors: expectedAnchors } of mapAnchorRoutes) {
+        for (const anchor of expectedAnchors) {
+          const count = anchors.get(anchor) ?? 0;
+          if (count !== 1) {
+            errors.push(
+              `route ${route.path} map view: anchor #${anchor} appears ${count} times, expected 1`,
+            );
+          }
+        }
+      }
     }
   }
 
@@ -777,6 +934,11 @@ export function validateAnalyticsMigration(fixture) {
       errors.push("preservedProjectsProtocol contains an invalid event");
       continue;
     }
+    if (entry.view !== undefined && !["list", "map"].includes(entry.view)) {
+      errors.push(
+        `/projects protocol ${entry.event}: view must be list or map, got ${JSON.stringify(entry.view)}`,
+      );
+    }
     if (protocolByName.has(entry.event)) {
       errors.push(`duplicate /projects protocol event: ${entry.event}`);
     }
@@ -787,7 +949,7 @@ export function validateAnalyticsMigration(fixture) {
       `/projects protocol must contain exactly ${PROJECT_PROTOCOL.length} events`,
     );
   }
-  for (const [event, properties] of PROJECT_PROTOCOL) {
+  for (const [event, properties, view] of PROJECT_PROTOCOL) {
     const entry = protocolByName.get(event);
     if (!entry) {
       errors.push(`/projects protocol is missing ${event}`);
@@ -796,6 +958,11 @@ export function validateAnalyticsMigration(fixture) {
     if (!isDeepStrictEqual(entry.properties, properties)) {
       errors.push(
         `/projects protocol ${event} payload is ${JSON.stringify(entry.properties)}, expected ${JSON.stringify(properties)}`,
+      );
+    }
+    if ((entry.view ?? "list") !== view) {
+      errors.push(
+        `/projects protocol ${event}: view is ${JSON.stringify(entry.view ?? "list")}, expected ${JSON.stringify(view)}`,
       );
     }
     const controlId = PROJECT_CONTROL_BY_EVENT[event];
@@ -857,20 +1024,193 @@ export function validateAnalyticsMigration(fixture) {
   };
 }
 
-export function renderedEventProperties(html) {
+export function renderedEventAttributes(html) {
   const events = new Map();
   for (const match of String(html).matchAll(/<[A-Za-z][^>]*>/g)) {
     const attributes = parseAttributes(match[0]);
     const event = attributes["data-umami-event"];
     if (!event) continue;
-    const properties = Object.keys(attributes)
-      .filter((key) => key.startsWith("data-umami-event-"))
-      .map((key) => key.slice("data-umami-event-".length))
-      .sort();
     if (!events.has(event)) events.set(event, []);
-    events.get(event).push(properties);
+    events.get(event).push(attributes);
   }
   return events;
+}
+
+function propertyNames(attributes) {
+  return Object.keys(attributes)
+    .filter((key) => key.startsWith("data-umami-event-"))
+    .map((key) => key.slice("data-umami-event-".length))
+    .sort();
+}
+
+export function renderedEventProperties(html) {
+  const events = new Map();
+  for (const [event, entries] of renderedEventAttributes(html)) {
+    events.set(event, entries.map(propertyNames));
+  }
+  return events;
+}
+
+function renderedAnchorCounts(html) {
+  const anchors = new Map();
+  for (const match of String(html).matchAll(/\sid=(["'])(.*?)\1/gi)) {
+    const id = decodeEntities(match[2]);
+    anchors.set(id, (anchors.get(id) ?? 0) + 1);
+  }
+  return anchors;
+}
+
+function normalizeMapRender(result) {
+  if (typeof result === "string") return { html: result, visibleEvents: null };
+  if (isObject(result) && typeof result.html === "string") {
+    return {
+      html: result.html,
+      visibleEvents: Array.isArray(result.visibleEvents)
+        ? result.visibleEvents.filter(isObject)
+        : null,
+    };
+  }
+  throw new Error("map renderer must return HTML or { html, visibleEvents }");
+}
+
+/**
+ * Render the client-only registry map in Chromium. External requests are
+ * blocked so the check depends only on the fixture server.
+ */
+export async function renderProjectsMap({
+  base = DEFAULT_BASE,
+  timeoutMs = 10_000,
+  selector = PROJECTS_MAP_SELECTOR,
+} = {}) {
+  const { chromium } = await import("@playwright/test");
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({
+      baseURL: base,
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    const origin = new URL(base).origin;
+    await page.route("**/*", (route) => {
+      const url = route.request().url();
+      if (url.startsWith("data:") || url.startsWith("blob:")) {
+        return route.continue();
+      }
+      try {
+        if (new URL(url).origin === origin) return route.continue();
+      } catch {
+        // Non-HTTP requests cannot be needed by the fixture page.
+      }
+      return route.abort();
+    });
+    await page.goto(new URL("/projects", base).href, {
+      waitUntil: "domcontentloaded",
+      timeout: timeoutMs,
+    });
+    const mapButton = page.locator(selector);
+    await mapButton.waitFor({ state: "visible", timeout: timeoutMs });
+    await page
+      .waitForLoadState("networkidle", { timeout: timeoutMs })
+      .catch(() => {});
+
+    const activateMap = async () => {
+      await mapButton.click();
+      return page
+        .waitForFunction(
+          (target) =>
+            document
+              .querySelector(target)
+              ?.getAttribute("aria-pressed") === "true",
+          selector,
+          { timeout: 1_500 },
+        )
+        .then(() => true)
+        .catch(() => false);
+    };
+    if (!(await activateMap())) {
+      await page.waitForTimeout(500);
+      await activateMap();
+    }
+    await page
+      .locator("#project-catalog figure")
+      .first()
+      .waitFor({ state: "visible", timeout: timeoutMs });
+    const html = await page.content();
+    const visibleEvents = await page.evaluate(() => {
+      const root = document.querySelector("#project-catalog");
+      if (!root) return [];
+      const isVisible = (element) => {
+        const style = window.getComputedStyle(element);
+        return (
+          style.display !== "none" &&
+          style.visibility !== "hidden" &&
+          element.getClientRects().length > 0
+        );
+      };
+      return [...root.querySelectorAll("[data-umami-event]")]
+        .filter(isVisible)
+        .map((element) =>
+          Object.fromEntries(
+            [...element.attributes].map((attribute) => [
+              attribute.name,
+              attribute.value,
+            ]),
+          ),
+        );
+    });
+    return { html, visibleEvents };
+  } finally {
+    await browser.close();
+  }
+}
+
+async function resolveProjectsMap(
+  context,
+  { interactive = true, renderMap = null } = {},
+) {
+  if (context.cache.has(PROJECTS_MAP_CACHE_KEY)) {
+    return context.cache.get(PROJECTS_MAP_CACHE_KEY);
+  }
+  let result;
+  try {
+    if (typeof renderMap === "function") {
+      result = normalizeMapRender(
+        await renderMap({ base: context.base, timeoutMs: context.timeoutMs }),
+      );
+    } else if (!interactive) {
+      throw new Error("interactive map verification is disabled");
+    } else {
+      result = normalizeMapRender(
+        await renderProjectsMap({
+          base: context.base,
+          timeoutMs: context.timeoutMs,
+        }),
+      );
+    }
+  } catch (error) {
+    result = { error: error.message };
+  }
+  context.cache.set(PROJECTS_MAP_CACHE_KEY, result);
+  return result;
+}
+
+function mapOnlyAnchors(route, conditionalAnchorRules) {
+  if (route.conditions?.view !== "list") return [];
+  const mapConditions = { ...route.conditions, view: "map" };
+  return (route.anchors ?? []).filter((anchor) => {
+    const list = resolveAnchorExpectation(
+      anchor,
+      route.conditions,
+      conditionalAnchorRules,
+    );
+    const map = resolveAnchorExpectation(
+      anchor,
+      mapConditions,
+      conditionalAnchorRules,
+    );
+    return list.status === "absent" && map.status === "required";
+  });
 }
 
 export async function checkRenderedProjectsAnalytics({
@@ -879,6 +1219,8 @@ export async function checkRenderedProjectsAnalytics({
   fetchImpl = globalThis.fetch,
   timeoutMs = 10_000,
   cache = new Map(),
+  interactive = true,
+  renderMap = null,
 } = {}) {
   const errors = [];
   const context = { base, fetchImpl, timeoutMs, cache };
@@ -895,27 +1237,105 @@ export async function checkRenderedProjectsAnalytics({
   if (response.status !== 200) {
     errors.push(`rendered /projects analytics: status is ${response.status}, expected 200`);
   }
-  const actual = renderedEventProperties(response.text);
+
+  const listAttributes = renderedEventAttributes(response.text);
+  const listProperties = new Map(
+    [...listAttributes].map(([event, entries]) => [
+      event,
+      entries.map(propertyNames),
+    ]),
+  );
   const expectedEvents = analyticsFixture?.preservedProjectsProtocol?.events ?? [];
+  const mapExpected = expectedEvents.filter((entry) => entry.view === "map");
+  let mapProperties = null;
+  let mapAttributes = null;
+
+  if (mapExpected.length > 0) {
+    const map = await resolveProjectsMap(context, { interactive, renderMap });
+    if (map.error) {
+      errors.push(`rendered /projects map: ${map.error}`);
+    } else if (map.visibleEvents) {
+      mapAttributes = new Map();
+      for (const attributes of map.visibleEvents) {
+        const event = attributes["data-umami-event"];
+        if (!event) continue;
+        if (!mapAttributes.has(event)) mapAttributes.set(event, []);
+        mapAttributes.get(event).push(attributes);
+      }
+      mapProperties = new Map(
+        [...mapAttributes].map(([event, entries]) => [
+          event,
+          entries.map(propertyNames),
+        ]),
+      );
+    } else {
+      mapAttributes = renderedEventAttributes(map.html);
+      mapProperties = new Map(
+        [...mapAttributes].map(([event, entries]) => [
+          event,
+          entries.map(propertyNames),
+        ]),
+      );
+    }
+  }
+
   for (const expected of expectedEvents) {
-    const observed = actual.get(expected.event);
+    const view = expected.view === "map" ? "map" : "list";
+    const actual = view === "map" ? mapProperties : listProperties;
+    const observed = actual?.get(expected.event);
+    if (view === "map" && listProperties.has(expected.event)) {
+      errors.push(
+        `rendered /projects list: map-only event ${expected.event} must be absent`,
+      );
+    }
     if (!observed?.length) {
-      errors.push(`rendered /projects: missing ${expected.event}`);
+      errors.push(`rendered /projects ${view}: missing ${expected.event}`);
       continue;
     }
     const expectedProperties = Object.keys(expected.properties ?? {}).sort();
     for (const properties of observed) {
       if (!isDeepStrictEqual(properties, expectedProperties)) {
         errors.push(
-          `rendered /projects: ${expected.event} properties are ${JSON.stringify(properties)}, expected ${JSON.stringify(expectedProperties)}`,
+          `rendered /projects ${view}: ${expected.event} properties are ${JSON.stringify(properties)}, expected ${JSON.stringify(expectedProperties)}`,
         );
       }
     }
   }
+
+  if (mapAttributes) {
+    const groupCounts = new Map();
+    for (const attributes of mapAttributes.get("gravity-group") ?? []) {
+      const group = attributes["data-umami-event-group"];
+      groupCounts.set(group, (groupCounts.get(group) ?? 0) + 1);
+      if (!REQUIRED_GROUPS.includes(group)) {
+        errors.push(
+          `rendered /projects map: gravity-group has unknown group ${JSON.stringify(group)}`,
+        );
+      }
+    }
+    for (const group of REQUIRED_GROUPS) {
+      if (groupCounts.get(group) !== 1) {
+        errors.push(
+          `rendered /projects map: gravity-group ${group} appears ${groupCounts.get(group) ?? 0} times, expected 1`,
+        );
+      }
+    }
+    for (const attributes of mapAttributes.get("gravity-lead-open") ?? []) {
+      if (!attributes["data-umami-event-slug"]) {
+        errors.push("rendered /projects map: gravity-lead-open is missing slug value");
+      }
+    }
+  }
+
   return {
     ok: errors.length === 0,
     errors,
-    counts: { events: expectedEvents.length },
+    counts: {
+      events: expectedEvents.length,
+      listEvents: expectedEvents.length - mapExpected.length,
+      mapEvents: mapExpected.length,
+      mapViewChecked: Boolean(mapProperties),
+    },
   };
 }
 
@@ -925,13 +1345,30 @@ export async function checkAll({
   analyticsFixture,
   fetchImpl = globalThis.fetch,
   verifyRenderedAnalytics = true,
+  interactive = true,
+  renderMap = null,
 } = {}) {
-  const routes = await checkRouteContract({ base, fixture: routeFixture, fetchImpl });
+  const cache = new Map();
+  const routes = await checkRouteContract({
+    base,
+    fixture: routeFixture,
+    fetchImpl,
+    cache,
+    interactive,
+    renderMap,
+  });
   const analytics = validateAnalyticsMigration(analyticsFixture);
   const hasProjects = routeFixture?.routes?.some((route) => route.path === "/projects");
   const renderedAnalytics =
     verifyRenderedAnalytics && hasProjects
-      ? await checkRenderedProjectsAnalytics({ base, analyticsFixture, fetchImpl })
+      ? await checkRenderedProjectsAnalytics({
+          base,
+          analyticsFixture,
+          fetchImpl,
+          cache,
+          interactive,
+          renderMap,
+        })
       : { ok: true, errors: [], counts: { events: 0 }, skipped: true };
   return {
     ok: routes.ok && analytics.ok && renderedAnalytics.ok,

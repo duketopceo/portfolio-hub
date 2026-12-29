@@ -6,6 +6,7 @@ import {
   checkAll,
   checkRenderedProjectsAnalytics,
   checkRouteContract,
+  resolveAnchorExpectation,
   validateAnalyticsMigration,
   validateRouteFixture,
 } from "./check-route-contract.mjs";
@@ -24,6 +25,16 @@ function clone(value) {
   return structuredClone(value);
 }
 
+const miniGroups = [
+  "evals-routing",
+  "retrieval-memory",
+  "agents-computer-use",
+  "desktop-devtools",
+  "platforms-web",
+  "mobile-apps",
+  "hardware-sim",
+];
+
 function eventMarkup() {
   return `
     <input data-umami-event="catalog-search">
@@ -31,8 +42,29 @@ function eventMarkup() {
     <button data-umami-event="catalog-status" data-umami-event-status="all">All</button>
     <a data-umami-event-kind="dossier" data-umami-event-slug="alpha" data-umami-event="lead-card-open">Lead</a>
     <a data-umami-event="survey-file-open" data-umami-event-kind="dossier" data-umami-event-slug="beta">Archive</a>
-    <g data-umami-event="gravity-group" data-umami-event-group="evals-routing"></g>
+    <button id="catalog-view-map" aria-pressed="false">Map</button>`;
+}
+
+function mapEventMarkup() {
+  return `
+    ${miniGroups
+      .map(
+        (group) =>
+          `<g data-umami-event="gravity-group" data-umami-event-group="${group}"></g>`,
+      )
+      .join("\n")}
     <a data-umami-event-slug="alpha" data-umami-event="gravity-lead-open">Gravity lead</a>`;
+}
+
+function miniMapPage() {
+  return miniPage("/projects").replace(
+    "</body>",
+    `${mapEventMarkup()}\n</body>`,
+  );
+}
+
+function miniMapRenderer() {
+  return async () => miniMapPage();
 }
 
 function miniPage(path, { canonical = true, description = true, og = true } = {}) {
@@ -219,6 +251,7 @@ describe("route contract checker", () => {
         base,
         routeFixture: fixture,
         analyticsFixture: realAnalyticsFixture,
+        renderMap: miniMapRenderer(),
       }),
     );
     expect(result.ok, JSON.stringify(result, null, 2)).toBe(true);
@@ -230,6 +263,58 @@ describe("route contract checker", () => {
       sitemapUrls: 3,
     });
     expect(result.renderedAnalytics.counts.events).toBe(7);
+  });
+
+  it("verifies conditional map-only anchors in the rendered map view", async () => {
+    const fixture = miniFixture();
+    const projects = fixture.routes.find((route) => route.path === "/projects");
+    projects.conditions = { view: "list" };
+    projects.anchors = [
+      ...projects.anchors,
+      "gravity-list-full-evals-routing",
+    ];
+    fixture.conditionalAnchorRules = [
+      {
+        id: "projects-map-only-anchors",
+        anchorPattern: "^gravity-list-full-",
+        absentWhen: { view: "list" },
+        presentWhen: { view: "map" },
+      },
+    ];
+    const mapWithAnchor = () =>
+      miniMapPage().replace(
+        "</body>",
+        '<section id="gravity-list-full-evals-routing"></section></body>',
+      );
+    const passing = await withMini(
+      ({ base, fixture: routeFixture }) =>
+        checkRouteContract({
+          base,
+          fixture: routeFixture,
+          renderMap: async () => mapWithAnchor(),
+        }),
+      ({ fixture: routeFixture }) => {
+        Object.assign(routeFixture, fixture);
+      },
+    );
+    expect(passing.ok, JSON.stringify(passing, null, 2)).toBe(true);
+    expect(passing.counts.mapViews).toBe(1);
+
+    const failing = await withMini(
+      ({ base, fixture: routeFixture }) =>
+        checkRouteContract({
+          base,
+          fixture: routeFixture,
+          renderMap: async () => miniMapPage(),
+        }),
+      ({ fixture: routeFixture }) => {
+        Object.assign(routeFixture, fixture);
+      },
+    );
+    expect(failing.ok).toBe(false);
+    expect(failing.errors.join("\n")).toMatch(
+      /route \/projects map view: anchor #gravity-list-full-evals-routing appears 0 times, expected 1/,
+    );
   });
 
   it("fails a route that remains in the sitemap but returns 404", async () => {
@@ -379,6 +464,7 @@ describe("analytics migration contract", () => {
       const result = await checkRenderedProjectsAnalytics({
         base: server.base,
         analyticsFixture: realAnalyticsFixture,
+        renderMap: miniMapRenderer(),
       });
       expect(result.ok).toBe(false);
       expect(result.errors.join("\n")).toMatch(
@@ -387,6 +473,87 @@ describe("analytics migration contract", () => {
     } finally {
       await server.close();
     }
+  });
+
+  it("fails when map-only events are mounted in list view", async () => {
+    const responses = miniResponses();
+    responses["/projects"].body = `${miniPage("/projects")}${mapEventMarkup()}`;
+    const server = await startServer(responses);
+    try {
+      const result = await checkRenderedProjectsAnalytics({
+        base: server.base,
+        analyticsFixture: realAnalyticsFixture,
+        renderMap: miniMapRenderer(),
+      });
+      expect(result.ok).toBe(false);
+      expect(result.errors.join("\n")).toMatch(
+        /list: map-only event gravity-group must be absent/,
+      );
+      expect(result.errors.join("\n")).toMatch(
+        /list: map-only event gravity-lead-open must be absent/,
+      );
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("fails when map selection does not render the map-only protocol", async () => {
+    const responses = miniResponses();
+    const server = await startServer(responses);
+    try {
+      const result = await checkRenderedProjectsAnalytics({
+        base: server.base,
+        analyticsFixture: realAnalyticsFixture,
+        renderMap: async () => miniPage("/projects"),
+      });
+      expect(result.ok).toBe(false);
+      expect(result.errors.join("\n")).toMatch(
+        /rendered \/projects map: missing gravity-group/,
+      );
+      expect(result.errors.join("\n")).toMatch(
+        /gravity-group evals-routing appears 0 times, expected 1/,
+      );
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("fails when the map payload names an unknown capability", async () => {
+    const responses = miniResponses();
+    const server = await startServer(responses);
+    try {
+      const result = await checkRenderedProjectsAnalytics({
+        base: server.base,
+        analyticsFixture: realAnalyticsFixture,
+        renderMap: async () =>
+          miniMapPage().replace(
+            'data-umami-event-group="hardware-sim"',
+            'data-umami-event-group="unknown-group"',
+          ),
+      });
+      expect(result.ok).toBe(false);
+      expect(result.errors.join("\n")).toMatch(
+        /gravity-group has unknown group "unknown-group"/,
+      );
+      expect(result.errors.join("\n")).toMatch(
+        /gravity-group hardware-sim appears 0 times, expected 1/,
+      );
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("requires the /projects protocol events in their declared views", () => {
+    const fixture = clone(realAnalyticsFixture);
+    const gravity = fixture.preservedProjectsProtocol.events.find(
+      (event) => event.event === "gravity-group",
+    );
+    gravity.view = "list";
+    const result = validateAnalyticsMigration(fixture);
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toMatch(
+      /gravity-group: view is "list", expected "map"/,
+    );
   });
 });
 
@@ -506,5 +673,222 @@ describe("real U16 fixtures", () => {
         (control) => control.id === "planet.orbit-marker",
       ).baseline.renderedInBaseline,
     ).toBe(false);
+  });
+});
+const conditionalAnchorRules = [
+  {
+    id: "deployment-services",
+    anchorPattern: "^dossier-services-[^/]+$",
+    presentWhen: { hasDeploymentRows: true },
+    absentWhen: { hasDeploymentRows: false },
+  },
+  {
+    id: "full-case-study-sections",
+    anchorPattern: "^case-(?:problem|approach|result)-[^/]+$",
+    presentWhen: { showcaseEligible: false },
+    absentWhen: { showcaseEligible: true },
+  },
+];
+
+function makeFixture({
+  anchors = ["dossier-services-alpha", "case-problem-alpha"],
+  conditions = { hasDeploymentRows: false, showcaseEligible: true },
+  rules = conditionalAnchorRules,
+} = {}) {
+  return {
+    version: 1,
+    conditionalAnchorRules: rules,
+    routes: [
+      {
+        id: "html:/projects/alpha",
+        path: "/projects/alpha",
+        kind: "html",
+        status: 200,
+        contentType: "text/html",
+        anchors: ["always", ...anchors],
+        conditions,
+        body: { contains: ["Alpha"] },
+      },
+      {
+        id: "machine:/sitemap.xml",
+        path: "/sitemap.xml",
+        kind: "machine",
+        status: 200,
+        contentType: "application/xml",
+        anchors: [],
+      },
+    ],
+    redirects: [],
+    anchorContracts: [],
+    sitemap: { path: "/sitemap.xml", urls: [] },
+  };
+}
+
+function fetchFor(renderedAnchors) {
+  return async (url) => {
+    const path = new URL(url).pathname;
+    if (path === "/sitemap.xml") {
+      return new Response("<urlset></urlset>", {
+        status: 200,
+        headers: { "content-type": "application/xml" },
+      });
+    }
+    const ids = ["always", ...renderedAnchors]
+      .map((id) => `<section id="${id}"></section>`)
+      .join("");
+    return new Response(
+      `<!doctype html><html><body><p>Alpha</p>${ids}</body></html>`,
+      {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      },
+    );
+  };
+}
+
+async function check({ fixture, renderedAnchors }) {
+  return checkRouteContract({
+    base: "http://fixture.test",
+    fixture,
+    fetchImpl: fetchFor(renderedAnchors),
+  });
+}
+
+describe("resolveAnchorExpectation", () => {
+  it("requires services only when deployment rows exist", () => {
+    expect(
+      resolveAnchorExpectation(
+        "dossier-services-alpha",
+        { hasDeploymentRows: true },
+        conditionalAnchorRules,
+      ).status,
+    ).toBe("required");
+    expect(
+      resolveAnchorExpectation(
+        "dossier-services-alpha",
+        { hasDeploymentRows: false },
+        conditionalAnchorRules,
+      ).status,
+    ).toBe("absent");
+  });
+
+  it("requires full case-study sections only when not showcase eligible", () => {
+    expect(
+      resolveAnchorExpectation(
+        "case-problem-alpha",
+        { showcaseEligible: false },
+        conditionalAnchorRules,
+      ).status,
+    ).toBe("required");
+    expect(
+      resolveAnchorExpectation(
+        "case-problem-alpha",
+        { showcaseEligible: true },
+        conditionalAnchorRules,
+      ).status,
+    ).toBe("absent");
+  });
+
+  it("leaves anchors outside conditional rules required", () => {
+    expect(
+      resolveAnchorExpectation(
+        "case-study",
+        { showcaseEligible: true },
+        conditionalAnchorRules,
+      ),
+    ).toEqual({ status: "required", rule: null });
+  });
+});
+
+describe("checkRouteContract conditional anchors", () => {
+  it("accepts absent services and full case-study sections for an eligible project", async () => {
+    const result = await check({
+      fixture: makeFixture(),
+      renderedAnchors: [],
+    });
+    expect(result).toMatchObject({ ok: true, errors: [] });
+  });
+
+  it("accepts services and full case-study sections when their conditions require them", async () => {
+    const result = await check({
+      fixture: makeFixture({
+        conditions: { hasDeploymentRows: true, showcaseEligible: false },
+      }),
+      renderedAnchors: ["dossier-services-alpha", "case-problem-alpha"],
+    });
+    expect(result).toMatchObject({ ok: true, errors: [] });
+  });
+
+  it("fails when a conditionally required services anchor is missing", async () => {
+    const result = await check({
+      fixture: makeFixture({
+        conditions: { hasDeploymentRows: true, showcaseEligible: true },
+      }),
+      renderedAnchors: [],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toMatch(
+      /conditional anchor #dossier-services-alpha is missing/,
+    );
+  });
+
+  it("fails when a conditionally forbidden services anchor is rendered", async () => {
+    const result = await check({
+      fixture: makeFixture(),
+      renderedAnchors: ["dossier-services-alpha"],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toMatch(
+      /conditional anchor #dossier-services-alpha must be absent/,
+    );
+  });
+
+  it("fails when condensed case-study sections are rendered for an eligible project", async () => {
+    const result = await check({
+      fixture: makeFixture(),
+      renderedAnchors: ["case-problem-alpha"],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toMatch(
+      /conditional anchor #case-problem-alpha must be absent/,
+    );
+  });
+
+  it("fails when full case-study sections are missing for an ineligible project", async () => {
+    const result = await check({
+      fixture: makeFixture({
+        conditions: { hasDeploymentRows: false, showcaseEligible: false },
+      }),
+      renderedAnchors: [],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join("\n")).toMatch(
+      /conditional anchor #case-problem-alpha is missing/,
+    );
+  });
+});
+
+describe("validateRouteFixture conditional anchor schema", () => {
+  it("accepts the proposed conditional rules and route conditions", () => {
+    expect(validateRouteFixture(makeFixture())).toEqual([]);
+  });
+
+  it("rejects an invalid anchor pattern", () => {
+    const fixture = makeFixture();
+    fixture.conditionalAnchorRules = [
+      { ...conditionalAnchorRules[0], anchorPattern: "[" },
+    ];
+    expect(validateRouteFixture(fixture).join("\n")).toMatch(
+      /invalid anchorPattern/,
+    );
+  });
+
+  it("rejects nested condition values", () => {
+    const fixture = makeFixture({
+      conditions: { hasDeploymentRows: { value: false } },
+    });
+    expect(validateRouteFixture(fixture).join("\n")).toMatch(
+      /conditions must be a flat object/,
+    );
   });
 });

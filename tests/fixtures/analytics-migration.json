@@ -74,21 +74,24 @@
       {
         "event": "catalog-search",
         "properties": {},
-        "trigger": "Apply the catalog search query in place"
+        "trigger": "Apply the catalog search query in place",
+        "view": "list"
       },
       {
         "event": "catalog-filter",
         "properties": {
           "group": "capability ID or all"
         },
-        "trigger": "Apply a capability group in place"
+        "trigger": "Apply a capability group in place",
+        "view": "list"
       },
       {
         "event": "catalog-status",
         "properties": {
           "status": "all | live | released | experiment"
         },
-        "trigger": "Apply a project status in place"
+        "trigger": "Apply a project status in place",
+        "view": "list"
       },
       {
         "event": "lead-card-open",
@@ -96,7 +99,8 @@
           "slug": "project slug",
           "kind": "video | dossier"
         },
-        "trigger": "Open a flagship card"
+        "trigger": "Open a flagship card",
+        "view": "list"
       },
       {
         "event": "survey-file-open",
@@ -104,21 +108,24 @@
           "slug": "project slug",
           "kind": "dossier"
         },
-        "trigger": "Open a showcase-eligible archive card"
+        "trigger": "Open a showcase-eligible archive card",
+        "view": "list"
       },
       {
         "event": "gravity-group",
         "properties": {
           "group": "capability ID"
         },
-        "trigger": "Filter the registry and scroll to #project-catalog"
+        "trigger": "Filter the registry and scroll to #project-catalog",
+        "view": "map"
       },
       {
         "event": "gravity-lead-open",
         "properties": {
           "slug": "project slug"
         },
-        "trigger": "Open a registry-map flagship dossier"
+        "trigger": "Open a registry-map flagship dossier",
+        "view": "map"
       }
     ]
   },

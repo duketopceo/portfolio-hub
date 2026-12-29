@@ -78,18 +78,26 @@ keep a visible 44px Close target and reflow without horizontal scrolling at
 
 ## Capability gates
 
-`pickNavigatorMode()` makes one deterministic startup decision:
+`pickNavigatorMode()` and `pickCosmosMode()` share one deterministic startup
+tier. The navigator and the background starfield therefore cannot drift into
+a live starfield beside a lite or static navigator:
 
-| Condition                                                        | Navigator                            |
-| ---------------------------------------------------------------- | ------------------------------------ |
-| Save-Data, reduced motion, no WebGL, or known memory <= 2 GB     | Static fallback, no navigator canvas |
-| Software GL, known memory > 2 GB through 4 GB, or unknown memory | Lite canvas                          |
-| Known memory > 4 GB with a usable GPU                            | Full canvas                          |
+| Condition                                                        | Navigator                            | Background starfield |
+| ---------------------------------------------------------------- | ------------------------------------ | -------------------- |
+| Save-Data, reduced motion, no WebGL, or known memory <= 2 GB     | Static fallback, no navigator canvas | Static SVG plate     |
+| Software GL, known memory > 2 GB through 4 GB, or unknown memory | Lite canvas                          | Static SVG plate     |
+| Known memory > 4 GB with a usable GPU                            | Full canvas                          | Live WebGL starfield |
 
-The `?cosmos=live` QA override cannot promote unknown or low-memory devices
-into the full tier. A first-frame watchdog, renderer errors, and context loss
-return to the same focus-preserving fallback rather than leaving a blank
-stage. The background starfield has its own conservative static policy.
+The `?cosmos=live` QA override can promote software GL to the full tier only
+when memory is known and greater than 4 GB. It cannot bypass Save-Data,
+reduced motion, missing WebGL, unknown memory, or memory <= 4 GB. A first-frame
+watchdog, renderer errors, and context loss return to the same
+focus-preserving fallback rather than leaving a blank stage.
+
+At most two home canvases exist in the full tier: one navigator and one
+background. Lite has one navigator canvas and the static starfield; static has
+no navigator or background canvas. Non-home routes keep the static background
+and never create a background GPU context.
 
 ## Module layout
 

@@ -92,13 +92,13 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "gravity-list-landing-agents-computer-use",
-        "gravity-list-landing-desktop-devtools",
-        "gravity-list-landing-evals-routing",
-        "gravity-list-landing-hardware-sim",
-        "gravity-list-landing-mobile-apps",
-        "gravity-list-landing-platforms-web",
-        "gravity-list-landing-retrieval-memory",
+        "capability-moons-agents-computer-use",
+        "capability-moons-desktop-devtools",
+        "capability-moons-evals-routing",
+        "capability-moons-hardware-sim",
+        "capability-moons-mobile-apps",
+        "capability-moons-platforms-web",
+        "capability-moons-retrieval-memory",
         "home-activity-heading",
         "home-capabilities-heading",
         "home-contact-heading",
@@ -155,6 +155,8 @@
         "catalog-status-experiment",
         "catalog-status-live",
         "catalog-status-released",
+        "catalog-view-list",
+        "catalog-view-map",
         "earlier-work",
         "earlier-work-heading",
         "gravity-list-full-agents-computer-use",
@@ -172,6 +174,9 @@
         "contains": [
           "Work"
         ]
+      },
+      "conditions": {
+        "view": "list"
       }
     },
     {
@@ -386,6 +391,10 @@
         "contains": [
           "Agent Zero plugins"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -432,6 +441,10 @@
         "contains": [
           "AgentFlow"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -487,6 +500,10 @@
         "contains": [
           "Argus"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -533,6 +550,10 @@
         "contains": [
           "Blip"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -579,6 +600,10 @@
         "contains": [
           "Cairn"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -628,6 +653,10 @@
         "contains": [
           "Dayflow"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -674,6 +703,10 @@
         "contains": [
           "Dixi"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -720,6 +753,10 @@
         "contains": [
           "FiveByFive"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -766,6 +803,10 @@
         "contains": [
           "Harbor OpenRouter iOS Client"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -812,6 +853,10 @@
         "contains": [
           "Helm QMK Macropad"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -858,6 +903,10 @@
         "contains": [
           "Homelab"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -906,6 +955,10 @@
         "contains": [
           "Kate"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -952,6 +1005,10 @@
         "contains": [
           "Keep Receipts"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -998,6 +1055,10 @@
         "contains": [
           "KeyTypist"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1045,6 +1106,10 @@
         "contains": [
           "Khan"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1100,6 +1165,10 @@
         "contains": [
           "Kurultai"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1146,6 +1215,10 @@
         "contains": [
           "Luke Agents"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1192,6 +1265,10 @@
         "contains": [
           "Open Military Hardware DB"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1239,6 +1316,10 @@
         "contains": [
           "Omarchy Plugins"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1285,6 +1366,10 @@
         "contains": [
           "OmaSeal"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1331,6 +1416,10 @@
         "contains": [
           "Open Computer"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1381,6 +1470,10 @@
         "contains": [
           "OpenRouter Demos"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1428,6 +1521,10 @@
         "contains": [
           "OpenRouter Usage"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1481,6 +1578,10 @@
         "contains": [
           "Orchestral"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1527,6 +1628,10 @@
         "contains": [
           "Pace Gallery"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1575,6 +1680,10 @@
         "contains": [
           "Pace Server"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1621,6 +1730,10 @@
         "contains": [
           "Technical Blog"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1667,6 +1780,10 @@
         "contains": [
           "Pinetree Solari Demo"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1713,6 +1830,10 @@
         "contains": [
           "Portfolio Hub"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1759,6 +1880,10 @@
         "contains": [
           "Reactor Sim"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1805,6 +1930,10 @@
         "contains": [
           "RTS-Skyrim"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1851,6 +1980,10 @@
         "contains": [
           "Scooter"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1897,6 +2030,10 @@
         "contains": [
           "Snapdex"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -1949,6 +2086,10 @@
         "contains": [
           "Tallyline"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": true,
+        "showcaseEligible": true
       }
     },
     {
@@ -1996,6 +2137,10 @@
         "contains": [
           "Wisp"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -2042,6 +2187,10 @@
         "contains": [
           "WordInk"
         ]
+      },
+      "conditions": {
+        "hasDeploymentRows": false,
+        "showcaseEligible": true
       }
     },
     {
@@ -3410,5 +3559,37 @@
       ],
       "missingQueryStatus": 404
     }
-  }
+  },
+  "conditionalAnchorRules": [
+    {
+      "id": "deployment-services",
+      "anchorPattern": "^dossier-services-[^/]+$",
+      "presentWhen": {
+        "hasDeploymentRows": true
+      },
+      "absentWhen": {
+        "hasDeploymentRows": false
+      }
+    },
+    {
+      "id": "full-case-study-sections",
+      "anchorPattern": "^case-(?:problem|approach|result)-[^/]+$",
+      "presentWhen": {
+        "showcaseEligible": false
+      },
+      "absentWhen": {
+        "showcaseEligible": true
+      }
+    },
+    {
+      "id": "projects-map-only-anchors",
+      "anchorPattern": "^gravity-list-full-",
+      "absentWhen": {
+        "view": "list"
+      },
+      "presentWhen": {
+        "view": "map"
+      }
+    }
+  ]
 }
