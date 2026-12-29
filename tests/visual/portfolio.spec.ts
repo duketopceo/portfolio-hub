@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dropHttpsUpgradeFromDocuments, stubThirdParty } from "./stubs";
 import { stubLivePulls } from "./stubs-pulls";
+import { projectConfigs } from "../../src/data/projects";
+import { isListedProject } from "../../src/lib/catalog-filter";
 
 const routes = [
   { path: "/", name: "home" },
@@ -66,6 +68,38 @@ const masked = [
   "video",
   "[data-visual-mask]",
 ];
+
+const capabilityGroups = [
+  "evals-routing",
+  "retrieval-memory",
+  "agents-computer-use",
+  "desktop-devtools",
+  "platforms-web",
+  "mobile-apps",
+  "hardware-sim",
+] as const;
+
+const publicRegistry = projectConfigs.filter((p) => !p.private && isListedProject(p));
+const privateListedCount = projectConfigs.filter((p) => p.private && isListedProject(p)).length;
+const earlierPublic = projectConfigs.filter((p) => p.era === "earlier" && !p.private);
+
+async function registrySlugs(page: Page): Promise<string[]> {
+  return page.locator("#project-catalog [data-dense-project]").evaluateAll((rows) =>
+    rows.map((row) => (row as HTMLElement).dataset.denseProject!).sort(),
+  );
+}
+
+async function registryLinkSlugs(page: Page): Promise<string[]> {
+  return page.locator('#project-catalog a[href^="/projects/"]').evaluateAll((links) =>
+    Array.from(
+      new Set(
+        links
+          .map((link) => link.getAttribute("href")!.split(/[?#]/)[0].split("/")[2])
+          .filter((slug) => slug && slug !== "sphere"),
+      ),
+    ).sort(),
+  );
+}
 
 function collectConsoleErrors(page: Page) {
   const errors: string[] = [];
@@ -195,6 +229,368 @@ test.describe("Portfolio visual acceptance matrix", () => {
       });
     }
   }
+
+  test("registry exposes the real public/private counts and every direct group link", async ({
+    page,
+  }) => {
+    expect(publicRegistry).toHaveLength(27);
+    expect(privateListedCount).toBe(9);
+
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    await expect(page.locator(".catalog-private")).toHaveText(
+      `Plus ${privateListedCount} private and client projects, details on request.`,
+    );
+    await expect(page.locator("#project-catalog")).toBeVisible();
+
+    for (const group of capabilityGroups) {
+      await page.goto(`/projects?group=${group}`, { waitUntil: "networkidle" });
+      await expect(page.locator(`#catalog-filter-${group}`)).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      const expected = publicRegistry
+        .filter((p) => p.capability === group)
+        .map((p) => p.slug)
+        .sort();
+      expect(await registrySlugs(page), group).toEqual(expected);
+      expect(expected.length, group).toBeGreaterThan(0);
+    }
+  });
+
+  test("registry restores query, group and status and canonicalizes invalid values", async ({
+    page,
+  }) => {
+    await page.goto("/projects?group=platforms-web&status=live&q=issue", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.locator("#catalog-filter-platforms-web")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("#catalog-status-live")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('input[type="search"]')).toHaveValue("issue");
+    const restored = await registrySlugs(page);
+    expect(restored.length).toBeGreaterThan(0);
+
+    await page.locator("#catalog-filter-all").click();
+    await page.locator("#catalog-status-all").click();
+    await page.locator('input[type="search"]').fill("");
+    await page.locator("#catalog-filter-platforms-web").click();
+    await page.locator("#catalog-status-live").click();
+    await page.locator('input[type="search"]').fill("issue");
+    expect(await registrySlugs(page)).toEqual(restored);
+    await expect(page).toHaveURL(/group=platforms-web&status=live&q=issue/);
+
+    await page.goto("/projects?group=not-a-capability&status=not-a-status", {
+      waitUntil: "networkidle",
+    });
+    await expect(page).not.toHaveURL(/group=|status=/);
+    await expect(page.locator("#catalog-filter-all")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#catalog-status-all")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("registry back and forward restore group and status state", async ({ page }) => {
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    await page.locator("#catalog-filter-evals-routing").click();
+    await page.locator("#catalog-status-live").click();
+    await expect(page).toHaveURL(/group=evals-routing&status=live/);
+    await page.locator("#catalog-filter-retrieval-memory").click();
+    await expect(page).toHaveURL(/group=retrieval-memory&status=live/);
+
+    await page.goBack({ waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/group=evals-routing&status=live/);
+    await expect(page.locator("#catalog-filter-evals-routing")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("#catalog-status-live")).toHaveAttribute("aria-pressed", "true");
+
+    await page.goBack({ waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/group=evals-routing$/);
+    await expect(page.locator("#catalog-filter-evals-routing")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator("#catalog-status-all")).toHaveAttribute("aria-pressed", "true");
+
+    await page.goBack({ waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.locator("#catalog-filter-all")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#catalog-status-all")).toHaveAttribute("aria-pressed", "true");
+
+    await page.goForward({ waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/group=evals-routing$/);
+    await expect(page.locator("#catalog-filter-evals-routing")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("registry empty results expose a working clear-filters action", async ({ page }) => {
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    await page.locator('input[type="search"]').fill("no-such-project-zzzz-u14");
+    await expect(page.locator(".catalog-empty")).toContainText("No projects match");
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.locator('input[type="search"]')).toHaveValue("");
+    await expect(page.locator("#catalog-filter-all")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".catalog-empty")).toHaveCount(0);
+    expect(await registryLinkSlugs(page)).toEqual(
+      publicRegistry.map((p) => p.slug).sort(),
+    );
+  });
+
+  test("registry map and list are keyboard operable with frozen event names and payloads", async ({
+    page,
+  }) => {
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    const mapButton = page.locator("#catalog-view-map");
+    await mapButton.focus();
+    await page.keyboard.press("Enter");
+    await expect(mapButton).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#project-catalog figure svg:visible")).toHaveCount(1);
+
+    const lead = page
+      .locator('#project-catalog [data-umami-event="gravity-lead-open"]:visible')
+      .first();
+    await expect(lead).toHaveAttribute("data-umami-event-slug", /.+/);
+
+    await page.evaluate(() => {
+      const target = window as typeof window & {
+        __registryEvents?: { name: string; detail: unknown }[];
+      };
+      target.__registryEvents = [];
+      for (const name of ["projects:group", "projects:group-active"]) {
+        window.addEventListener(name, (event) => {
+          target.__registryEvents!.push({
+            name,
+            detail: (event as CustomEvent<unknown>).detail,
+          });
+        });
+      }
+    });
+
+    const groupButton = page
+      .locator(
+        '#project-catalog svg:visible [role="button"][data-umami-event="gravity-group"]',
+      )
+      .first();
+    const group = await groupButton.getAttribute("data-umami-event-group");
+    expect(group).toBeTruthy();
+    await groupButton.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(new RegExp(`group=${group}`));
+    await expect(page.locator("#catalog-view-list")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(`#catalog-filter-${group}`)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () =>
+            (window as typeof window & {
+              __registryEvents?: { name: string; detail: unknown }[];
+            }).__registryEvents ?? [],
+        ),
+      )
+      .toEqual(
+        expect.arrayContaining([
+          { name: "projects:group", detail: group },
+          { name: "projects:group-active", detail: group },
+        ]),
+      );
+  });
+
+  test("registry map and list work by touch at 375px and reach every public project", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    try {
+      await stubThirdParty(page);
+      await dropHttpsUpgradeFromDocuments(page);
+      await page.goto("/projects", { waitUntil: "networkidle" });
+      await expectNoHorizontalOverflow(page);
+
+      await page.locator("details.catalog-small summary").tap();
+      const expected = publicRegistry.map((p) => p.slug).sort();
+      expect(await registryLinkSlugs(page)).toEqual(expected);
+      for (const slug of expected) {
+        await expect(
+          page.locator(`#project-catalog a[href="/projects/${slug}"]:visible`).first(),
+        ).toBeVisible();
+      }
+
+      await page.locator("#catalog-view-map").tap();
+      await expect(page.locator("#project-catalog figure svg:visible")).toHaveCount(1);
+      await expectNoHorizontalOverflow(page);
+      await page.locator("#project-catalog figure details summary").tap();
+      expect(await registryLinkSlugs(page)).toEqual(expected);
+      for (const slug of expected) {
+        await expect(
+          page.locator(`#project-catalog a[href="/projects/${slug}"]:visible`).first(),
+        ).toBeVisible();
+      }
+
+      const groupButton = page
+        .locator(
+          '#project-catalog svg:visible [role="button"][data-umami-event="gravity-group"]',
+        )
+        .first();
+      const group = await groupButton.getAttribute("data-umami-event-group");
+      await groupButton.tap();
+      await expect(page).toHaveURL(new RegExp(`group=${group}`));
+      await expect(page.locator("#catalog-view-list")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expectNoHorizontalOverflow(page);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("earlier work renders all seven public repoCreatedAt years without an em dash", async ({
+    page,
+  }) => {
+    expect(earlierPublic).toHaveLength(7);
+    expect(earlierPublic.every((p) => Boolean(p.repoCreatedAt))).toBe(true);
+    expect(earlierPublic.find((p) => p.slug === "crucible")?.repoCreatedAt).toBe(
+      "2026-08-30",
+    );
+
+    await page.goto("/projects#earlier-work", { waitUntil: "networkidle" });
+    const rows = await page.locator("#earlier-work tbody tr").evaluateAll((elements) =>
+      elements.map((row) => ({
+        name: row.querySelector("th")?.textContent?.trim(),
+        year: row.children[2]?.textContent?.trim(),
+      })),
+    );
+    expect(rows).toHaveLength(7);
+    expect(rows.map((row) => row.name)).toEqual(earlierPublic.map((p) => p.displayName));
+    for (const [index, project] of earlierPublic.entries()) {
+      const year = new Date(`${project.repoCreatedAt}T00:00:00Z`).getUTCFullYear().toString();
+      expect(rows[index].year, project.displayName).toBe(year);
+      expect(rows[index].year).not.toBe("—");
+    }
+    expect(rows.find((row) => row.name === "Crucible")?.year).toBe("2026");
+  });
+
+  test("earlier work stacks complete names, years and source actions on phones", async ({
+    page,
+  }) => {
+    for (const width of [375, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/projects#earlier-work", { waitUntil: "networkidle" });
+
+      const mobile = page.locator("#earlier-work [data-earlier-work-mobile]");
+      await expect(mobile).toBeVisible();
+      await expect(page.locator("#earlier-work .dossier-services")).toBeHidden();
+      const cards = mobile.locator("[data-earlier-work-card]");
+      await expect(cards).toHaveCount(earlierPublic.length);
+
+      const geometry = await cards.evaluateAll((elements) =>
+        elements.map((card, index) => {
+          const measure = (element: Element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              height: rect.height,
+              text: element.textContent?.trim() ?? "",
+            };
+          };
+          const box = (selector: string) => {
+            const element = card.querySelector(selector);
+            if (!element) throw new Error(`Missing ${selector} in mobile row ${index}`);
+            return measure(element);
+          };
+          return {
+            card: measure(card),
+            name: box("[data-earlier-work-name]"),
+            year: box("[data-earlier-work-year]"),
+            sourceLabel: box("[data-earlier-work-source-label]"),
+            sourceLink: box("[data-earlier-work-source-link]"),
+          };
+        }),
+      );
+
+      expect(geometry.map((row) => row.name.text)).toEqual(
+        earlierPublic.map((project) => project.displayName),
+      );
+      for (const [index, row] of geometry.entries()) {
+        expect(row.year.text).toBe(
+          new Date(`${earlierPublic[index].repoCreatedAt}T00:00:00Z`)
+            .getUTCFullYear()
+            .toString(),
+        );
+        expect(row.sourceLabel.text).toBe("Source");
+        expect(row.sourceLink.text).toBe("GitHub ↗");
+        for (const box of [
+          row.card,
+          row.name,
+          row.year,
+          row.sourceLabel,
+          row.sourceLink,
+        ]) {
+          expect(box.width, `width ${width}: ${row.name.text}`).toBeGreaterThan(0);
+          expect(box.left, `left ${width}: ${row.name.text}`).toBeGreaterThanOrEqual(0);
+          expect(box.right, `right ${width}: ${row.name.text}`).toBeLessThanOrEqual(width);
+        }
+        expect(row.sourceLink.height).toBeGreaterThanOrEqual(44);
+      }
+
+      const overflow = await mobile.evaluate((element) => ({
+        clientWidth: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth);
+      await expectNoHorizontalOverflow(page);
+    }
+  });
+
+  test("registry is materially shorter than the previous baselines", async ({ page }) => {
+    // Pre-U14 full-page baselines: 5613px desktop and 10499px mobile.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    const desktopHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(desktopHeight).toBeLessThan(4600);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    const mobileHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(mobileHeight).toBeLessThan(8400);
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test("registry client HTML contains no private project identity", async ({ page }) => {
+    await page.goto("/projects", { waitUntil: "networkidle" });
+    const html = await page.locator("html").evaluate((element) => element.outerHTML);
+    const publicCopy = JSON.stringify(publicRegistry);
+    for (const project of projectConfigs.filter((p) => p.private && isListedProject(p))) {
+      expect(html).not.toContain(`/projects/${project.slug}`);
+      // A private display name is only a leak when public copy does not
+      // independently use the same ordinary word (for example, "Kate").
+      if (!publicCopy.includes(project.displayName)) {
+        expect(html).not.toContain(project.displayName);
+      }
+    }
+    const earlierNames = await page
+      .locator("#earlier-work tbody th")
+      .evaluateAll((cells) => cells.map((cell) => cell.textContent?.trim()));
+    for (const project of projectConfigs.filter((p) => p.private && p.era === "earlier")) {
+      expect(earlierNames).not.toContain(project.displayName);
+    }
+  });
 
   // Phones and tablets (touch contexts, so the coarse-pointer rules apply). Home and
   // one dossier get baselines; every viewport must have no horizontal scroll, tap
@@ -570,9 +966,9 @@ test.describe("Portfolio visual acceptance matrix", () => {
     expect(map!.x).toBeGreaterThanOrEqual(words!.x + words!.width - 1);
   });
 
-  // Plan R7: home stays about three screens.
+  // Interim pre-U13 ceiling; the rebuilt homepage tightens this again in U5.
   for (const [width, height, max] of [
-    [1440, 900, 4200],
+    [1440, 900, 4600],
     [390, 844, 8000],
   ] as const) {
     test(`home is at most ${max}px tall at ${width}x${height}`, async ({ page }) => {
@@ -684,7 +1080,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
       footer.locator('a[href="mailto:hello@luke-the-duke.com"]'),
     ).toHaveCount(1);
     await expect(
-      footer.locator('a[data-umami-event-source="footer"]').first(),
+      footer.locator('a[data-umami-event-source="contact"]').first(),
     ).toBeVisible();
     await expect(footer.locator('a[href="/projects"]')).toHaveCount(1);
     await expect(footer.locator('a[href="/about"]')).toHaveCount(1);

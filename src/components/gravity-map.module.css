@@ -1,7 +1,34 @@
 /*
- * Gravity map. White on black, warm accents only through the capability
- * colours. check-design-system.mjs forbids backdrop-filter and radii above 4px.
+ * Gravity map and the registry controls that sit next to it. White on black,
+ * warm accents only through the capability colours. The design gate forbids
+ * backdrop-filter and radii above 4px.
  */
+
+/* The registry's search and filters stay reachable on desktop. */
+.stickyFilters {
+  position: static;
+}
+
+@media (min-width: 641px) {
+  .stickyFilters {
+    position: sticky;
+    top: calc(var(--site-header-h) + 0.5rem);
+    z-index: 20;
+    padding-block: var(--space-control-2);
+    background: var(--color-bg);
+  }
+}
+
+.viewBar {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.registryMap {
+  width: 100%;
+  min-width: 0;
+}
 
 .root {
   display: grid;

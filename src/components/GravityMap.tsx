@@ -20,7 +20,7 @@ import {
   type GravityFrame,
   type GravityInput,
 } from "@/lib/gravity-map";
-import type { CapabilityId } from "@/data/capability-meta";
+import { isCapabilityId, type CapabilityId } from "@/data/capability-meta";
 import { useMediaQuery } from "@/lib/use-media-query";
 import styles from "./gravity-map.module.css";
 
@@ -59,9 +59,12 @@ const FRAME_MS = 33;
 export default function GravityMap({
   projects,
   variant = "full",
+  activeGroup = "all",
 }: {
   projects: readonly GravityInput[];
   variant?: "full" | "landing";
+  /** Registry filter restored from the URL; the map mirrors it on first paint. */
+  activeGroup?: CapabilityId | "all";
 }) {
   const landing = variant === "landing";
   const data = useMemo(() => buildGravityMap(projects), [projects]);
@@ -74,7 +77,9 @@ export default function GravityMap({
   const animate = !reduceMotion && !tall && !coarse;
 
   const [t, setT] = useState(0);
-  const [selected, setSelected] = useState<CapabilityId | null>(null);
+  const [selected, setSelected] = useState<CapabilityId | null>(() =>
+    isCapabilityId(activeGroup) ? activeGroup : null
+  );
   const router = useRouter();
   const [label, setLabel] = useState<string | null>(null);
   const figureRef = useRef<HTMLElement | null>(null);
@@ -108,6 +113,12 @@ export default function GravityMap({
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [animate]);
+
+  // Keep the map in step when back/forward restores a different group.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the registry URL owns this selection.
+    setSelected(isCapabilityId(activeGroup) ? activeGroup : null);
+  }, [activeGroup]);
 
   // The grid reports its active group (a pill, the URL, or a click here) so the map marks it.
   useEffect(() => {
