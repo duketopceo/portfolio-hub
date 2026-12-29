@@ -501,6 +501,74 @@ test.describe("Capability navigator acceptance", () => {
     await expect(preview).toHaveAttribute("data-preview-pinned", "true");
   });
 
+  test("moves a hover preview off any marker it would cover", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    const group = page.locator("[data-orbit-group]").first();
+    await group.hover({ force: true });
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    await moon.hover({ force: true });
+
+    const preview = page.locator("[data-repository-preview]");
+    await expect(preview).toBeVisible();
+    const previewBox = await preview.boundingBox();
+    const stageBox = await page.locator("[data-orbit-ring]").boundingBox();
+    expect(previewBox).not.toBeNull();
+    expect(stageBox).not.toBeNull();
+    if (!previewBox || !stageBox) return;
+
+    // Simulate a second marker exactly where the preview currently sits. The
+    // placement loop must move the card instead of leaving it over the marker.
+    await page.evaluate(
+      ({ left, top, width, height }) => {
+        const stage = document.querySelector<HTMLElement>("[data-orbit-ring]");
+        if (!stage) throw new Error("missing orbit stage");
+        const obstacle = document.createElement("div");
+        obstacle.id = "preview-placement-obstacle";
+        obstacle.dataset.markerAnchor = "test:preview-obstacle";
+        Object.assign(obstacle.style, {
+          position: "absolute",
+          left: `${left}px`,
+          top: `${top}px`,
+          width: `${width}px`,
+          height: `${height}px`,
+          pointerEvents: "none",
+        });
+        stage.appendChild(obstacle);
+      },
+      {
+        left: previewBox.x - stageBox.x,
+        top: previewBox.y - stageBox.y,
+        width: previewBox.width,
+        height: previewBox.height,
+      },
+    );
+
+    await expect
+      .poll(
+        async () => {
+          const next = await preview.boundingBox();
+          const obstacle = await page
+            .locator("#preview-placement-obstacle")
+            .boundingBox();
+          if (!next || !obstacle) return false;
+          return !(
+            next.x < obstacle.x + obstacle.width &&
+            next.x + next.width > obstacle.x &&
+            next.y < obstacle.y + obstacle.height &&
+            next.y + next.height > obstacle.y
+          );
+        },
+        { timeout: 5_000 },
+      )
+      .toBe(true);
+  });
+
   test("pins without hover dismissal and restores the invoking moon from Close", async ({
     page,
   }) => {

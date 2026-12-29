@@ -11,6 +11,7 @@ import type {
   CapabilityOrbitRepository,
 } from "@/lib/capability-orbit";
 import { previewFocusKey, repositoryFocusKey } from "./orbit-interaction";
+import { placePreview, type Rect } from "./preview-placement";
 import { useMediaQuery } from "@/lib/use-media-query";
 import styles from "./capability-orbit.module.css";
 
@@ -69,30 +70,43 @@ export default function RepositoryPreview({
         raf = window.requestAnimationFrame(place);
         return;
       }
+      const focusKey = repositoryFocusKey(moon.slug);
       const anchor = stage.querySelector<HTMLElement>(
-        `[data-focus-key="${repositoryFocusKey(moon.slug)}"]`
+        `[data-focus-key="${focusKey}"]`
       );
       if (anchor) {
         const anchorRect = anchor.getBoundingClientRect();
         const hostRect = stage.getBoundingClientRect();
-        const width = node.offsetWidth;
-        const height = node.offsetHeight;
-        const minLeft = VIEWPORT_PAD - hostRect.left;
-        const maxLeft =
-          window.innerWidth - VIEWPORT_PAD - hostRect.left - width;
-        const minTop = VIEWPORT_PAD - hostRect.top;
-        const maxTop =
-          window.innerHeight - VIEWPORT_PAD - hostRect.top - height;
+        const toStageRect = (rect: DOMRect): Rect => ({
+          left: rect.left - hostRect.left,
+          top: rect.top - hostRect.top,
+          right: rect.right - hostRect.left,
+          bottom: rect.bottom - hostRect.top,
+        });
+        const obstacles = [
+          ...stage.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
+        ]
+          .filter(
+            (marker) =>
+              marker.dataset.markerAnchor !== focusKey &&
+              !marker.hidden &&
+              marker.getClientRects().length > 0
+          )
+          .map((marker) => toStageRect(marker.getBoundingClientRect()));
+        const placement = placePreview({
+          anchor: toStageRect(anchorRect),
+          obstacles,
+          bounds: {
+            left: VIEWPORT_PAD - hostRect.left,
+            top: VIEWPORT_PAD - hostRect.top,
+            right: window.innerWidth - VIEWPORT_PAD - hostRect.left,
+            bottom: window.innerHeight - VIEWPORT_PAD - hostRect.top,
+          },
+          width: node.offsetWidth,
+          height: node.offsetHeight,
+        });
 
-        let left = anchorRect.left - hostRect.left + anchorRect.width / 2 - width / 2;
-        let top = anchorRect.top - hostRect.top - height;
-        // Above by default; flip below when the viewport has no room.
-        if (top < minTop) top = anchorRect.bottom - hostRect.top;
-        if (top > maxTop) top = Math.max(minTop, maxTop);
-        left = Math.min(Math.max(left, minLeft), Math.max(minLeft, maxLeft));
-        top = Math.min(Math.max(top, minTop), Math.max(minTop, maxTop));
-
-        node.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+        node.style.transform = `translate3d(${Math.round(placement.left)}px, ${Math.round(placement.top)}px, 0)`;
       }
       raf = window.requestAnimationFrame(place);
     };
