@@ -77,8 +77,9 @@ export interface CapabilityOrbitProps {
  * deterministic capability decision, mounts the decorative scene when allowed,
  * and hands interaction to DOM markers only after a real first frame. The same
  * reducer channels and stable focus keys survive that swap and context loss.
- * The scene is requested only after pointer, focus, or touch engagement so the
- * complete static fallback remains the stable first paint.
+ * The scene is requested when the navigator becomes substantially visible or
+ * receives pointer, focus, or touch engagement. The complete static fallback
+ * remains the stable first paint until the scene has rendered.
  */
 export default function CapabilityOrbit({
   data,
@@ -174,6 +175,22 @@ export default function CapabilityOrbit({
     };
     sync();
   }, [reducedMotion, saveData]);
+
+  // The home page leads with the orbit, so load the scene as soon as a
+  // meaningful part of it is on screen. Offscreen instances stay lazy.
+  useEffect(() => {
+    if (sceneRequested || mode === null || mode === "static") return;
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) requestScene();
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [mode, requestScene, sceneRequested]);
 
   const handleSceneStatus = useCallback(
     (next: OrbitSceneStatus) => {

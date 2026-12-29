@@ -440,13 +440,76 @@ describe("CapabilityOrbit", () => {
     expect(renderedAction?.hasAttribute("data-umami-event-group")).toBe(false);
   });
 
-  it("keeps the scene unloaded until the navigator is engaged", async () => {
+  it("keeps the scene unloaded until the navigator is engaged without visibility observation", async () => {
+    expect(typeof IntersectionObserver).toBe("undefined");
     await mount(dto, { engage: false });
     expect(sceneTree()).toBeNull();
     expect(fallbackTree()?.hidden).toBe(false);
 
     await engage();
     expect(sceneTree()).not.toBeNull();
+  });
+
+  it("requests the scene when the navigator becomes visible", async () => {
+    let callback: IntersectionObserverCallback | null = null;
+    let instance: IntersectionObserver | null = null;
+    let observed: Element | null = null;
+    class VisibilityObserver {
+      readonly root = null;
+      readonly rootMargin = "";
+      readonly thresholds = [0.25];
+      constructor(next: IntersectionObserverCallback) {
+        callback = next;
+        instance = this as unknown as IntersectionObserver;
+      }
+      observe(element: Element) {
+        observed = element;
+      }
+      unobserve() {}
+      disconnect() {}
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    }
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "IntersectionObserver",
+    );
+    Object.defineProperty(globalThis, "IntersectionObserver", {
+      value: VisibilityObserver,
+      configurable: true,
+      writable: true,
+    });
+    try {
+      await mount(dto, { engage: false });
+      expect(observed).toBe(orbitRoot());
+      expect(sceneTree()).toBeNull();
+
+      await act(async () => {
+        callback?.(
+          [{ isIntersecting: false } as IntersectionObserverEntry],
+          instance as IntersectionObserver,
+        );
+      });
+      await settle();
+      expect(sceneTree()).toBeNull();
+
+      await act(async () => {
+        callback?.(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          instance as IntersectionObserver,
+        );
+      });
+      await vi.waitFor(() =>
+        expect(groupMarker(firstGroup.id)).not.toBeNull(),
+      );
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "IntersectionObserver", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "IntersectionObserver");
+      }
+    }
   });
 
   it("requests the scene from keyboard focus without a pointer", async () => {
