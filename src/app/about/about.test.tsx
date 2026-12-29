@@ -123,11 +123,16 @@ describe("U9 /about", () => {
     expect(html).not.toContain("0 merged");
   });
 
-  it("renders exactly three public Now rows and no private rows", () => {
+  it("renders exactly three ranked public Now rows and no private rows", () => {
     const html = renderToStaticMarkup(<NowSection />);
     const rows = html.match(/class="ds-project-row"/g) ?? [];
+    const ranks = html.match(/class="ds-project-row__rank"/g) ?? [];
 
     expect(rows).toHaveLength(3);
+    expect(ranks).toHaveLength(3);
+    expect(html).toContain(">01</span>");
+    expect(html).toContain(">02</span>");
+    expect(html).toContain(">03</span>");
     expect(html).not.toContain('data-private="true"');
     expect(html).toContain('id="now-prs"');
 

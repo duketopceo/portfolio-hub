@@ -25,8 +25,8 @@ export function NowSection() {
       />
 
       <div className="now-projects">
-        {recent.map((project) => (
-          <ProjectRow key={project.slug} project={project} />
+        {recent.map((project, index) => (
+          <ProjectRow key={project.slug} project={project} rank={index + 1} />
         ))}
       </div>
 
