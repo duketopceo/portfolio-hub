@@ -250,7 +250,7 @@ crisp at any DPR, same palette and same positions as the live version):
 | Surveyed terrain | `SectorTerrain` | ThreeUI `constellation-field` / `topo-field` | Skips mounting | `/projects` sector map |
 | Telemetry arcs | `DossierArcField` | ThreeUI `predictive-arc` | Skips mounting | Dossier hero band |
 | Hyperspace streaks | `WarpFieldLayer` | ThreeUI `warp-field/hyperspace` | Skips mounting | 404 plate |
-| Uplink loader | `UplinkLoader` | ThreeUI | Skips mounting | Route transitions (`loading.tsx`) |
+| Route transition | None | None | Stable server-rendered route HTML | No route-level `loading.tsx`; static first paint avoids streamed-shell CLS |
 
 Background contract (revised 2026-11-14, owner requests: "all background be
 space and stars", then "drop the black hole"): the background is deep black

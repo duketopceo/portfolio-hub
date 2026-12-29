@@ -11,7 +11,10 @@ import type {
   SceneBodyVisual,
 } from "@/lib/capability-orbit";
 import type { OrbitSceneStatus } from "./orbit-interaction";
-import SceneFrame, { useSceneOverlay } from "@/components/scene/SceneFrame";
+import SceneFrame, {
+  useSceneOverlay,
+  type SceneFrameLifecycle,
+} from "@/components/scene/SceneFrame";
 import {
   bodyScaleFor,
   dampValue,
@@ -292,6 +295,7 @@ export interface CapabilitySceneProps extends CapabilityMarkerHandlers {
   motionPaused: boolean;
   quality: PlanetQuality;
   onStatusChange: (status: OrbitSceneStatus) => void;
+  onLifecycleChange?: (lifecycle: SceneFrameLifecycle) => void;
 }
 
 export default function CapabilityScene({
@@ -304,6 +308,7 @@ export default function CapabilityScene({
   motionPaused,
   quality,
   onStatusChange,
+  onLifecycleChange,
   ...handlers
 }: CapabilitySceneProps) {
   return (
@@ -314,6 +319,7 @@ export default function CapabilityScene({
         dpr={quality === "full" ? [1, 1.5] : [1, 1.25]}
         preserveDrawingBuffer
         onStatusChange={onStatusChange}
+        onLifecycleChange={onLifecycleChange}
       >
         <CapabilityRig
           groups={groups}
@@ -480,7 +486,10 @@ function CapabilityRig({
     const target = hasFocus ? 1 : 0;
     current.focus = dampValue(current.focus, target, 3.5, dt);
     current.flex = dampValue(current.flex, target, 3.5, dt);
-    if (!motionPaused) {
+    // Hold the rig still while a planet/moon is under pointer or keyboard
+    // interaction. Moving targets make the revealed moons hard to reach and
+    // click; the damped focus/flex transition still follows the pointer.
+    if (!motionPaused && !hasFocus) {
       current.spin += dt * 0.025;
       current.orbitTime += dt;
     }

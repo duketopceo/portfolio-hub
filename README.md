@@ -31,7 +31,8 @@ I build OpenRouter-native systems that compound — agent harnesses, knowledge l
 The homepage pairs an editorial first screen with a **capability navigator**:
 
 - **Seven capability groups** — each group is a planet; its repository moons lead to public dossiers or policy-approved actions.
-- **Complete server fallback** — the initial HTML contains the same group/repository hierarchy without a canvas. The enhanced scene mounts only after hydration and a real first frame.
+- **Complete server fallback** — the initial HTML contains the same group/repository hierarchy without a canvas. The enhanced scene mounts only after pointer, focus, or touch engagement and a real first frame.
+- **Stable first paint** — static routes ship their full HTML instead of a route-level spinner that would be replaced after streaming. Decorative WebGL stays off the initial critical path.
 - **Selected work and measured proof** — ranking-pinned projects and curated evidence stay in the reading flow, with no retired lead-card grid.
 - **Current activity** — public GitHub signal with an honest source/as-of state, plus a direct hire path.
 

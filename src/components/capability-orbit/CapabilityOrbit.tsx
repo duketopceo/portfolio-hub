@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -28,7 +30,8 @@ import {
 import { probeWebGL } from "@/lib/webgl-probe";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useSaveData } from "@/lib/use-save-data";
-import CapabilityScene from "./CapabilityScene";
+import DecorativeEffectBoundary from "@/components/DecorativeEffectBoundary";
+import type { SceneFrameLifecycle } from "@/components/scene/SceneFrame";
 import CapabilityFallback from "./CapabilityFallback";
 import RepositoryPreview, {
   CAPABILITY_PREVIEW_ID,
@@ -50,6 +53,10 @@ import {
 } from "./orbit-interaction";
 import styles from "./capability-orbit.module.css";
 
+// Keep Three.js out of the initial bundle. The scene is progressive
+// enhancement: it loads when the visitor first engages the navigator.
+const CapabilityScene = lazy(() => import("./CapabilityScene"));
+
 const FIRST_FRAME_TIMEOUT_MS = 6000;
 const SYNTHETIC_MOUSE_WINDOW_MS = 800;
 const POINTER_FOCUS_REVEAL_SUPPRESSION_MS = 1000;
@@ -69,6 +76,8 @@ export interface CapabilityOrbitProps {
  * deterministic capability decision, mounts the decorative scene when allowed,
  * and hands interaction to DOM markers only after a real first frame. The same
  * reducer channels and stable focus keys survive that swap and context loss.
+ * The scene is requested only after pointer, focus, or touch engagement so the
+ * complete static fallback remains the stable first paint.
  */
 export default function CapabilityOrbit({
   data,
@@ -86,6 +95,8 @@ export default function CapabilityOrbit({
   const [mode, setMode] = useState<"static" | "lite" | "full" | null>(null);
   const [sceneEpoch, setSceneEpoch] = useState(0);
   const [status, setStatus] = useState<OrbitSceneStatus>("idle");
+  const [scenePaused, setScenePaused] = useState(false);
+  const [sceneRequested, setSceneRequested] = useState(false);
   const [readyKey, setReadyKey] = useState<string | null>(null);
   const [watchdogKey, setWatchdogKey] = useState<string | null>(null);
   const [suppressedPreview, setSuppressedPreview] = useState(false);
@@ -117,8 +128,16 @@ export default function CapabilityOrbit({
   const coarsePointer = useMediaQuery("(pointer: coarse)", false);
 
   const sceneKey = `${mode ?? "static"}:${sceneEpoch}`;
+  // A fresh engagement retries a scene generation that previously timed out.
+  const requestScene = useCallback(() => {
+    setSceneRequested(true);
+    setWatchdogKey((current) => (current === sceneKey ? null : current));
+  }, [sceneKey]);
   const sceneAllowed =
-    mode !== null && mode !== "static" && watchdogKey !== sceneKey;
+    sceneRequested &&
+    mode !== null &&
+    mode !== "static" &&
+    watchdogKey !== sceneKey;
   const sceneActive =
     sceneAllowed && readyKey === sceneKey && status === "ready";
   const sceneStatus = sceneActive ? "ready" : status;
@@ -168,18 +187,38 @@ export default function CapabilityOrbit({
     [sceneKey]
   );
 
-  // Host-owned first-frame watchdog. It is armed only until the first real
-  // frame; later context loss waits for SceneFrame's restoration path.
+  const handleSceneLifecycle = useCallback(
+    (lifecycle: SceneFrameLifecycle) => {
+      setScenePaused(lifecycle.paused);
+    },
+    []
+  );
+  const handleSceneFailure = useCallback(() => {
+    handleSceneStatus("error");
+  }, [handleSceneStatus]);
+
+  // Host-owned first-frame watchdog. The budget starts only once the lazy
+  // scene has mounted and reported loading, so chunk download/parse time is
+  // not mistaken for a renderer stall. Paused/offscreen scenes keep the full
+  // budget for their first visible frame; later context loss waits for
+  // SceneFrame's restoration path.
   useEffect(() => {
-    if (mode === null || mode === "static") return;
+    if (!sceneAllowed || status !== "loading" || scenePaused) return;
     if (everReadyKeyRef.current === sceneKey) return;
     const timer = window.setTimeout(() => {
       if (everReadyKeyRef.current === sceneKey) return;
       setWatchdogKey(sceneKey);
-      dispatch({ type: "scene/status", status: "fallback" });
+      handleSceneStatus("fallback");
     }, FIRST_FRAME_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
-  }, [mode, sceneKey, readyKey]);
+  }, [
+    handleSceneStatus,
+    sceneAllowed,
+    sceneKey,
+    readyKey,
+    scenePaused,
+    status,
+  ]);
 
   const derived = deriveOrbitView(state);
   const previewSlug = suppressedPreview ? null : derived.previewSlug;
@@ -225,7 +264,22 @@ export default function CapabilityOrbit({
     if (!changed || !focusWithinRef.current) return;
     const key = lastFocusKeyRef.current ?? state.focusKey;
     if (!key) return;
-    focusKeyInTree(key, sceneActive ? "scene" : "fallback");
+    const tree = sceneActive ? "scene" : "fallback";
+
+    // Drei's Html portals update their marker wrappers on their own frame.
+    // Retry the focus transfer until the newly active marker is focusable;
+    // focus intent is preserved across the browser's inert-tree blur to body.
+    if (focusKeyInTree(key, tree)) return;
+    let frame = 0;
+    let attempts = 0;
+    const restore = () => {
+      if (!focusWithinRef.current) return;
+      if (focusKeyInTree(key, tree)) return;
+      attempts += 1;
+      if (attempts < 60) frame = window.requestAnimationFrame(restore);
+    };
+    frame = window.requestAnimationFrame(restore);
+    return () => window.cancelAnimationFrame(frame);
   }, [sceneActive, focusKeyInTree, state.focusKey]);
 
   // Programmatic focus intents are applied after the reducer render, so the
@@ -238,13 +292,20 @@ export default function CapabilityOrbit({
   }, [state, sceneActive, previewSlug, suppressedPreview, focusKeyInTree]);
 
   // Track focus ownership without treating a tree swap's synthetic blur as the
-  // user leaving the navigator.
+  // user leaving the navigator. Explicit outside pointerdown, focus on another
+  // control, and window blur all cancel a pending focus transfer.
   useEffect(() => {
     const onFocusIn = (event: globalThis.FocusEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
       const root = rootRef.current;
       if (!root?.contains(target)) {
+        // When the active tree becomes inert the browser can blur its control
+        // to body. That is a tree-swap artifact, not a user leaving; real
+        // outside pointerdown/Tab intent clears focus ownership separately.
+        if (target === document.body || target === document.documentElement) {
+          return;
+        }
         focusWithinRef.current = false;
         return;
       }
@@ -255,8 +316,23 @@ export default function CapabilityOrbit({
         if (key) lastFocusKeyRef.current = key;
       }
     };
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      const root = rootRef.current;
+      if (root && !root.contains(target)) focusWithinRef.current = false;
+    };
+    const onWindowBlur = () => {
+      focusWithinRef.current = false;
+    };
     document.addEventListener("focusin", onFocusIn);
-    return () => document.removeEventListener("focusin", onFocusIn);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("blur", onWindowBlur);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("blur", onWindowBlur);
+    };
   }, []);
 
   // Outside dismissal never prevents the outside action itself.
@@ -286,6 +362,21 @@ export default function CapabilityOrbit({
     () => Date.now() - lastTouchRef.current < SYNTHETIC_MOUSE_WINDOW_MS,
     []
   );
+  // React's synthetic pointerleave can fire while moving between a marker and
+  // the portal overlay even though the pointer is still inside the navigator.
+  // The native event has the correct subtree semantics: it fires only when the
+  // pointer actually exits the root, keeping revealed moons reachable.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onPointerLeave = (event: globalThis.PointerEvent) => {
+      if (event.pointerType === "touch" || recentTouch()) return;
+      dispatch({ type: "pointer/leave-scene" });
+    };
+    root.addEventListener("pointerleave", onPointerLeave);
+    return () => root.removeEventListener("pointerleave", onPointerLeave);
+  }, [recentTouch]);
+
   const suppressSyntheticMouse = useCallback(
     (event?: { pointerType?: string }) => {
       if (event?.pointerType === "touch") return false;
@@ -399,14 +490,6 @@ export default function CapabilityOrbit({
       dispatch({ type: "pointer/enter-group", groupId });
     },
     [suppressSyntheticMouse]
-  );
-
-  const onGroupPointerLeave = useCallback(
-    (toInteractive: boolean) => {
-      if (recentTouch() || toInteractive) return;
-      dispatch({ type: "pointer/leave-scene" });
-    },
-    [recentTouch]
   );
 
   const onMoonPointerEnter = useCallback(
@@ -542,6 +625,7 @@ export default function CapabilityOrbit({
 
   const onRootKeyDownCapture = useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
+      requestScene();
       lastPointerDownAtRef.current = 0;
       if (state.modality !== "keyboard") {
         dispatch({ type: "modality/set", modality: "keyboard" });
@@ -571,12 +655,11 @@ export default function CapabilityOrbit({
         stageRef.current?.focus({ preventScroll: true });
       }
     },
-    [state]
+    [requestScene, state]
   );
 
   const markerHandlers: CapabilityMarkerHandlers = {
     onGroupPointerEnter,
-    onGroupPointerLeave,
     onGroupFocus,
     onGroupActivate,
     onGroupKeyDown,
@@ -603,15 +686,13 @@ export default function CapabilityOrbit({
       data-scene-mode={mode ?? "static"}
       data-scene-status={sceneStatus}
       data-motion-paused={motionPaused ? "true" : "false"}
+      onPointerEnter={requestScene}
+      onPointerDownCapture={requestScene}
+      onFocusCapture={requestScene}
       onPointerDown={onRootPointerDown}
       onPointerUp={onRootPointerUp}
       onPointerCancel={() => {
         touchStartRef.current = null;
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType === "touch") return;
-        if (recentTouch()) return;
-        dispatch({ type: "pointer/leave-scene" });
       }}
       onTouchStart={onRootTouchStart}
       onKeyDownCapture={onRootKeyDownCapture}
@@ -648,19 +729,24 @@ export default function CapabilityOrbit({
             inert={!sceneActive}
             aria-hidden={!sceneActive}
           >
-            <CapabilityScene
-              key={sceneKey}
-              groups={groups}
-              activeGroupId={view.groupId}
-              previewSlug={view.previewSlug}
-              previewPinned={view.previewPinned}
-              rovingGroupId={rovingGroupId}
-              interactive={sceneActive}
-              motionPaused={motionPaused}
-              quality={quality}
-              onStatusChange={handleSceneStatus}
-              {...markerHandlers}
-            />
+            <DecorativeEffectBoundary onError={handleSceneFailure}>
+              <Suspense fallback={null}>
+                <CapabilityScene
+                  key={sceneKey}
+                  groups={groups}
+                  activeGroupId={view.groupId}
+                  previewSlug={view.previewSlug}
+                  previewPinned={view.previewPinned}
+                  rovingGroupId={rovingGroupId}
+                  interactive={sceneActive}
+                  motionPaused={motionPaused}
+                  quality={quality}
+                  onStatusChange={handleSceneStatus}
+                  onLifecycleChange={handleSceneLifecycle}
+                  {...markerHandlers}
+                />
+              </Suspense>
+            </DecorativeEffectBoundary>
             {sceneActive && previewGroup && previewMoon ? (
               <RepositoryPreview
                 group={previewGroup}

@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dropHttpsUpgradeFromDocuments, stubThirdParty } from "./stubs";
 
@@ -13,13 +15,38 @@ const viewports = [
 async function openNavigator(
   page: Page,
   viewport: { width: number; height: number } = { width: 1440, height: 1000 },
+  engage = true,
 ) {
   await page.setViewportSize(viewport);
   const response = await page.goto(navigatorPath, {
     waitUntil: "networkidle",
   });
   expect(response?.status()).toBeLessThan(400);
-  await expect(page.locator("[data-capability-orbit]")).toBeVisible();
+  const orbit = page.locator("[data-capability-orbit]");
+  await expect(orbit).toBeVisible();
+  if (!engage) return;
+  // The real scene is progressive enhancement: engage the navigator before
+  // expecting its WebGL canvas. The SSR test above covers the static fallback.
+  // Move away afterward so a stationary hover cannot reopen a dismissed
+  // preview during keyboard and touch interactions.
+  await orbit.hover({ force: true });
+  await page.mouse.move(0, 0);
+}
+
+async function loadedScripts(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .map((entry) => entry.name)
+      .filter((url) => url.endsWith(".js")),
+  );
+}
+
+function localScriptContains(url: string, marker: string): boolean {
+  const pathname = new URL(url).pathname;
+  if (!pathname.startsWith("/_next/")) return false;
+  const file = join(process.cwd(), ".next", pathname.slice("/_next/".length));
+  return existsSync(file) && readFileSync(file, "utf8").includes(marker);
 }
 
 async function expectLiveScene(page: Page) {
@@ -61,6 +88,23 @@ async function expectTargetSize(locator: Locator) {
   if (!box) return;
   expect(box.width).toBeGreaterThanOrEqual(44);
   expect(box.height).toBeGreaterThanOrEqual(44);
+}
+
+async function expectSettledMarker(locator: Locator) {
+  let previous = await locator.boundingBox();
+  await expect
+    .poll(
+      async () => {
+        await locator.page().waitForTimeout(100);
+        const next = await locator.boundingBox();
+        if (!previous || !next) return Number.POSITIVE_INFINITY;
+        const delta = Math.hypot(next.x - previous.x, next.y - previous.y);
+        previous = next;
+        return delta;
+      },
+      { timeout: 5_000 },
+    )
+    .toBeLessThan(0.5);
 }
 
 async function measureMarkerLanes(page: Page) {
@@ -210,6 +254,32 @@ test.describe("Capability navigator acceptance", () => {
     );
   });
 
+  test("does not load scene chunks until engagement", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(navigatorPath, { waitUntil: "networkidle" });
+    const initialScripts = await loadedScripts(page);
+    expect(
+      initialScripts.some((url) =>
+        localScriptContains(url, "preserveDrawingBuffer"),
+      ),
+    ).toBe(false);
+
+    const orbit = page.locator("[data-capability-orbit]");
+    await orbit.hover({ force: true });
+    await expectLiveScene(page);
+
+    await expect
+      .poll(async () => {
+        const scripts = await loadedScripts(page);
+        return scripts.some(
+          (url) =>
+            !initialScripts.includes(url) &&
+            localScriptContains(url, "preserveDrawingBuffer"),
+        );
+      })
+      .toBe(true);
+  });
+
   test("renders nonblank WebGL pixels from the real navigator canvas", async ({
     page,
   }) => {
@@ -301,6 +371,33 @@ test.describe("Capability navigator acceptance", () => {
     expect(sample.distinct).toBeGreaterThan(1);
   });
 
+  test("keeps keyboard focus when the lazy scene takes over", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(navigatorPath, { waitUntil: "networkidle" });
+
+    let focusKey: string | null = null;
+    for (let index = 0; index < 40; index += 1) {
+      await page.keyboard.press("Tab");
+      focusKey = await page.evaluate(
+        () =>
+          document.activeElement?.getAttribute("data-focus-key") ?? null,
+      );
+      if (focusKey?.startsWith("group:")) break;
+    }
+    expect(focusKey).toMatch(/^group:/);
+
+    await expectLiveScene(page);
+    const sceneTarget = page.locator(
+      `[data-tree="scene"] [data-focus-key="${focusKey}"]`,
+    );
+    await expect(sceneTarget).toBeFocused();
+    await expect(
+      page.locator(`[data-tree="fallback"] [data-focus-key="${focusKey}"]`),
+    ).not.toBeFocused();
+  });
+
   test("supports roving groups, Tab to moons, pinning, and one-level Escape", async ({
     page,
   }) => {
@@ -345,6 +442,65 @@ test.describe("Capability navigator acceptance", () => {
     await expect(page.locator("[data-orbit-ring]")).toBeFocused();
   });
 
+  test("keeps a hovered planet's moons reachable across empty space", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    const group = page.locator("[data-orbit-group]").first();
+    await group.hover({ force: true });
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+
+    // Camera/rig damping keeps moving markers briefly after activation. Wait
+    // for the moon's path to settle before sampling its center.
+    await expectSettledMarker(moon);
+
+    const groupBox = await group.boundingBox();
+    const moonBox = await moon.boundingBox();
+    expect(groupBox).not.toBeNull();
+    expect(moonBox).not.toBeNull();
+    if (!groupBox || !moonBox) return;
+
+    // The moon's orbit can sit far from its planet. Travel through the empty
+    // stage between them; the moon must stay mounted until the pointer arrives.
+    await page.mouse.move(
+      groupBox.x + groupBox.width / 2,
+      groupBox.y + groupBox.height / 2,
+    );
+    await page.mouse.move(
+      moonBox.x + moonBox.width / 2,
+      moonBox.y + moonBox.height / 2,
+      { steps: 30 },
+    );
+
+    await expect(moon).toBeVisible();
+    await expect(page.locator("[data-repository-preview]")).toBeVisible();
+  });
+
+  test("pins a hovered moon without the preview intercepting the click", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+
+    const group = page.locator("[data-orbit-group]").first();
+    await group.hover({ force: true });
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    await moon.hover({ force: true });
+
+    const preview = page.locator("[data-repository-preview]");
+    await expect(preview).toBeVisible();
+    await moon.click({ force: true });
+
+    await expect(preview).toHaveAttribute("data-preview-pinned", "true");
+  });
+
   test("pins without hover dismissal and restores the invoking moon from Close", async ({
     page,
   }) => {
@@ -386,14 +542,23 @@ test.describe("Capability navigator acceptance", () => {
     test("touch taps pin the preview and Close restores the moon", async ({
       page,
     }) => {
-      await openNavigator(page, { width: 390, height: 844 });
+      await openNavigator(page, { width: 390, height: 844 }, false);
+      await page
+        .locator('[data-tree="fallback"] summary')
+        .first()
+        .tap();
       await expectLiveScene(page);
 
       const group = page.locator("[data-orbit-group]").first();
+      await expect(group).toBeVisible();
+      await group.scrollIntoViewIfNeeded();
+      await expectSettledMarker(group);
       await group.tap({ force: true });
 
       const moon = page.locator("[data-orbit-moon]").first();
       await expect(moon).toBeVisible();
+      await moon.scrollIntoViewIfNeeded();
+      await expectSettledMarker(moon);
       await moon.tap({ force: true });
 
       const preview = page.locator("[data-repository-preview]");

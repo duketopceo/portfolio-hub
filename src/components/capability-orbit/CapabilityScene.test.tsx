@@ -87,7 +87,6 @@ vi.mock("@/components/scene/planets/Planet", () => ({
 
 const handlers: CapabilityMarkerHandlers = {
   onGroupPointerEnter: () => {},
-  onGroupPointerLeave: () => {},
   onGroupFocus: () => {},
   onGroupActivate: () => {},
   onGroupKeyDown: () => {},

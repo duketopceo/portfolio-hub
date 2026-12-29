@@ -34,7 +34,6 @@ export interface CapabilityMarkerHandlers {
     groupId: CapabilityId,
     event: PointerEvent<HTMLElement>,
   ) => void;
-  onGroupPointerLeave: (toInteractive: boolean) => void;
   onGroupFocus: (groupId: CapabilityId) => void;
   onGroupActivate: (groupId: CapabilityId, source: OrbitPinSource) => void;
   onGroupKeyDown: (groupId: CapabilityId, key: string) => void;
@@ -58,14 +57,6 @@ function closestElement(target: EventTarget | null): Element | null {
 
 function isPreviewTarget(target: EventTarget | null): boolean {
   return closestElement(target)?.closest("[data-repository-preview]") !== null;
-}
-
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  return (
-    closestElement(target)?.closest(
-      "[data-orbit-group], [data-orbit-moon], [data-repository-preview]",
-    ) !== null
-  );
 }
 
 const TOUCH_TAP_MAX_MS = 800;
@@ -221,11 +212,11 @@ export function CapabilityGroupMarker({
         tabIndex={roving ? 0 : -1}
         aria-expanded={expanded}
         aria-controls={expanded ? moonListId : undefined}
+        // No marker-level pointerleave: the navigator root owns hover dismissal.
+        // Clearing here would unmount the moons while the pointer crosses the
+        // empty stage between a planet and its moon.
         onPointerEnter={(event) =>
           handlers.onGroupPointerEnter(group.id, event)
-        }
-        onPointerLeave={(event) =>
-          handlers.onGroupPointerLeave(isInteractiveTarget(event.relatedTarget))
         }
         onFocus={() => handlers.onGroupFocus(group.id)}
         onKeyDown={onKeyDown}

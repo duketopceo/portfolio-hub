@@ -8,6 +8,7 @@ import type {
   CapabilityOrbitRepository,
 } from "@/lib/capability-orbit";
 import type { OrbitSceneStatus } from "./orbit-interaction";
+import type { SceneFrameLifecycle } from "@/components/scene/SceneFrame";
 import type { CapabilitySceneProps } from "./CapabilityScene";
 
 const capability = vi.hoisted(() => ({
@@ -17,7 +18,11 @@ const capability = vi.hoisted(() => ({
   webgl: "gpu" as "gpu" | "software" | "none",
 }));
 
-const sceneControl = vi.hoisted(() => ({ autoReady: true }));
+const sceneControl = vi.hoisted(() => ({
+  autoReady: true,
+  fail: false,
+  reportLoading: true,
+}));
 
 vi.mock("server-only", () => ({}));
 
@@ -56,20 +61,29 @@ vi.mock("./CapabilityScene", async () => {
     await import("./CapabilityMarkers");
 
   function MockCapabilityScene(props: CapabilitySceneProps) {
-    const { onStatusChange } = props;
+    const { onStatusChange, onLifecycleChange } = props;
     React.useEffect(() => {
+      if (sceneControl.fail) throw new Error("lazy scene failed");
+      if (sceneControl.reportLoading) onStatusChange("loading");
       if (sceneControl.autoReady) onStatusChange("ready");
       const ready = () => onStatusChange("ready");
       const status = (event: Event) => {
         onStatusChange((event as CustomEvent<OrbitSceneStatus>).detail);
       };
+      const lifecycle = (event: Event) => {
+        onLifecycleChange?.(
+          (event as CustomEvent<SceneFrameLifecycle>).detail,
+        );
+      };
       window.addEventListener("u12-scene-ready", ready);
       window.addEventListener("u12-scene-status", status);
+      window.addEventListener("u12-scene-lifecycle", lifecycle);
       return () => {
         window.removeEventListener("u12-scene-ready", ready);
         window.removeEventListener("u12-scene-status", status);
+        window.removeEventListener("u12-scene-lifecycle", lifecycle);
       };
-    }, [onStatusChange]);
+    }, [onLifecycleChange, onStatusChange]);
 
     return React.createElement(
       "div",
@@ -112,6 +126,7 @@ vi.mock("./CapabilityScene", async () => {
 });
 
 import { buildCapabilityOrbit } from "@/lib/capability-orbit";
+import { parseCosmosOverride, pickNavigatorMode } from "@/lib/cosmos-mode";
 import CapabilityOrbit from "./CapabilityOrbit";
 import { previewFocusKey, repositoryFocusKey } from "./orbit-interaction";
 
@@ -203,6 +218,8 @@ describe("CapabilityOrbit", () => {
   let container: HTMLDivElement;
   let root: Root | null = null;
 
+  const orbitRoot = () =>
+    container.querySelector<HTMLElement>("[data-capability-orbit]");
   const sceneTree = () =>
     container.querySelector<HTMLElement>('[data-tree="scene"]');
   const fallbackTree = () =>
@@ -228,7 +245,17 @@ describe("CapabilityOrbit", () => {
     });
   }
 
-  async function mount(data: CapabilityOrbitDTO = dto) {
+  async function engage() {
+    const host = container.querySelector<HTMLElement>(
+      "[data-capability-orbit]",
+    );
+    await pointer(host, "pointerover");
+  }
+
+  async function mount(
+    data: CapabilityOrbitDTO = dto,
+    options: { engage?: boolean } = {},
+  ) {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -236,6 +263,22 @@ describe("CapabilityOrbit", () => {
       root?.render(<CapabilityOrbit data={data} />);
     });
     await settle();
+    if (options.engage !== false) {
+      await engage();
+      const canRenderScene =
+        pickNavigatorMode({
+          reducedMotion: capability.reduced,
+          webgl: capability.webgl,
+          saveData: capability.saveData,
+          deviceMemory: capability.memory,
+          override: parseCosmosOverride(window.location.search),
+        }) !== "static";
+      if (canRenderScene) {
+        await vi.waitFor(() =>
+          expect(groupMarker(firstGroup.id)).not.toBeNull(),
+        );
+      }
+    }
   }
 
   async function focus(element: HTMLElement | null) {
@@ -306,6 +349,8 @@ describe("CapabilityOrbit", () => {
     capability.reduced = false;
     capability.webgl = "gpu";
     sceneControl.autoReady = true;
+    sceneControl.fail = false;
+    sceneControl.reportLoading = true;
     window.history.replaceState({}, "", "/");
   });
 
@@ -393,6 +438,177 @@ describe("CapabilityOrbit", () => {
     expect(renderedAction?.hasAttribute("data-umami-event")).toBe(false);
     expect(renderedAction?.hasAttribute("data-umami-event-slug")).toBe(false);
     expect(renderedAction?.hasAttribute("data-umami-event-group")).toBe(false);
+  });
+
+  it("keeps the scene unloaded until the navigator is engaged", async () => {
+    await mount(dto, { engage: false });
+    expect(sceneTree()).toBeNull();
+    expect(fallbackTree()?.hidden).toBe(false);
+
+    await engage();
+    expect(sceneTree()).not.toBeNull();
+  });
+
+  it("requests the scene from keyboard focus without a pointer", async () => {
+    await mount(dto, { engage: false });
+    const fallbackSummary = container.querySelector<HTMLElement>(
+      '[data-tree="fallback"] summary',
+    );
+
+    await focus(fallbackSummary);
+
+    await vi.waitFor(() => expect(sceneTree()).not.toBeNull());
+  });
+
+  it("requests the scene from touch pointerdown", async () => {
+    await mount(dto, { engage: false });
+    const host = container.querySelector<HTMLElement>(
+      "[data-capability-orbit]",
+    );
+
+    await pointer(host, "pointerdown", { pointerType: "touch" });
+
+    await vi.waitFor(() => expect(sceneTree()).not.toBeNull());
+  });
+
+  it("requests the scene from keyboard input on the navigator", async () => {
+    await mount(dto, { engage: false });
+    const host = container.querySelector<HTMLElement>(
+      "[data-capability-orbit]",
+    );
+
+    await key(host, "Tab");
+
+    await vi.waitFor(() => expect(sceneTree()).not.toBeNull());
+  });
+
+  it("keeps the complete fallback when the lazy scene fails", async () => {
+    sceneControl.autoReady = false;
+    sceneControl.fail = true;
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await mount(dto, { engage: false });
+      await engage();
+
+      await vi.waitFor(() =>
+        expect(
+          container
+            .querySelector("[data-capability-orbit]")
+            ?.getAttribute("data-scene-status"),
+        ).toBe("error"),
+      );
+      expect(sceneTree()).toBeNull();
+      expect(fallbackTree()?.hidden).toBe(false);
+      expect(fallbackTree()?.hasAttribute("inert")).toBe(false);
+      expect(
+        container.querySelectorAll('a[data-focus-key^="repository:"]'),
+      ).toHaveLength(36);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("starts the first-frame budget only after engagement", async () => {
+    vi.useFakeTimers();
+    try {
+      await mount(dto, { engage: false });
+      await act(async () => {
+        vi.advanceTimersByTime(7_000);
+      });
+      await settle();
+      expect(sceneTree()).toBeNull();
+
+      await engage();
+      await settle();
+      await settle();
+      expect(sceneTree()).not.toBeNull();
+      expect(
+        container
+          .querySelector("[data-capability-orbit]")
+          ?.getAttribute("data-scene-status"),
+      ).toBe("ready");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("excludes chunk delivery from the first-frame budget", async () => {
+    vi.useFakeTimers();
+    sceneControl.autoReady = false;
+    sceneControl.reportLoading = false;
+    try {
+      await mount(dto, { engage: false });
+      await engage();
+      await act(async () => {
+        vi.advanceTimersByTime(7_000);
+      });
+      await settle();
+      expect(sceneTree()).not.toBeNull();
+
+      await sceneStatus("loading");
+      await act(async () => {
+        vi.advanceTimersByTime(5_999);
+      });
+      expect(sceneTree()).not.toBeNull();
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      await settle();
+
+      expect(sceneTree()).toBeNull();
+      expect(
+        container
+          .querySelector("[data-capability-orbit]")
+          ?.getAttribute("data-scene-status"),
+      ).toBe("fallback");
+      expect(fallbackTree()?.hidden).toBe(false);
+      expect(
+        container.querySelectorAll('a[data-focus-key^="repository:"]'),
+      ).toHaveLength(36);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("suspends the first-frame budget while the scene is paused", async () => {
+    vi.useFakeTimers();
+    sceneControl.autoReady = false;
+    try {
+      await mount(dto, { engage: false });
+      await engage();
+      await act(async () => {
+        window.dispatchEvent(
+          new CustomEvent("u12-scene-lifecycle", {
+            detail: { paused: true },
+          }),
+        );
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(10_000);
+      });
+      await settle();
+      expect(sceneTree()).not.toBeNull();
+
+      await act(async () => {
+        window.dispatchEvent(
+          new CustomEvent("u12-scene-lifecycle", {
+            detail: { paused: false },
+          }),
+        );
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(6_000);
+      });
+      await settle();
+      expect(sceneTree()).toBeNull();
+      expect(
+        container
+          .querySelector("[data-capability-orbit]")
+          ?.getAttribute("data-scene-status"),
+      ).toBe("fallback");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("swaps to the scene after a first frame, keeps one fallback, and hides it inert", async () => {
@@ -536,6 +752,30 @@ describe("CapabilityOrbit", () => {
 
     expect(preview()).toBeNull();
     expect(document.activeElement).toBe(moonMarker(slug));
+  });
+
+  it("keeps the pointer group active while crossing non-interactive space", async () => {
+    await mount();
+    const group = groupMarker(firstGroup.id);
+    await pointer(group, "pointerover");
+    expect(group?.getAttribute("aria-expanded")).toBe("true");
+    expect(moonMarker(firstGroup.moons[0].slug)).not.toBeNull();
+
+    // Crossing the stage between a planet and its moon must not clear the
+    // pointer channel. The root owns actual navigator-exit dismissal.
+    await pointer(group, "pointerout", {
+      relatedTarget: sceneTree(),
+    });
+
+    expect(group?.getAttribute("aria-expanded")).toBe("true");
+    expect(moonMarker(firstGroup.moons[0].slug)).not.toBeNull();
+
+    await act(async () => {
+      orbitRoot()?.dispatchEvent(new Event("pointerleave"));
+    });
+    await settle();
+    expect(group?.getAttribute("aria-expanded")).toBe("false");
+    expect(moonMarker(firstGroup.moons[0].slug)).toBeNull();
   });
 
   it("keeps pointer and focus independent and never dismisses a pin on leave", async () => {

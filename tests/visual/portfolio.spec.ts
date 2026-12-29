@@ -137,8 +137,32 @@ async function allowCapableCosmos(page: Page) {
   await simulateDeviceMemory(page, 8);
 }
 
+async function openLiveCosmos(
+  page: Page,
+  path = "/?cosmos=live&cosmos-tier=pin",
+) {
+  await allowCapableCosmos(page);
+  await page.goto(path, { waitUntil: "networkidle" });
+  await page.mouse.move(16, 16);
+}
+
+async function engageStaticTier(page: Page) {
+  const orbit = page.locator("[data-capability-orbit]");
+  await orbit.hover({ force: true });
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("pointerdown"));
+    window.dispatchEvent(new Event("keydown"));
+  });
+  await page.mouse.move(0, 0);
+  await page.waitForLoadState("networkidle");
+}
+
 async function expectCapabilitySceneReady(page: Page) {
   const orbit = page.locator("[data-capability-orbit]");
+  // First paint is intentionally static. Real pointer engagement requests
+  // the navigator's scene; keyboard-only paths request it on focus.
+  await orbit.hover({ force: true });
+  await page.mouse.move(0, 0);
   await expect(orbit).toHaveAttribute("data-scene-status", "ready", {
     timeout: 30_000,
   });
@@ -197,6 +221,33 @@ test.describe("Portfolio visual acceptance matrix", () => {
   test.beforeEach(async ({ page }) => {
     await stubThirdParty(page);
     await dropHttpsUpgradeFromDocuments(page);
+  });
+
+  test("analytics loads after hydration with the configured website", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const script = page.locator(
+      'script[src="https://analytics.pacehq.io/script.js"]',
+    );
+    await expect(script).toHaveCount(1);
+    await expect(script).toHaveAttribute(
+      "data-website-id",
+      "85c70ffd-c5dc-4f8a-a18e-b13bbe101904",
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            typeof (
+              window as unknown as {
+                umami?: { track?: unknown };
+              }
+            ).umami?.track === "function",
+        ),
+      )
+      .toBe(true);
   });
 
   for (const route of routes) {
@@ -1096,19 +1147,17 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
-    await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
-      "data-scene-mode",
-      "lite",
-    );
-    await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(1);
+    const orbit = page.locator("[data-capability-orbit]");
+    await expect(orbit).toHaveAttribute("data-scene-mode", "lite");
+    await expectCapabilitySceneReady(page);
+    await expect(orbit.locator("canvas")).toHaveCount(1);
   });
 
   test("?cosmos=live mounts the canvas and flips data-cosmos to live on capable memory", async ({
     page,
   }) => {
     test.setTimeout(120_000);
-    await allowCapableCosmos(page);
-    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await openLiveCosmos(page);
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "live", {
       timeout: 30_000,
     });
@@ -1125,8 +1174,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    await allowCapableCosmos(page);
-    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await openLiveCosmos(page);
     await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", { timeout: 60_000 });
     // The canvas does not preserve its drawing buffer, so reading it directly
@@ -1174,8 +1222,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    await allowCapableCosmos(page);
-    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await openLiveCosmos(page);
     await expect(page.locator(".cosmic-bg canvas[data-engine]")).toHaveCount(1, { timeout: 30_000 });
     // The background is stars only: no second canvas, no central object, no planets, no grid.
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(1);
@@ -1185,9 +1232,8 @@ test.describe("Portfolio visual acceptance matrix", () => {
 
   // Plan R17: reading pages keep the static plate even when live motion is asked for.
   test("pages other than home keep the static plate with ?cosmos=live", async ({ page }) => {
-    await allowCapableCosmos(page);
     for (const path of ["/about", "/projects"]) {
-      await page.goto(`${path}?cosmos=live&cosmos-tier=pin`, { waitUntil: "networkidle" });
+      await openLiveCosmos(page, `${path}?cosmos=live&cosmos-tier=pin`);
       await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
       await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
       await expect(page.locator(".cosmos-stars-still")).toHaveCount(1);
@@ -1205,8 +1251,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page.on("console", (m) => {
       if (m.text().startsWith("[cosmos]")) tierLogs.push(m.text());
     });
-    await allowCapableCosmos(page);
-    await page.goto("/?cosmos=live", { waitUntil: "networkidle" });
+    await openLiveCosmos(page, "/?cosmos=live");
     const bg = page.locator(".cosmic-bg");
     // Each rung down thins the starfield; the last hands over to the still.
     await expect(bg).toHaveAttribute("data-cosmos-tier", "high", { timeout: 60_000 });
@@ -1224,8 +1269,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
     page,
   }) => {
     test.setTimeout(120_000);
-    await allowCapableCosmos(page);
-    await page.goto("/?cosmos=live&cosmos-tier=pin", { waitUntil: "networkidle" });
+    await openLiveCosmos(page);
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-scene", "live", {
       timeout: 60_000,
     });
@@ -1306,6 +1350,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
+    await engageStaticTier(page);
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
     await expect(page.locator("[data-capability-orbit] canvas")).toHaveCount(0);
     await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
@@ -1327,6 +1372,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
       });
     });
     await page.goto("/", { waitUntil: "networkidle" });
+    await engageStaticTier(page);
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
     await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
@@ -1341,6 +1387,7 @@ test.describe("Portfolio visual acceptance matrix", () => {
   }) => {
     await simulateDeviceMemory(page, 2);
     await page.goto("/", { waitUntil: "networkidle" });
+    await engageStaticTier(page);
     await expect(page.locator(".cosmic-bg")).toHaveAttribute("data-cosmos", "static");
     await expect(page.locator(".cosmic-bg canvas")).toHaveCount(0);
     await expect(page.locator("[data-capability-orbit]")).toHaveAttribute(
@@ -1375,6 +1422,17 @@ test.describe("Portfolio visual acceptance matrix", () => {
     await page.goto("/hire", { waitUntil: "networkidle" });
     await expect(page.locator(".hire-backdrop")).toHaveCount(0);
     await expect(page.locator("canvas")).toHaveCount(0);
+  });
+
+  test("home SSR ships the complete hero without a streamed loading shell", async ({
+    request,
+  }) => {
+    const response = await request.get("/");
+    expect(response.status()).toBeLessThan(400);
+    const html = await response.text();
+    expect(html).toContain("landing__name");
+    expect(html).not.toContain("uplink-loader");
+    expect(html).not.toContain('<div hidden id="S:0"><div class="home">');
   });
 
   test("home is the landing: words, capability navigator, selected work, activity and contact", async ({

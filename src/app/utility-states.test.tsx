@@ -5,21 +5,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/dynamic", () => ({
-  default: () =>
-    function UplinkLoaderStub() {
-      return <div data-testid="uplink-loader" />;
-    },
-}));
-
-vi.mock("@/components/DecorativeEffectBoundary", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
-vi.mock("@/lib/use-media-query", () => ({
-  useMediaQuery: () => false,
-}));
-
 vi.mock("@/components/WarpFieldLayer", () => ({
   default: () => <div data-testid="warp-field" />,
 }));
@@ -29,7 +14,6 @@ vi.mock("@/components/NotFoundPing", () => ({
 }));
 
 import RouteError from "./error";
-import Loading from "./loading";
 import NotFound from "./not-found";
 
 let container: HTMLDivElement;
@@ -47,16 +31,6 @@ afterEach(() => {
 });
 
 describe("utility states", () => {
-  it("renders loading through the shared page shell with a stable status name", () => {
-    act(() => root.render(<Loading />));
-
-    const status = container.querySelector('[role="status"]');
-    expect(status?.getAttribute("aria-label")).toBe("Loading");
-    expect(status?.textContent).toContain("Loading…");
-    expect(container.querySelector(".ds-page")).not.toBeNull();
-    expect(container.querySelector(".cosmic-page")).toBeNull();
-  });
-
   it("renders safe production error copy and retries through reset", () => {
     const reset = vi.fn();
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});

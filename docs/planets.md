@@ -8,9 +8,10 @@ repositories in that group. It is built from the strict server DTO in
 
 The server render is the complete experience: seven groups and all 36
 repository links, with no canvas. After hydration the host makes one
-capability decision, mounts the scene when allowed, and switches interaction
-only after a real first frame. The same fallback tree remains mounted for
-no-JS, context-loss, and recovery paths.
+capability decision. The scene is requested only when the visitor engages the
+navigator with pointer, focus, or touch; when allowed, it mounts and switches
+interaction only after a real first frame. The same fallback tree remains
+mounted for no-JS, context-loss, and recovery paths.
 
 ## Data contract
 
@@ -98,6 +99,11 @@ At most two home canvases exist in the full tier: one navigator and one
 background. Lite has one navigator canvas and the static starfield; static has
 no navigator or background canvas. Non-home routes keep the static background
 and never create a background GPU context.
+
+The dossier hero's decorative arc canvas follows the same progressive rule:
+it renders only for fine-pointer, desktop-sized viewports with motion allowed.
+Touch-sized screens and reduced-motion users keep the static hero composition
+instead of running a full pixel-field redraw every frame.
 
 ## Module layout
 

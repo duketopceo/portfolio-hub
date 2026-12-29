@@ -1,9 +1,11 @@
 # Analytics — Umami
 
 Self-hosted Umami at `https://analytics.pacehq.io`, website ID
-`85c70ffd-c5dc-4f8a-a18e-b13bbe101904`. Script loads `beforeInteractive`
-from `src/app/layout.tsx` (deferred, SSR-injected — do not move to
-`afterInteractive`; that strategy never reliably injected in practice).
+`85c70ffd-c5dc-4f8a-a18e-b13bbe101904`. Script loads `afterInteractive` from
+`src/app/layout.tsx`, so third-party code runs only after hydration. The
+production-build Playwright suite verifies that the script is injected with
+this website ID and that the tracker executes. Re-run that test and the route
+contract before changing the loading strategy.
 
 No cookies, no PII, no fingerprinting. `npm run check:privacy` runs the privacy
 source check — keep it green.

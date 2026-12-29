@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  useEffect,
+  useLayoutEffect,
   useRef,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -47,7 +47,10 @@ export default function RepositoryPreview({
   const positionRef = useRef<HTMLDivElement | null>(null);
   const narrow = useMediaQuery("(max-width: 48rem)");
 
-  useEffect(() => {
+  // Place before paint and immediately on mount. A preview left at the
+  // positioner's default origin for one frame can cover the invoking moon and
+  // intercept the click that should pin it.
+  useLayoutEffect(() => {
     const element = positionRef.current;
     if (!element) return;
     if (embedded || narrow) {
@@ -93,7 +96,7 @@ export default function RepositoryPreview({
       }
       raf = window.requestAnimationFrame(place);
     };
-    raf = window.requestAnimationFrame(place);
+    place();
     return () => window.cancelAnimationFrame(raf);
   }, [embedded, moon.slug, narrow, stageRef]);
 
