@@ -135,24 +135,36 @@ export function useFitScaleMarker(
  */
 export function FitScale({
   rx,
+  radiusY,
+  marginYPx,
   overlay,
   children,
 }: {
   rx: number;
+  /** Optional world-space vertical extent. Omitted by legacy callers. */
+  radiusY?: number;
+  /** Screen-space vertical margin for markers; measured when omitted. */
+  marginYPx?: number;
   overlay?: HTMLElement | null;
   children: ReactNode;
 }) {
   const { viewport, size } = useThree();
   const [markerHalfPx, setMarkerHalfPx] = useState(0);
+  const [markerHalfYPx, setMarkerHalfYPx] = useState(0);
   const markers = useRef(new Set<HTMLElement>());
   const fallbackPx = size.width > 560 ? 72 : 44;
 
   const measure = useCallback(() => {
     let half = 0;
+    let halfY = 0;
     for (const element of markers.current) {
       half = Math.max(half, element.offsetWidth / 2 + 8);
+      halfY = Math.max(halfY, element.offsetHeight / 2 + 8);
     }
     setMarkerHalfPx((current) => (Math.abs(current - half) > 0.5 ? half : current));
+    setMarkerHalfYPx((current) =>
+      Math.abs(current - halfY) > 0.5 ? halfY : current
+    );
   }, []);
 
   const observe = useCallback(
@@ -189,12 +201,20 @@ export function FitScale({
 
   const registration = useMemo(() => ({ register }), [register]);
   const marginPx = Math.max(fallbackPx, markerHalfPx);
-  const scale = fitScaleForOrbit({
+  let scale = fitScaleForOrbit({
     viewportWidth: viewport.width,
     stageWidth: size.width,
     radiusX: rx + 2.5,
     marginPx,
   });
+  if (radiusY !== undefined && radiusY > 0) {
+    const safeHeight = Math.max(size.height, 1);
+    const worldPerPixelY = viewport.height / safeHeight;
+    const verticalMargin = marginYPx ?? Math.max(fallbackPx, markerHalfYPx);
+    const availableY = viewport.height / 2 - verticalMargin * worldPerPixelY;
+    const scaleY = availableY / Math.max(radiusY, 0.0001);
+    scale = Math.min(scale, Math.min(1, Math.max(0.2, scaleY)));
+  }
 
   return (
     <FitScaleContext.Provider value={registration}>
