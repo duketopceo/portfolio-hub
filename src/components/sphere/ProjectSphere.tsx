@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CAPABILITY_IDS, capabilityMeta, type CapabilityId } from "@/data/capability-meta";
+import { ActionRow } from "@/components/design";
 import { useMediaQuery } from "@/lib/use-media-query";
-import type { SphereProject } from "@/lib/sphere-projects";
+import type {
+  SphereAction,
+  SphereProject,
+  SphereScope,
+} from "@/lib/sphere-projects";
 import {
+  hitRadiusForRenderedSize,
   latitudeLine,
   layoutSphere,
   meridianLine,
@@ -33,19 +39,30 @@ const EDGE_MERIDIANS = new Set([0, 3, 6, 9, 12]);
 export default function ProjectSphere({
   projects,
   variant = "full",
+  scope,
 }: {
   projects: readonly SphereProject[];
   /** `compact` shrinks the sphere for home and hides the visible list. */
   variant?: "full" | "compact";
+  /** Render-time scope counts for the sphere and the public Work index. */
+  scope?: SphereScope;
 }) {
   const dots = useMemo(() => layoutSphere(projects, CAPABILITY_IDS), [projects]);
   const [phi, setPhi] = useState(START_PHI);
   const [active, setActive] = useState<string | null>(null);
+  // Persistent selection is separate from the transient hover/focus label.
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [capabilityFilter, setCapabilityFilter] =
+    useState<CapabilityId | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [renderedSize, setRenderedSize] = useState(0);
   const hovering = useRef(false);
   const activeRef = useRef<string | null>(null);
   // Touch only: the dot a first tap has named; a second tap on it opens the dossier.
   const armedSlug = useRef<string | null>(null);
   const figureRef = useRef<HTMLElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
   const inView = useRef(true);
   // Server value true: the markup never assumes motion; the client reads the real setting.
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)", true);
@@ -54,6 +71,20 @@ export default function ProjectSphere({
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const measure = () => {
+      const rect = svg.getBoundingClientRect();
+      setRenderedSize(Math.min(rect.width, rect.height));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const figure = figureRef.current;
@@ -66,7 +97,7 @@ export default function ProjectSphere({
   }, []);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || userPaused) return;
     let raf = 0;
     let last = performance.now();
     let lastPaint = last;
@@ -83,7 +114,7 @@ export default function ProjectSphere({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [reduceMotion]);
+  }, [reduceMotion, userPaused]);
 
   const wires = useMemo(
     () => [
@@ -107,10 +138,33 @@ export default function ProjectSphere({
       })),
     [projects]
   );
+  const selectedProject =
+    projects.find((project) => project.slug === selectedSlug) ?? null;
+  const selectProject = (slug: string) => {
+    setActive(slug);
+    setSelectedSlug(slug);
+  };
+  const toggleCapability = useCallback(
+    (id: CapabilityId) => {
+      const next = capabilityFilter === id ? null : id;
+      setCapabilityFilter(next);
+      if (next !== null) {
+        setListOpen(true);
+        if (selectedProject && selectedProject.capability !== next) {
+          setSelectedSlug(null);
+          setActive((current) =>
+            current === selectedProject.slug ? null : current
+          );
+        }
+      }
+    },
+    [capabilityFilter, selectedProject]
+  );
 
   return (
     <figure ref={figureRef} className={`project-sphere project-sphere--${variant}`}>
       <svg
+        ref={svgRef}
         className="project-sphere__svg"
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="group"
@@ -154,6 +208,8 @@ export default function ProjectSphere({
         {placed.map(({ d, q }) => {
           const meta = capabilityMeta[d.capability as CapabilityId];
           const front = q.z >= 0;
+          const filtered =
+            capabilityFilter !== null && d.capability !== capabilityFilter;
           // Rounded so server and browser Math.sin/cos agree on the markup.
           const px = Number((C + R * q.x).toFixed(1));
           const py = Number((C + R * q.y).toFixed(1));
@@ -165,23 +221,32 @@ export default function ProjectSphere({
               prefetch={false}
               className="project-sphere__dot"
               aria-label={`${d.name}, ${meta.label}`}
+              aria-hidden={filtered ? true : undefined}
+              tabIndex={filtered ? -1 : undefined}
+              data-capability={d.capability}
+              data-filtered={filtered ? "true" : "false"}
               data-umami-event="sphere-dot-open"
               data-umami-event-slug={d.slug}
-              onFocus={() => setActive(d.slug)}
+              onFocus={() => selectProject(d.slug)}
               onBlur={() => setActive((a) => (a === d.slug ? null : a))}
               onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setActive(d.slug);
+                if (e.pointerType === "mouse") selectProject(d.slug);
               }}
               onClick={(e) => {
                 // On touch the first tap names the dot; the second opens it.
                 if (coarsePointer && armedSlug.current !== d.slug) {
                   e.preventDefault();
                   armedSlug.current = d.slug;
-                  setActive(d.slug);
+                  selectProject(d.slug);
                 }
               }}
             >
-              <circle className="project-sphere__hit" cx={px} cy={py} r={hitRadius(variant)} />
+              <circle
+                className="project-sphere__hit"
+                cx={px}
+                cy={py}
+                r={hitRadiusForRenderedSize(renderedSize, SIZE)}
+              />
               <circle
                 className="project-sphere__point"
                 cx={px}
@@ -196,21 +261,112 @@ export default function ProjectSphere({
         {activeDot && <SphereLabel x={C + R * activeDot.q.x} y={C + R * activeDot.q.y} text={activeDot.d.name} />}
       </svg>
 
+      {variant === "full" && <SelectedPanel project={selectedProject} />}
+
       <figcaption className="project-sphere__caption">
-        <Legend groups={groups} />
-        <GroupedList groups={groups} variant={variant} />
+        {variant === "full" && (
+          <div className="project-sphere__toolbar">
+            <button
+              type="button"
+              className="project-sphere__motion"
+              aria-pressed={userPaused}
+              disabled={reduceMotion}
+              onClick={() => setUserPaused((paused) => !paused)}
+            >
+              {reduceMotion
+                ? "Motion off"
+                : userPaused
+                  ? "Play motion"
+                  : "Pause motion"}
+            </button>
+          </div>
+        )}
+        {scope && variant === "full" && (
+          <div className="project-sphere__scope">
+            <p>Sphere scope: {scope.sphereCount} listed projects</p>
+            <p>Work scope: {scope.publicCount} public projects</p>
+            <p>
+              The sphere includes private-source case studies; Work lists public
+              projects only.
+            </p>
+          </div>
+        )}
+        <Legend
+          groups={groups}
+          activeCapability={capabilityFilter}
+          onToggle={toggleCapability}
+        />
+        <GroupedList
+          groups={groups}
+          variant={variant}
+          activeCapability={capabilityFilter}
+          open={listOpen}
+          onOpenChange={setListOpen}
+        />
       </figcaption>
     </figure>
   );
 }
 
-/**
- * Transparent hit circle radius in viewBox units, sized so the target stays
- * at least 24 CSS px wide where the sphere renders (full about 1:1, compact
- * about 0.6:1).
- */
-function hitRadius(variant: "full" | "compact"): number {
-  return variant === "compact" ? 20 : 12;
+const SelectedPanel = memo(function SelectedPanel({
+  project,
+}: {
+  project: SphereProject | null;
+}) {
+  if (!project) {
+    return (
+      <aside
+        className="project-sphere__panel project-sphere__panel--empty"
+        aria-label="Selected project"
+        aria-live="polite"
+      >
+        <p className="project-sphere__panel-title">No project selected</p>
+        <p className="project-sphere__panel-empty-copy">
+          Focus, hover, or tap a dot to see its outcome and actions.
+        </p>
+      </aside>
+    );
+  }
+
+  return (
+    <aside
+      className="project-sphere__panel"
+      aria-label="Selected project"
+      aria-live="polite"
+    >
+      <p className="project-sphere__panel-capability">
+        {capabilityMeta[project.capability].label}
+      </p>
+      <h3 className="project-sphere__panel-title">{project.name}</h3>
+      <p className="project-sphere__panel-outcome">{project.outcome}</p>
+      <ActionRow className="project-sphere__panel-actions">
+        {project.actions.map((action) => (
+          <SphereActionLink key={`${action.kind}:${action.href}`} action={action} />
+        ))}
+      </ActionRow>
+    </aside>
+  );
+});
+
+function SphereActionLink({ action }: { action: SphereAction }) {
+  const external = !action.href.startsWith("/");
+  if (external) {
+    return (
+      <a
+        href={action.href}
+        className="project-sphere__action"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {action.label}
+      </a>
+    );
+  }
+  return (
+    <Link href={action.href} className="project-sphere__action">
+      {action.label}
+    </Link>
+  );
 }
 
 function SphereLabel({ x, y, text }: { x: number; y: number; text: string }) {
@@ -233,19 +389,36 @@ type Group = {
   members: readonly SphereProject[];
 };
 
-/** Static between frames, so it skips the rotation re-render. */
-const Legend = memo(function Legend({ groups }: { groups: readonly Group[] }) {
+/** Stable between frames unless the filter changes, so rotation skips it. */
+const Legend = memo(function Legend({
+  groups,
+  activeCapability,
+  onToggle,
+}: {
+  groups: readonly Group[];
+  activeCapability: CapabilityId | null;
+  onToggle: (id: CapabilityId) => void;
+}) {
   return (
     <ul className="project-sphere__legend" aria-label="Capability groups">
       {groups.map(({ id, meta, members }) => (
         <li key={id} className="project-sphere__legend-item">
-          <span
-            className="project-sphere__swatch"
-            style={{ background: meta.color }}
-            aria-hidden="true"
-          />
-          <span className="project-sphere__legend-label">{meta.label}</span>
-          <span className="project-sphere__legend-count">{members.length}</span>
+          <button
+            type="button"
+            className="project-sphere__legend-button"
+            data-capability={id}
+            aria-pressed={activeCapability === id}
+            aria-controls={`sphere-group-${id}`}
+            onClick={() => onToggle(id)}
+          >
+            <span
+              className="project-sphere__swatch"
+              style={{ background: meta.color }}
+              aria-hidden="true"
+            />
+            <span className="project-sphere__legend-label">{meta.label}</span>
+            <span className="project-sphere__legend-count">{members.length}</span>
+          </button>
         </li>
       ))}
     </ul>
@@ -255,14 +428,26 @@ const Legend = memo(function Legend({ groups }: { groups: readonly Group[] }) {
 const GroupedList = memo(function GroupedList({
   groups,
   variant,
+  activeCapability,
+  open,
+  onOpenChange,
 }: {
   groups: readonly Group[];
   variant: "full" | "compact";
+  activeCapability: CapabilityId | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   const body = (
     <div className="project-sphere__list">
       {groups.map(({ id, meta, members }) => (
-        <section key={id} aria-labelledby={`sphere-list-${variant}-${id}`}>
+        <section
+          key={id}
+          id={`sphere-group-${id}`}
+          data-capability={id}
+          aria-labelledby={`sphere-list-${variant}-${id}`}
+          hidden={activeCapability !== null && activeCapability !== id}
+        >
           <h3 id={`sphere-list-${variant}-${id}`}>{meta.label}</h3>
           <ul>
             {members.map((p) => (
@@ -286,7 +471,11 @@ const GroupedList = memo(function GroupedList({
     return <div className="sr-only">{body}</div>;
   }
   return (
-    <details className="project-sphere__details">
+    <details
+      className="project-sphere__details"
+      open={open}
+      onToggle={(event) => onOpenChange(event.currentTarget.open)}
+    >
       <summary>All projects by capability</summary>
       {body}
     </details>

@@ -17,6 +17,32 @@ export interface SphereInput {
   lead: boolean;
 }
 
+/** Minimum pointer target in CSS pixels (WCAG 2.2 target size). */
+export const SPHERE_TARGET_CSS_PX = 44;
+/** Safe SSR/jsdom fallback for a 400-unit sphere at the narrowest layout. */
+export const SPHERE_FALLBACK_HIT_RADIUS = 34;
+
+/**
+ * Radius in viewBox units for a target that is at least `targetCssSize` wide
+ * after the SVG scales to `renderedCssSize`. Returns a conservative fallback
+ * when layout is unavailable.
+ */
+export function hitRadiusForRenderedSize(
+  renderedCssSize: number,
+  viewBoxSize: number,
+  targetCssSize: number = SPHERE_TARGET_CSS_PX
+): number {
+  if (
+    !Number.isFinite(renderedCssSize) ||
+    renderedCssSize <= 0 ||
+    !Number.isFinite(viewBoxSize) ||
+    viewBoxSize <= 0
+  ) {
+    return SPHERE_FALLBACK_HIT_RADIUS;
+  }
+  return (targetCssSize * viewBoxSize) / (2 * renderedCssSize);
+}
+
 export interface SphereDot extends SphereInput {
   /** Latitude and longitude in radians. */
   lat: number;
