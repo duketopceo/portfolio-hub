@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getProjectBySlug, getAllSlugs } from "@/lib/github";
 import { categoryMeta } from "@/data/projects";
+import { capabilityLabel } from "@/data/capability-meta";
 import { TYPE_SCALE_PX } from "@/lib/type-scale";
 
 export const alt = "Project dossier";
@@ -24,8 +25,8 @@ export default async function Image({
   const project = await getProjectBySlug(slug);
   const title = project?.displayName ?? "Project";
   const tagline = project?.tagline ?? "";
-  const sector = project
-    ? (categoryMeta[project.category]?.label ?? project.category)
+  const capability = project
+    ? capabilityLabel(project, categoryMeta[project.category]?.label)
     : "";
 
   return new ImageResponse(
@@ -46,31 +47,46 @@ export default async function Image({
         <div
           style={{
             display: "flex",
-            fontSize: TYPE_SCALE_PX.xl,
+            fontSize: TYPE_SCALE_PX.sm,
             letterSpacing: 4,
             textTransform: "uppercase",
             color: "#B8B8B8",
           }}
         >
-          {sector ? `${sector} sector` : "Project dossier"}
+          {capability || "Project dossier"}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex", fontSize: TYPE_SCALE_PX.hero, fontWeight: 700 }}>
-            {title}
-          </div>
           <div
             style={{
               display: "flex",
               fontSize: TYPE_SCALE_PX["3xl"],
-              lineHeight: 1.35,
-              color: "#B8B8B8",
-              maxWidth: 980,
+              fontWeight: 700,
+              lineHeight: 1.15,
             }}
           >
-            {tagline.length > 140 ? `${tagline.slice(0, 137)}...` : tagline}
+            {title}
           </div>
+          {tagline && (
+            <div
+              style={{
+                display: "flex",
+                fontSize: TYPE_SCALE_PX.lg,
+                lineHeight: 1.45,
+                color: "#B8B8B8",
+                maxWidth: 980,
+              }}
+            >
+              {tagline.length > 140 ? `${tagline.slice(0, 137)}...` : tagline}
+            </div>
+          )}
         </div>
-        <div style={{ display: "flex", fontSize: TYPE_SCALE_PX.xl, color: "#FFFFFF" }}>
+        <div
+          style={{
+            display: "flex",
+            fontSize: TYPE_SCALE_PX.base,
+            color: "#FFFFFF",
+          }}
+        >
           Luke Kimball · Applied AI engineer
         </div>
       </div>

@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import Page from "@/app/projects/[slug]/page";
 import { listedProjects } from "@/lib/catalog";
+import { toClientProject } from "@/lib/client-project";
+import type { EnrichedProject } from "@/lib/types";
+import type { ProjectActivityPayload } from "@/lib/github-activity-types";
+import { DossierActivityTimeline } from "./DossierActivityTimeline";
 
 const sentinels = vi.hoisted(() => ({
   timeline: "GITHUB-ACTIVITY-SENTINEL",
@@ -30,11 +34,11 @@ function enrich(slug: string) {
   };
 }
 
-function activityFor(slug: string) {
+function activityFor(slug: string): ProjectActivityPayload {
   const at = "2026-12-29T12:00:00Z";
   const item = {
     id: "a1",
-    kind: "commit",
+    kind: "pr_merged" as const,
     label: sentinels.timeline,
     url: "https://github.com/duketopceo/public/commit/a1",
     at,
@@ -89,12 +93,17 @@ async function dossier(slug: string): Promise<string> {
 const privateProjects = listedProjects().filter((project) => project.private);
 
 describe("dossier mode", () => {
-  it("keeps media rendering directly after the summary hero", async () => {
+  it("places case study, media and demo inside the dossier body in order", async () => {
     const html = await dossier("kurultai");
-    expect(html.indexOf('id="video"')).toBeGreaterThan(-1);
-    expect(html.indexOf('class="cosmic-page dossier-page__two-col"')).toBeGreaterThan(
-      html.indexOf('id="video"')
-    );
+    const body = html.indexOf('class="cosmic-page dossier-page__two-col"');
+    const caseStudy = html.indexOf('id="case-study"');
+    const video = html.indexOf('id="video"');
+    const demo = html.indexOf('id="demo"');
+
+    expect(body).toBeGreaterThan(-1);
+    expect(caseStudy).toBeGreaterThan(body);
+    expect(video).toBeGreaterThan(caseStudy);
+    expect(demo).toBeGreaterThan(video);
   });
 
   it("renders a private hand-written showcase without repository activity, README, or runtime SHOWCASE content", async () => {
@@ -174,6 +183,122 @@ describe("dossier mode", () => {
     expect(mocks.getProjectActivityTimeline).toHaveBeenCalledWith("kurultai");
     expect(mocks.fetchReadme).toHaveBeenCalled();
     expect(mocks.enrichProjectActivity).toHaveBeenCalled();
+  });
+
+  it("renders a flagship problem once when the at-a-glance summarizes it", async () => {
+    const html = await dossier("orchestral");
+    const problem = listedProjects().find(
+      (project) => project.slug === "orchestral",
+    )!.caseStudy!.problem;
+
+    expect(html.split(problem)).toHaveLength(2);
+    expect(html).toContain('id="case-study"');
+    expect(html).toContain("One hard decision");
+  });
+
+  it("does not repeat measured values outside the at-a-glance and evidence", async () => {
+    for (const slug of ["orchestral", "argus"]) {
+      const project = listedProjects().find(
+        (candidate) => candidate.slug === slug,
+      )!;
+      const html = await dossier(slug);
+
+      for (const record of project.measured ?? []) {
+        // DossierEvidence renders the exact value once. The at-a-glance result
+        // may repeat it in narrative prose, but the condensed CaseStudy must
+        // not add another copy.
+        const expectedCount = project.caseStudy!.result.includes(record.value)
+          ? 2
+          : 1;
+        expect(
+          html.split(record.value).length - 1,
+          `${slug}: ${record.label}`,
+        ).toBe(expectedCount);
+      }
+    }
+  });
+
+  it("renders the public README inside a closed native disclosure", async () => {
+    const html = await dossier("kurultai");
+
+    expect(html).toContain('id="dossier-readme-kurultai"');
+    expect(html).toContain("Read documentation");
+    expect(html).toContain(sentinels.readme);
+    expect(html).toMatch(/<details[^>]*>\s*<summary[^>]*>Read documentation<\/summary>/);
+    expect(html).not.toMatch(/<details[^>]*\bopen\b/);
+    expect(html).toContain("View source on GitHub");
+    expect(html).toContain('href="https://github.com/duketopceo/kurultai"');
+  });
+
+  it("keeps demo anchors, captions, and related navigation", async () => {
+    const html = await dossier("argus");
+
+    expect(html).toContain('id="demo"');
+    expect(html).toContain('id="demo-heading"');
+    expect(html).toContain("A launch film for Argus");
+    expect(html).toContain("Related projects");
+    expect(html).toContain('aria-label="Adjacent projects"');
+    expect(html).toMatch(/href="\/projects\/[a-z0-9-]+"/);
+  });
+
+  it("keeps public component anchors and source links", async () => {
+    const html = await dossier("agent-zero-plugins");
+
+    expect(html).toContain('id="components"');
+    expect(html).toContain(
+      'href="https://github.com/duketopceo/a0-plugin-device-sync"',
+    );
+  });
+
+  it("omits empty optional case-study, media, architecture and services sections", async () => {
+    const dixi = await dossier("dixi");
+    const omaseal = await dossier("omaseal");
+
+    expect(dixi).not.toContain('id="case-study"');
+    expect(dixi).not.toContain('id="video"');
+    expect(dixi).not.toContain(">Architecture<");
+    expect(omaseal).not.toContain('id="dossier-services-omaseal"');
+  });
+
+  it("renders no activity heading when a public payload has no activity", () => {
+    const config = listedProjects().find((p) => p.slug === "dixi")!;
+    const project: EnrichedProject = {
+      ...config,
+      repo: null,
+      lastUpdated: "",
+      language: null,
+      languages: [],
+      stars: 0,
+      forks: 0,
+      openIssuesCount: 0,
+      ciStatus: null,
+      githubUrl: null,
+    };
+    const activity = { ...activityFor("dixi"), items: [], days: [] };
+
+    expect(
+      renderToStaticMarkup(
+        <DossierActivityTimeline project={project} activity={activity} />,
+      ),
+    ).toBe("");
+  });
+
+  it("strips private repository identifiers from the client project payload", () => {
+    for (const slug of ["kate", "pace-server", "khan"]) {
+      const config = privateProjects.find((p) => p.slug === slug)!;
+      const client = toClientProject({
+        ...config,
+        githubUrl: `https://github.com/${config.repoOwner ?? "duketopceo"}/${config.repoName}`,
+      });
+      const payload = JSON.stringify(client);
+      const repoUrl = `https://github.com/${config.repoOwner ?? "duketopceo"}/${config.repoName}`;
+
+      expect(client.repoName, slug).toBe("");
+      expect(client.repoOwner, slug).toBeUndefined();
+      expect(client.githubUrl, slug).toBeNull();
+      expect(payload, slug).not.toContain(`"repoName":"${config.repoName}"`);
+      expect(payload, slug).not.toContain(repoUrl);
+    }
   });
 
   it("has no runtime SHOWCASE.md fetch path", async () => {
