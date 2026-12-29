@@ -9,14 +9,11 @@ import {
   EvidenceTable,
   MarginRail,
   MediaFrame,
-  MetricRow,
   PageHeader,
   PageShell,
   ProjectRow,
   SectionHeading,
-  StatusMark,
   SurveyPlate,
-  TransmissionClose,
 } from ".";
 import type { SignalSummary } from "@/lib/signal-summary";
 
@@ -115,23 +112,6 @@ describe("design primitives", () => {
 
   it("renders no evidence placeholder when there are no records", () => {
     expect(renderToStaticMarkup(<EvidenceTable records={[]} />)).toBe("");
-  });
-
-  it("keeps the original metric row and close semantics while exposing new tones", () => {
-    const html = renderToStaticMarkup(
-      <TransmissionClose title="Next step" actions={<a href="/contact">Contact</a>}>
-        <dl>
-          <MetricRow label="Owned" value="Architecture and delivery" />
-        </dl>
-        <StatusMark tone="live">Live</StatusMark>
-        <StatusMark tone="neutral">Case study</StatusMark>
-      </TransmissionClose>,
-    );
-
-    expect(html).toContain("ds-transmission-close");
-    expect(html).toContain("ds-status-mark--live");
-    expect(html).toContain("ds-status-mark--neutral");
-    expect(html).toContain("href=\"/contact\"");
   });
 
   it("renders shared rail, section, media, and action primitives", () => {

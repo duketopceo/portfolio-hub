@@ -187,6 +187,56 @@ export function UpstreamContributions({
   );
 }
 
+const SELECTED_MERGED_LIMIT = 3;
+
+function isRenderablePr(pr: UpstreamPr): boolean {
+  return Boolean(pr.url?.trim() && pr.title?.trim());
+}
+
+/** A short, source-linked merged list for default page narratives. The full
+ *  merged/open/closed tables stay in UpstreamDisclosure. */
+export function SelectedMergedContributions({
+  data,
+  limit = SELECTED_MERGED_LIMIT,
+  title = "Selected merged contributions",
+}: {
+  data: UpstreamContributionsData | null;
+  limit?: number;
+  title?: string;
+}) {
+  const rows = (data?.merged ?? [])
+    .filter(isRenderablePr)
+    .slice(0, Math.max(0, limit));
+  if (rows.length === 0) return null;
+
+  return (
+    <section className="upstream__section" aria-label={title}>
+      <SectionHeading title={title} level={3} />
+      <div className="upstream__body">
+        <PrTable rows={rows} state="Merged" label={title} />
+      </div>
+    </section>
+  );
+}
+
+/** Complete contribution tables, including unavailable and curated states. */
+export function UpstreamDisclosure({
+  data,
+}: {
+  data: UpstreamContributionsData | null;
+}) {
+  return (
+    <details className="upstream__disclosure">
+      <summary className="upstream__summary">
+        All contribution tables
+      </summary>
+      <div className="upstream__body">
+        <UpstreamContributions data={data} />
+      </div>
+    </details>
+  );
+}
+
 /** Compact {merged, open} strip for /hire. Never shows zero on failure. */
 export function UpstreamSummary({
   data,
