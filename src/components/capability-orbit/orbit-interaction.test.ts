@@ -192,6 +192,28 @@ describe("preview corridor and pinning", () => {
     expect(deriveOrbitView(left).previewSlug).toBeNull();
   });
 
+  it("reuses pointer state while the same moon or preview stays hovered", () => {
+    const hovered = run(initialOrbitInteractionState, {
+      type: "pointer/enter-moon",
+      groupId: "retrieval-memory",
+      slug: "kurultai",
+    });
+    expect(
+      orbitReducer(hovered, {
+        type: "pointer/enter-moon",
+        groupId: "retrieval-memory",
+        slug: "kurultai",
+      })
+    ).toBe(hovered);
+    expect(
+      orbitReducer(hovered, {
+        type: "pointer/enter-preview",
+        groupId: "retrieval-memory",
+        slug: "kurultai",
+      })
+    ).toBe(hovered);
+  });
+
   it("pins a hovered preview without moving DOM focus", () => {
     const hovered = run(initialOrbitInteractionState, {
       type: "pointer/enter-moon",

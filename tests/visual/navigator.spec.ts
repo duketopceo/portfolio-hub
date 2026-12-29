@@ -516,7 +516,40 @@ test.describe("Capability navigator acceptance", () => {
     }).toPass({ timeout: 15_000 });
   });
 
-  test("moves a hover preview off any marker it would cover", async ({
+  test("keeps a relocated hover preview reachable from its moon", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    const group = page.locator("[data-orbit-group]").first();
+    await group.hover({ force: true });
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    await expectSettledMarker(moon);
+
+    const preview = await hoverUntilPreview(page, moon);
+    const moonBox = await moon.boundingBox();
+    const previewBox = await preview.boundingBox();
+    expect(moonBox).not.toBeNull();
+    expect(previewBox).not.toBeNull();
+    if (!moonBox || !previewBox) return;
+
+    await page.mouse.move(
+      moonBox.x + moonBox.width / 2,
+      moonBox.y + moonBox.height / 2,
+    );
+    await page.mouse.move(
+      previewBox.x + previewBox.width / 2,
+      previewBox.y + previewBox.height / 2,
+      { steps: 24 },
+    );
+
+    await expect(preview).toBeVisible();
+  });
+
+  test("keeps a marker clickable when a hover preview covers it", async ({
     page,
   }) => {
     await openNavigator(page);
@@ -538,51 +571,45 @@ test.describe("Capability navigator acceptance", () => {
     expect(stageBox).not.toBeNull();
     if (!previewBox || !stageBox) return;
 
-    // Simulate a second marker exactly where the preview currently sits. The
-    // placement loop must move the card instead of leaving it over the marker.
+    // A marker under the card must remain the hit target. The preview body is
+    // pointer-transparent; only its action controls receive pointer events.
     await page.evaluate(
-      ({ left, top, width, height }) => {
+      ({ left, top }) => {
         const stage = document.querySelector<HTMLElement>("[data-orbit-ring]");
         if (!stage) throw new Error("missing orbit stage");
-        const obstacle = document.createElement("div");
-        obstacle.id = "preview-placement-obstacle";
-        obstacle.dataset.markerAnchor = "test:preview-obstacle";
-        Object.assign(obstacle.style, {
+        const probe = document.createElement("button");
+        probe.id = "preview-pointer-probe";
+        probe.type = "button";
+        probe.textContent = "probe";
+        Object.assign(probe.style, {
           position: "absolute",
           left: `${left}px`,
           top: `${top}px`,
-          width: `${width}px`,
-          height: `${height}px`,
-          pointerEvents: "none",
+          width: "44px",
+          height: "44px",
         });
-        stage.appendChild(obstacle);
+        probe.addEventListener("click", () => {
+          probe.dataset.clicked = "true";
+        });
+        stage.appendChild(probe);
       },
       {
-        left: previewBox.x - stageBox.x,
-        top: previewBox.y - stageBox.y,
-        width: previewBox.width,
-        height: previewBox.height,
+        left: previewBox.x + previewBox.width / 2 - stageBox.x - 22,
+        top: previewBox.y + previewBox.height / 2 - stageBox.y - 22,
       },
     );
 
-    await expect
-      .poll(
-        async () => {
-          const next = await preview.boundingBox();
-          const obstacle = await page
-            .locator("#preview-placement-obstacle")
-            .boundingBox();
-          if (!next || !obstacle) return false;
-          return !(
-            next.x < obstacle.x + obstacle.width &&
-            next.x + next.width > obstacle.x &&
-            next.y < obstacle.y + obstacle.height &&
-            next.y + next.height > obstacle.y
-          );
-        },
-        { timeout: 5_000 },
-      )
-      .toBe(true);
+    const probe = page.locator("#preview-pointer-probe");
+    const probeBox = await probe.boundingBox();
+    expect(probeBox).not.toBeNull();
+    if (!probeBox) return;
+
+    await page.mouse.click(
+      probeBox.x + probeBox.width / 2,
+      probeBox.y + probeBox.height / 2,
+    );
+
+    await expect(probe).toHaveAttribute("data-clicked", "true");
   });
 
   test("pins without hover dismissal and restores the invoking moon from Close", async ({

@@ -19,7 +19,7 @@ export type PreviewPlacement =
 export interface PreviewPlacementInput {
   /** Invoking moon bounds in stage coordinates. */
   anchor: Rect;
-  /** Visible marker bounds in stage coordinates, including the invoking moon. */
+  /** Visible non-invoking marker bounds in stage coordinates. */
   obstacles: readonly Rect[];
   /** Visible stage bounds in stage coordinates. */
   bounds: Rect;
@@ -34,8 +34,10 @@ export interface PreviewPlacementResult {
   placement: PreviewPlacement;
 }
 
-const CLEARANCE = 4;
 const GRID_STEP = 64;
+// A clear placement is useful only while the card stays reachable from its
+// moon. Beyond this radius the direct, least-occluding side is better.
+const MAX_CLEAR_DISTANCE = 160;
 
 export function overlapArea(a: Rect, b: Rect): number {
   const width = Math.max(
@@ -61,34 +63,26 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-function inflate(rect: Rect, amount: number): Rect {
-  return {
-    left: rect.left - amount,
-    top: rect.top - amount,
-    right: rect.right + amount,
-    bottom: rect.bottom + amount,
-  };
-}
-
 function score(
   left: number,
   top: number,
   input: PreviewPlacementInput,
 ): number {
   const candidate = toRect(left, top, input.width, input.height);
+  // Touching a marker is allowed: the preview body is pointer-transparent, so
+  // only actual visual overlap matters. Keeping the card near its moon is more
+  // important than finding a distant patch of empty space.
   return input.obstacles.reduce(
-    (total, obstacle) =>
-      total + overlapArea(candidate, inflate(obstacle, CLEARANCE)),
-    0,
+    (total, obstacle) => total + overlapArea(candidate, obstacle),
+    overlapArea(candidate, input.anchor),
   );
 }
 
 /**
- * Places the preview near its invoking moon without covering another marker.
+ * Places the preview near its invoking moon with the least marker occlusion.
  *
- * A preview can otherwise sit between the pointer and a different moon above
- * it, making that moon unclickable. Candidate sides are tried first; a bounded
- * grid search handles cases where every side is occupied by another marker.
+ * Candidate sides are tried first. Edge-derived and grid positions can improve
+ * the result only while they stay close enough to preserve the hover path.
  * Coordinates are stage-local so the caller can write one transform.
  */
 export function placePreview(
@@ -166,17 +160,46 @@ export function placePreview(
   let nearest: PreviewPlacementResult | null = null;
   let nearestDistance = Number.POSITIVE_INFINITY;
 
+  const considerFallback = (left: number, top: number) => {
+    const clampedLeft = clamp(left, minLeft, maxLeft);
+    const clampedTop = clamp(top, minTop, maxTop);
+    const overlap = score(clampedLeft, clampedTop, input);
+    if (overlap !== 0) return;
+    const centerX = clampedLeft + width / 2;
+    const centerY = clampedTop + height / 2;
+    const distance = (centerX - anchorX) ** 2 + (centerY - anchorY) ** 2;
+    if (
+      distance <= MAX_CLEAR_DISTANCE ** 2 &&
+      distance < nearestDistance
+    ) {
+      nearest = {
+        left: clampedLeft,
+        top: clampedTop,
+        overlap,
+        placement: "grid",
+      };
+      nearestDistance = distance;
+    }
+  };
+
+  // Obstacle edges often admit a clear placement that a coarse grid misses.
+  // Try the edge-derived cross product before the bounded grid scan.
+  const edgeLefts = new Set<number>([minLeft, maxLeft]);
+  const edgeTops = new Set<number>([minTop, maxTop]);
+  for (const obstacle of input.obstacles) {
+    edgeLefts.add(clamp(obstacle.left - width, minLeft, maxLeft));
+    edgeLefts.add(clamp(obstacle.right, minLeft, maxLeft));
+    edgeTops.add(clamp(obstacle.top - height, minTop, maxTop));
+    edgeTops.add(clamp(obstacle.bottom, minTop, maxTop));
+  }
+  for (const top of edgeTops) {
+    for (const left of edgeLefts) {
+      considerFallback(left, top);
+    }
+  }
   for (let top = minTop; top <= maxTop; top += GRID_STEP) {
     for (let left = minLeft; left <= maxLeft; left += GRID_STEP) {
-      const overlap = score(left, top, input);
-      if (overlap !== 0) continue;
-      const centerX = left + width / 2;
-      const centerY = top + height / 2;
-      const distance = (centerX - anchorX) ** 2 + (centerY - anchorY) ** 2;
-      if (distance < nearestDistance) {
-        nearest = { left, top, overlap, placement: "grid" };
-        nearestDistance = distance;
-      }
+      considerFallback(left, top);
     }
   }
 

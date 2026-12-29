@@ -243,6 +243,12 @@ export function orbitReducer(
       };
 
     case "pointer/enter-moon":
+      if (
+        state.pointerGroup === action.groupId &&
+        state.pointerMoon === action.slug
+      ) {
+        return state;
+      }
       return {
         ...state,
         pointerGroup: action.groupId,
@@ -255,6 +261,12 @@ export function orbitReducer(
       return { ...state, pointerMoon: null };
 
     case "pointer/enter-preview":
+      if (
+        state.pointerGroup === action.groupId &&
+        state.pointerMoon === action.slug
+      ) {
+        return state;
+      }
       return {
         ...state,
         pointerGroup: action.groupId,

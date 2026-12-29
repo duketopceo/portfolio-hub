@@ -475,6 +475,26 @@
   border: 0;
 }
 
+@media (min-width: 48.001rem) {
+  /* The preview is a hover affordance, not a pointer barrier. Let the marker
+   * field receive hover/click through the card body while keeping actions
+   * interactive. A pinned preview restores normal pointer behavior. */
+  .previewPositioner,
+  .previewPositioner .previewCard {
+    pointer-events: none;
+  }
+
+  .previewPositioner a,
+  .previewPositioner button {
+    pointer-events: auto;
+  }
+
+  .previewPositioner[data-preview-pinned="true"],
+  .previewPositioner[data-preview-pinned="true"] .previewCard {
+    pointer-events: auto;
+  }
+}
+
 @media (max-width: 48rem) {
   .stage {
     min-height: 44rem;

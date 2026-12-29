@@ -42,7 +42,7 @@ describe("placePreview", () => {
   it("does not cover the invoking moon", () => {
     const input: PreviewPlacementInput = {
       anchor,
-      obstacles: [anchor],
+      obstacles: [],
       bounds,
       width: 416,
       height: 220,
@@ -51,6 +51,8 @@ describe("placePreview", () => {
     const placed = placedRect(input);
 
     expect(result.overlap).toBe(0);
+    expect(result.placement).toBe("above");
+    expect(result.top).toBe(anchor.top - input.height);
     expect(rectIntersects(placed, anchor)).toBe(false);
   });
 
@@ -87,11 +89,10 @@ describe("placePreview", () => {
     const result = placePreview(input);
     const placed = placedRect(input);
 
-    expect(result.overlap).toBe(0);
-    expect(result.placement).toBe("grid");
-    for (const obstacle of input.obstacles) {
-      expect(rectIntersects(placed, obstacle)).toBe(false);
-    }
+    expect(result.placement).toBe("left");
+    expect(rectIntersects(placed, input.obstacles[0])).toBe(false);
+    // The preview stays beside the lower moon instead of teleporting away.
+    expect(placed.right).toBe(input.anchor.left);
   });
 
   it("uses a free side before falling back to the grid", () => {

@@ -21,8 +21,9 @@ const VIEWPORT_PAD = 8;
  * Stage-anchored, nonmodal repository preview. On narrow screens CSS turns it
  * into a bottom sheet. On desktop a rAF loop writes only the wrapper transform
  * (never React state), keeping the safe pointer corridor attached to the
- * invoking moon while the shared rig moves. Collision handling flips above or
- * below the moon and clamps to the visual viewport.
+ * invoking moon while the shared rig moves. Placement prefers a clear nearby
+ * side and clamps to the visual viewport; the card body stays pointer-
+ * transparent so an overlap can never intercept a marker click.
  */
 export default function RepositoryPreview({
   group,
@@ -88,7 +89,10 @@ export default function RepositoryPreview({
           ...stage.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
         ]
           .filter(
-            (marker) => !marker.hidden && marker.getClientRects().length > 0
+            (marker) =>
+              marker.dataset.markerAnchor !== focusKey &&
+              !marker.hidden &&
+              marker.getClientRects().length > 0
           )
           .map((marker) => toStageRect(marker.getBoundingClientRect()));
         const width = node.offsetWidth;
