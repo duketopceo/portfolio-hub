@@ -224,16 +224,6 @@
       }
     },
     {
-      "slug": "jev-compact",
-      "score": 96,
-      "inputs": {
-        "stars": 0,
-        "commits": 12,
-        "lastPush": "2026-11-05T17:36:15Z",
-        "hasRelease": false
-      }
-    },
-    {
       "slug": "snapdex",
       "score": 93,
       "inputs": {
@@ -310,6 +300,16 @@
         "stars": 0,
         "commits": 3,
         "lastPush": "2026-11-05T17:34:41Z",
+        "hasRelease": false
+      }
+    },
+    {
+      "slug": "keep-receipts",
+      "score": 83,
+      "inputs": {
+        "stars": 0,
+        "commits": 0,
+        "lastPush": null,
         "hasRelease": false
       }
     },
