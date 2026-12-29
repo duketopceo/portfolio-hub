@@ -11,6 +11,7 @@ import type {
   CapabilityOrbitRepository,
 } from "@/lib/capability-orbit";
 import { previewFocusKey, repositoryFocusKey } from "./orbit-interaction";
+import { placePreview, type Rect } from "./preview-placement";
 import { useMediaQuery } from "@/lib/use-media-query";
 import styles from "./capability-orbit.module.css";
 
@@ -20,8 +21,9 @@ const VIEWPORT_PAD = 8;
  * Stage-anchored, nonmodal repository preview. On narrow screens CSS turns it
  * into a bottom sheet. On desktop a rAF loop writes only the wrapper transform
  * (never React state), keeping the safe pointer corridor attached to the
- * invoking moon while the shared rig moves. Collision handling flips above or
- * below the moon and clamps to the visual viewport.
+ * invoking moon while the shared rig moves. Placement prefers a clear nearby
+ * side and clamps to the visual viewport; the card body stays pointer-
+ * transparent so an overlap can never intercept a marker click.
  */
 export default function RepositoryPreview({
   group,
@@ -62,6 +64,7 @@ export default function RepositoryPreview({
     if (!stageRef) return;
 
     let raf = 0;
+    let lastGeometry = "";
     const place = () => {
       const stage = stageRef.current;
       const node = positionRef.current;
@@ -69,30 +72,66 @@ export default function RepositoryPreview({
         raf = window.requestAnimationFrame(place);
         return;
       }
+      const focusKey = repositoryFocusKey(moon.slug);
       const anchor = stage.querySelector<HTMLElement>(
-        `[data-focus-key="${repositoryFocusKey(moon.slug)}"]`
+        `[data-focus-key="${focusKey}"]`
       );
       if (anchor) {
         const anchorRect = anchor.getBoundingClientRect();
         const hostRect = stage.getBoundingClientRect();
+        const toStageRect = (rect: DOMRect): Rect => ({
+          left: rect.left - hostRect.left,
+          top: rect.top - hostRect.top,
+          right: rect.right - hostRect.left,
+          bottom: rect.bottom - hostRect.top,
+        });
+        const obstacles = [
+          ...stage.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
+        ]
+          .filter(
+            (marker) =>
+              marker.dataset.markerAnchor !== focusKey &&
+              !marker.hidden &&
+              marker.getClientRects().length > 0
+          )
+          .map((marker) => toStageRect(marker.getBoundingClientRect()));
         const width = node.offsetWidth;
         const height = node.offsetHeight;
-        const minLeft = VIEWPORT_PAD - hostRect.left;
-        const maxLeft =
-          window.innerWidth - VIEWPORT_PAD - hostRect.left - width;
-        const minTop = VIEWPORT_PAD - hostRect.top;
-        const maxTop =
-          window.innerHeight - VIEWPORT_PAD - hostRect.top - height;
+        const anchorRectInStage = toStageRect(anchorRect);
+        // The orbit keeps damping after a group opens. Reuse the last placement
+        // while geometry is stable instead of running collision search at full
+        // frame rate; a changed marker or anchor invalidates the signature.
+        const geometry = [
+          anchorRectInStage,
+          ...obstacles,
+        ]
+          .map((rect) =>
+            [rect.left, rect.top, rect.right, rect.bottom]
+              .map(Math.round)
+              .join(",")
+          )
+          .join("|");
+        const signature = `${geometry}|${width}x${height}|${window.innerWidth}x${window.innerHeight}`;
+        if (signature === lastGeometry) {
+          raf = window.requestAnimationFrame(place);
+          return;
+        }
+        lastGeometry = signature;
 
-        let left = anchorRect.left - hostRect.left + anchorRect.width / 2 - width / 2;
-        let top = anchorRect.top - hostRect.top - height;
-        // Above by default; flip below when the viewport has no room.
-        if (top < minTop) top = anchorRect.bottom - hostRect.top;
-        if (top > maxTop) top = Math.max(minTop, maxTop);
-        left = Math.min(Math.max(left, minLeft), Math.max(minLeft, maxLeft));
-        top = Math.min(Math.max(top, minTop), Math.max(minTop, maxTop));
+        const placement = placePreview({
+          anchor: anchorRectInStage,
+          obstacles,
+          bounds: {
+            left: VIEWPORT_PAD - hostRect.left,
+            top: VIEWPORT_PAD - hostRect.top,
+            right: window.innerWidth - VIEWPORT_PAD - hostRect.left,
+            bottom: window.innerHeight - VIEWPORT_PAD - hostRect.top,
+          },
+          width,
+          height,
+        });
 
-        node.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+        node.style.transform = `translate3d(${Math.round(placement.left)}px, ${Math.round(placement.top)}px, 0)`;
       }
       raf = window.requestAnimationFrame(place);
     };

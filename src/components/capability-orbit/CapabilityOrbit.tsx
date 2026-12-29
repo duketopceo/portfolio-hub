@@ -60,6 +60,7 @@ const CapabilityScene = lazy(() => import("./CapabilityScene"));
 const FIRST_FRAME_TIMEOUT_MS = 6000;
 const SYNTHETIC_MOUSE_WINDOW_MS = 800;
 const POINTER_FOCUS_REVEAL_SUPPRESSION_MS = 1000;
+const PREVIEW_POINTER_GRACE_MS = 220;
 
 export interface CapabilityOrbitProps {
   /** The strict server-built DTO. `groups` is accepted for page composition. */
@@ -114,6 +115,9 @@ export default function CapabilityOrbit({
   const pendingFocusKeyRef = useRef<string | null>(null);
   const lastTouchRef = useRef(0);
   const lastPointerDownAtRef = useRef(0);
+  const pointerGraceTimerRef = useRef<number | null>(null);
+  const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressedPointerRef = useRef<{ x: number; y: number } | null>(null);
   const touchStartRef = useRef<{
     x: number;
     y: number;
@@ -362,6 +366,95 @@ export default function CapabilityOrbit({
     () => Date.now() - lastTouchRef.current < SYNTHETIC_MOUSE_WINDOW_MS,
     []
   );
+  const cancelPointerGrace = useCallback(() => {
+    if (pointerGraceTimerRef.current === null) return;
+    window.clearTimeout(pointerGraceTimerRef.current);
+    pointerGraceTimerRef.current = null;
+  }, []);
+  const shouldIgnoreStationaryPointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const suppressed = suppressedPointerRef.current;
+      if (!suppressed) return false;
+      if (
+        Math.hypot(
+          event.clientX - suppressed.x,
+          event.clientY - suppressed.y,
+        ) < 2
+      ) {
+        return true;
+      }
+      suppressedPointerRef.current = null;
+      return false;
+    },
+    [],
+  );
+  useEffect(() => {
+    const trackPointer = (event: globalThis.PointerEvent) => {
+      lastPointerPositionRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+      };
+    };
+    document.addEventListener("pointermove", trackPointer, { passive: true });
+    document.addEventListener("pointerdown", trackPointer, { passive: true });
+    return () => {
+      document.removeEventListener("pointermove", trackPointer);
+      document.removeEventListener("pointerdown", trackPointer);
+    };
+  }, []);
+  const schedulePointerLeave = useCallback(
+    (action: "moon" | "preview") => {
+      cancelPointerGrace();
+      pointerGraceTimerRef.current = window.setTimeout(() => {
+        pointerGraceTimerRef.current = null;
+        dispatch(
+          action === "moon"
+            ? { type: "pointer/leave-moon", toPreview: false }
+            : { type: "pointer/leave-preview", toMoon: false }
+        );
+      }, PREVIEW_POINTER_GRACE_MS);
+    },
+    [cancelPointerGrace]
+  );
+  useEffect(() => cancelPointerGrace, [cancelPointerGrace]);
+
+  // The transient preview body is pointer-transparent so it cannot cover a
+  // marker's click target. Track its rectangle at document level to preserve
+  // the hover state while the pointer crosses that body toward an action.
+  useEffect(() => {
+    if (!previewGroup || !previewMoon || view.previewPinned) return;
+    const groupId = previewGroup.id;
+    const slug = previewMoon.slug;
+    let wasInside = false;
+    const onPointerMove = (event: globalThis.PointerEvent) => {
+      const preview = document.querySelector<HTMLElement>(
+        "[data-repository-preview]"
+      );
+      if (!preview) return;
+      const rect = preview.getBoundingClientRect();
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+      if (inside) {
+        cancelPointerGrace();
+        dispatch({ type: "pointer/enter-preview", groupId, slug });
+      } else if (wasInside) {
+        schedulePointerLeave("preview");
+      }
+      wasInside = inside;
+    };
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () =>
+      document.removeEventListener("pointermove", onPointerMove);
+  }, [
+    cancelPointerGrace,
+    previewGroup,
+    previewMoon,
+    schedulePointerLeave,
+    view.previewPinned,
+  ]);
   // React's synthetic pointerleave can fire while moving between a marker and
   // the portal overlay even though the pointer is still inside the navigator.
   // The native event has the correct subtree semantics: it fires only when the
@@ -371,11 +464,12 @@ export default function CapabilityOrbit({
     if (!root) return;
     const onPointerLeave = (event: globalThis.PointerEvent) => {
       if (event.pointerType === "touch" || recentTouch()) return;
+      cancelPointerGrace();
       dispatch({ type: "pointer/leave-scene" });
     };
     root.addEventListener("pointerleave", onPointerLeave);
     return () => root.removeEventListener("pointerleave", onPointerLeave);
-  }, [recentTouch]);
+  }, [cancelPointerGrace, recentTouch]);
 
   const suppressSyntheticMouse = useCallback(
     (event?: { pointerType?: string }) => {
@@ -485,11 +579,17 @@ export default function CapabilityOrbit({
   const onGroupPointerEnter = useCallback(
     (groupId: CapabilityId, event: ReactPointerEvent<HTMLElement>) => {
       if (suppressSyntheticMouse(event)) return;
+      if (shouldIgnoreStationaryPointerEnter(event)) return;
+      cancelPointerGrace();
       setSuppressedPreview(false);
       dispatch({ type: "modality/set", modality: "pointer" });
       dispatch({ type: "pointer/enter-group", groupId });
     },
-    [suppressSyntheticMouse]
+    [
+      cancelPointerGrace,
+      shouldIgnoreStationaryPointerEnter,
+      suppressSyntheticMouse,
+    ]
   );
 
   const onMoonPointerEnter = useCallback(
@@ -499,19 +599,33 @@ export default function CapabilityOrbit({
       event: ReactPointerEvent<HTMLElement>
     ) => {
       if (suppressSyntheticMouse(event)) return;
+      if (shouldIgnoreStationaryPointerEnter(event)) return;
+      cancelPointerGrace();
       setSuppressedPreview(false);
       dispatch({ type: "modality/set", modality: "pointer" });
       dispatch({ type: "pointer/enter-moon", groupId, slug });
     },
-    [suppressSyntheticMouse]
+    [
+      cancelPointerGrace,
+      shouldIgnoreStationaryPointerEnter,
+      suppressSyntheticMouse,
+    ]
   );
 
   const onMoonPointerLeave = useCallback(
     (toPreview: boolean) => {
       if (recentTouch()) return;
-      dispatch({ type: "pointer/leave-moon", toPreview });
+      cancelPointerGrace();
+      if (toPreview) {
+        dispatch({ type: "pointer/leave-moon", toPreview: true });
+        return;
+      }
+      // Collision-aware placement can leave a small gap between the moon and
+      // its preview. Keep the preview mounted briefly so the pointer can cross
+      // that gap; entering the preview or another marker cancels the timer.
+      schedulePointerLeave("moon");
     },
-    [recentTouch]
+    [cancelPointerGrace, recentTouch, schedulePointerLeave]
   );
 
   const onMoonActivate = useCallback(
@@ -538,6 +652,7 @@ export default function CapabilityOrbit({
   const onClosePreview = useCallback(
     (slug: string) => {
       const groupId = previewGroup?.id ?? state.focusGroup ?? undefined;
+      suppressedPointerRef.current = lastPointerPositionRef.current;
       setSuppressedPreview(true);
       pendingFocusKeyRef.current = repositoryFocusKey(slug);
       if (state.pinned) {
@@ -552,6 +667,7 @@ export default function CapabilityOrbit({
   const onPreviewPointerEnter = useCallback(
     (groupId: string, slug: string) => {
       if (recentTouch()) return;
+      cancelPointerGrace();
       setSuppressedPreview(false);
       dispatch({
         type: "pointer/enter-preview",
@@ -559,15 +675,20 @@ export default function CapabilityOrbit({
         slug,
       });
     },
-    [recentTouch]
+    [cancelPointerGrace, recentTouch]
   );
 
   const onPreviewPointerLeave = useCallback(
     (toMoon: boolean) => {
       if (recentTouch()) return;
-      dispatch({ type: "pointer/leave-preview", toMoon });
+      cancelPointerGrace();
+      if (toMoon) {
+        dispatch({ type: "pointer/leave-preview", toMoon: true });
+        return;
+      }
+      schedulePointerLeave("preview");
     },
-    [recentTouch]
+    [cancelPointerGrace, recentTouch, schedulePointerLeave]
   );
 
   const onRootPointerDown = useCallback(

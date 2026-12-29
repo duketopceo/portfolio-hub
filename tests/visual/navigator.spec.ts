@@ -107,6 +107,19 @@ async function expectSettledMarker(locator: Locator) {
     .toBeLessThan(0.5);
 }
 
+/**
+ * Software GL updates Drei markers at 10 fps, so a sampled coordinate can go
+ * stale while the pointer is in flight. Re-target until the preview appears.
+ */
+async function hoverUntilPreview(page: Page, moon: Locator) {
+  const preview = page.locator("[data-repository-preview]");
+  await expect(async () => {
+    await moon.hover({ force: true });
+    await expect(preview).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  return preview;
+}
+
 async function measureMarkerLanes(page: Page) {
   return page.locator("[data-orbit-ring]").evaluate((stage) => {
     const stageRect = stage.getBoundingClientRect();
@@ -479,7 +492,7 @@ test.describe("Capability navigator acceptance", () => {
     );
 
     await expect(moon).toBeVisible();
-    await expect(page.locator("[data-repository-preview]")).toBeVisible();
+    await hoverUntilPreview(page, moon);
   });
 
   test("pins a hovered moon without the preview intercepting the click", async ({
@@ -492,13 +505,111 @@ test.describe("Capability navigator acceptance", () => {
     await group.hover({ force: true });
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await moon.hover({ force: true });
+    await expectSettledMarker(moon);
+    const preview = await hoverUntilPreview(page, moon);
+
+    await expect(async () => {
+      await moon.click({ force: true });
+      await expect(preview).toHaveAttribute("data-preview-pinned", "true", {
+        timeout: 1_000,
+      });
+    }).toPass({ timeout: 15_000 });
+  });
+
+  test("keeps a relocated hover preview reachable from its moon", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    const group = page.locator("[data-orbit-group]").first();
+    await group.hover({ force: true });
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    await expectSettledMarker(moon);
+
+    const preview = await hoverUntilPreview(page, moon);
+    const moonBox = await moon.boundingBox();
+    const previewBox = await preview.boundingBox();
+    expect(moonBox).not.toBeNull();
+    expect(previewBox).not.toBeNull();
+    if (!moonBox || !previewBox) return;
+
+    await page.mouse.move(
+      moonBox.x + moonBox.width / 2,
+      moonBox.y + moonBox.height / 2,
+    );
+    await page.mouse.move(
+      previewBox.x + previewBox.width / 2,
+      previewBox.y + previewBox.height / 2,
+      { steps: 24 },
+    );
+
+    await expect(preview).toBeVisible();
+  });
+
+  test("keeps a marker clickable when a hover preview covers it", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    const group = page.locator("[data-orbit-group]").first();
+    await group.focus();
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    await moon.focus();
 
     const preview = page.locator("[data-repository-preview]");
     await expect(preview).toBeVisible();
-    await moon.click({ force: true });
+    const previewBox = await preview.boundingBox();
+    const stageBox = await page.locator("[data-orbit-ring]").boundingBox();
+    expect(previewBox).not.toBeNull();
+    expect(stageBox).not.toBeNull();
+    if (!previewBox || !stageBox) return;
 
-    await expect(preview).toHaveAttribute("data-preview-pinned", "true");
+    // A marker under the card must remain the hit target. The preview body is
+    // pointer-transparent; only its action controls receive pointer events.
+    await page.evaluate(
+      ({ left, top }) => {
+        const stage = document.querySelector<HTMLElement>("[data-orbit-ring]");
+        if (!stage) throw new Error("missing orbit stage");
+        const probe = document.createElement("button");
+        probe.id = "preview-pointer-probe";
+        probe.type = "button";
+        probe.textContent = "probe";
+        Object.assign(probe.style, {
+          position: "absolute",
+          left: `${left}px`,
+          top: `${top}px`,
+          width: "44px",
+          height: "44px",
+        });
+        probe.addEventListener("click", () => {
+          probe.dataset.clicked = "true";
+        });
+        stage.appendChild(probe);
+      },
+      {
+        left: previewBox.x + previewBox.width / 2 - stageBox.x - 22,
+        top: previewBox.y + previewBox.height / 2 - stageBox.y - 22,
+      },
+    );
+
+    const probe = page.locator("#preview-pointer-probe");
+    const probeBox = await probe.boundingBox();
+    expect(probeBox).not.toBeNull();
+    if (!probeBox) return;
+
+    await page.mouse.click(
+      probeBox.x + probeBox.width / 2,
+      probeBox.y + probeBox.height / 2,
+    );
+
+    await expect(probe).toHaveAttribute("data-clicked", "true");
   });
 
   test("pins without hover dismissal and restores the invoking moon from Close", async ({
