@@ -22,7 +22,9 @@ function safeApiError(err: unknown): { message: string; detail?: string } {
  */
 export async function GET() {
   try {
-    const projects = await getEnrichedProjects();
+    const projects = (await getEnrichedProjects()).filter(
+      (project) => !project.private
+    );
     return NextResponse.json({
       count: projects.length,
       updated: new Date().toISOString(),

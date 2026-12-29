@@ -20,7 +20,6 @@ vi.mock("@/lib/github", () => ({
   getProjectBySlug: async () => null,
   getAllSlugs: () => [],
   fetchReadme: async () => null,
-  fetchShowcaseMd: async () => null,
   enrichProjectActivity: async (p: unknown) => p,
 }));
 vi.mock("@/lib/github-activity", () => ({

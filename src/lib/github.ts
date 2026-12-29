@@ -20,7 +20,6 @@ export { GITHUB_ACCOUNT_LOGIN, GITHUB_API_BASE } from "@/lib/github-constants";
 
 const GITHUB_USER = GITHUB_ACCOUNT_LOGIN;
 const GITHUB_API = GITHUB_API_BASE;
-const SHOWCASE_FILENAME = "SHOWCASE.md";
 
 /** Builds and visual tests set this so output never depends on live GitHub. */
 function fixturesEnabled(): boolean {
@@ -218,42 +217,6 @@ export async function fetchReadme(
   } catch (err) {
     const failure = failureFromUnknown(`fetchReadme ${repoName}`, err);
     logGithubFailure("fetchReadme", failure);
-    return null;
-  }
-}
-
-interface GhContentFile {
-  name: string;
-  content?: string;
-  encoding?: string;
-}
-
-/**
- * Fetch SHOWCASE.md at repo root for private dossiers (allowlisted filename only).
- */
-export async function fetchShowcaseMd(
-  repoName: string,
-  owner: string = GITHUB_USER
-): Promise<string | null> {
-  if (!repoName || fixturesEnabled()) return null;
-
-  const url = `${GITHUB_API}/repos/${owner}/${encodeURIComponent(repoName)}/contents/${SHOWCASE_FILENAME}`;
-
-  try {
-    const res = await fetch(url, {
-      headers: await githubAuthHeaders(),
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(10_000),
-    });
-
-    if (!res.ok) return null;
-
-    const data = (await res.json()) as GhContentFile;
-    if (data.name !== SHOWCASE_FILENAME) return null;
-    if (!data.content || data.encoding !== "base64") return null;
-
-    return scrubEmails(Buffer.from(data.content, "base64").toString("utf8"));
-  } catch {
     return null;
   }
 }

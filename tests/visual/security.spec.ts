@@ -1,5 +1,21 @@
 import { expect, test } from "@playwright/test";
 
+const PRIVATE_REPOS = {
+  cairn: "duketopceo/cairn",
+  homelab: "duketopceo/homelab",
+  kate: "duketopceo/kate",
+  khan: "duketopceo/Khan",
+  "luke-agents": "duketopceo/luke-agents",
+  "pace-server": "duketopceo/Pace-Server",
+  "personal-blog": "duketopceo/Luke-the-Duke-Blogger",
+  "rts-skyrim": "duketopceo/RTS-Skyrim",
+  "scooter-ios": "duketopceo/scooter-ios",
+} as const;
+
+const PRIVATE_SLUGS = Object.keys(PRIVATE_REPOS) as Array<
+  keyof typeof PRIVATE_REPOS
+>;
+
 test.describe("production security boundaries", () => {
   test("public routes emit baseline security headers", async ({ request }) => {
     const response = await request.get("/");
@@ -54,6 +70,120 @@ test.describe("production security boundaries", () => {
       // The header's public profile link is allowed; a repo URL is not.
       expect(await response.text(), slug).not.toMatch(
         /github\.com\/(?!duketopceo(?:["'?#]|$))/i,
+      );
+    }
+  });
+
+  test("all nine private dossiers render no activity, README, SHOWCASE, or repository metadata", async ({
+    request,
+  }) => {
+    for (const slug of PRIVATE_SLUGS) {
+      const repoPath = PRIVATE_REPOS[slug];
+      const response = await request.get(`/projects/${slug}`);
+      expect(response.status(), slug).toBe(200);
+      const html = await response.text();
+
+      expect(html, slug).not.toContain("GitHub activity");
+      expect(html, slug).not.toContain("dossier-timeline");
+      expect(html, slug).not.toContain('id="dossier-readme-');
+      expect(html, slug).not.toContain('id="dossier-showcase-');
+      expect(html, slug).not.toContain("Last activity");
+      expect(html, slug).not.toContain("SHOWCASE.md");
+      expect(html.toLowerCase(), slug).not.toContain(
+        `github.com/${repoPath.toLowerCase()}`,
+      );
+    }
+  });
+
+  test("private dossier RSC payloads carry no repository identifier or URL", async ({
+    request,
+  }) => {
+    for (const slug of PRIVATE_SLUGS) {
+      const repoPath = PRIVATE_REPOS[slug];
+      const response = await request.get(`/projects/${slug}`, {
+        headers: { RSC: "1" },
+      });
+      expect(response.status(), `${slug} RSC`).toBe(200);
+      expect(response.headers()["content-type"], `${slug} RSC`).toContain(
+        "text/x-component",
+      );
+      const payload = await response.text();
+
+      expect(payload, `${slug} RSC`).not.toContain("GitHub activity");
+      expect(payload, `${slug} RSC`).not.toContain("dossier-timeline");
+      expect(payload, `${slug} RSC`).not.toContain('id="dossier-readme-');
+      expect(payload, `${slug} RSC`).not.toContain('id="dossier-showcase-');
+      expect(payload, `${slug} RSC`).not.toContain("SHOWCASE.md");
+      expect(payload, `${slug} RSC`).not.toContain('"repoName"');
+      expect(payload, `${slug} RSC`).not.toContain('"repoOwner"');
+      expect(payload.toLowerCase(), `${slug} RSC`).not.toContain(
+        `github.com/${repoPath.toLowerCase()}`,
+      );
+    }
+  });
+
+  test("activity and repository APIs expose no private entries or metadata", async ({
+    request,
+  }) => {
+    const activityResponse = await request.get("/api/activity");
+    expect(activityResponse.status()).toBe(200);
+    expect(activityResponse.headers()["content-type"]).toContain(
+      "application/json",
+    );
+    const activity = (await activityResponse.json()) as {
+      repos: Array<{ slug: string; private: boolean }>;
+      lines: Array<{ slug: string; private: boolean }>;
+    };
+    const activityJson = JSON.stringify(activity);
+    expect(activity.repos.every((repo) => !repo.private)).toBe(true);
+    expect(activity.lines.every((line) => !line.private)).toBe(true);
+
+    const privateActivityResponse = await request.get("/api/activity/khan");
+    expect(privateActivityResponse.status()).toBe(200);
+    expect(privateActivityResponse.headers()["content-type"]).toContain(
+      "application/json",
+    );
+    const privateActivity = (await privateActivityResponse.json()) as Record<
+      string,
+      unknown
+    >;
+    expect(privateActivity).toMatchObject({
+      slug: "khan",
+      private: true,
+      items: [],
+      days: [],
+      source: "empty",
+    });
+    expect(privateActivity).not.toHaveProperty("repoName");
+    expect(privateActivity).not.toHaveProperty("repoOwner");
+    expect(privateActivity).not.toHaveProperty("stars");
+    expect(privateActivity).not.toHaveProperty("forks");
+    expect(privateActivity).not.toHaveProperty("openIssues");
+    expect(JSON.stringify(privateActivity)).not.toContain(
+      "github.com/duketopceo/Khan",
+    );
+
+    const reposResponse = await request.get("/api/repos");
+    expect(reposResponse.status()).toBe(200);
+    expect(reposResponse.headers()["content-type"]).toContain(
+      "application/json",
+    );
+    const repos = (await reposResponse.json()) as {
+      count: number;
+      projects: Array<{ slug: string }>;
+    };
+    const reposJson = JSON.stringify(repos);
+    expect(repos.count).toBe(repos.projects.length);
+    expect(repos.projects.some((project) => project.slug === "kurultai")).toBe(
+      true,
+    );
+
+    for (const slug of PRIVATE_SLUGS) {
+      expect(activityJson, slug).not.toContain(`"slug":"${slug}"`);
+      expect(activityJson, slug).not.toContain(`/projects/${slug}`);
+      expect(reposJson, slug).not.toContain(`"slug":"${slug}"`);
+      expect(reposJson.toLowerCase(), slug).not.toContain(
+        `github.com/${PRIVATE_REPOS[slug].toLowerCase()}`,
       );
     }
   });

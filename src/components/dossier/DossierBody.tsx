@@ -11,23 +11,10 @@ import { DossierBackendSection } from "./DossierBackendSection";
 import { ShowcaseCard } from "./ShowcaseCard";
 import { CaseStudy } from "./CaseStudy";
 
-function renderShowcaseMarkdown(text: string): string {
-  const escaped = text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return escaped
-    .split(/\n\n+/)
-    .map((p) => `<p>${p.replace(/\n/g, "<br />")}</p>`)
-    .join("");
-}
-
 interface DossierBodyProps {
   project: EnrichedProject;
   accentColor: string;
   readme: string | null;
-  /** Runtime-fetched showcase markdown; only for private entries without a hand-written showcase. */
-  showcaseMd: string | null;
   /** `project.private && project.showcase` — the hand-written card replaces the survey plate. */
   hasShowcase: boolean;
   relatedProjects: EnrichedProject[];
@@ -41,7 +28,6 @@ export function DossierBody({
   project,
   accentColor,
   readme,
-  showcaseMd,
   hasShowcase,
   relatedProjects,
 }: DossierBodyProps) {
@@ -87,11 +73,11 @@ export function DossierBody({
         {project.private && !hasShowcase && (
           <SurveyPlate
             className="dossier-page__private"
-            metadata={["Restricted survey", "Source withheld"]}
+            metadata={["Restricted survey", "Private source"]}
           >
             <div className="dossier-classified-banner">
               <StatusMark tone="restricted">Restricted</StatusMark>
-              <span>Classified survey file · source withheld</span>
+              <span>Classified survey file · private source</span>
             </div>
             <EvidencePanel
               eyebrow="Curated evidence"
@@ -156,22 +142,7 @@ export function DossierBody({
           </DossierSection>
         )}
 
-        {showcaseMd && (
-          <DossierSection
-            title="Showcase"
-            id={`dossier-showcase-${slug}`}
-            surface="glass"
-          >
-            <div
-              className="prose-readme"
-              dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(renderShowcaseMarkdown(showcaseMd)),
-              }}
-            />
-          </DossierSection>
-        )}
-
-        {readme && (
+        {!project.private && readme && (
           <DossierSection
             title="Documentation"
             id={`dossier-readme-${slug}`}
@@ -186,7 +157,7 @@ export function DossierBody({
       </div>
 
       <aside className="dossier-page__aside ds-stack">
-        {project.lastUpdated && (
+        {!project.private && project.lastUpdated && (
           <div className="ds-plate ds-plate__body">
             <h2 className="detail-section-label">Last activity</h2>
             <p className="detail-meta-value">

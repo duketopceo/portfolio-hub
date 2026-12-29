@@ -10,7 +10,6 @@ import {
 } from "@/lib/activity-aggregate";
 import { ActivityCondensedPanel } from "@/components/activity/ActivityCondensedPanel";
 import { ActivityRangeToggle } from "@/components/activity/ActivityRangeToggle";
-import { LockIcon } from "@/components/Icons";
 import type { EnrichedProject } from "@/lib/types";
 
 interface DossierActivityTimelineProps {
@@ -22,7 +21,7 @@ export function DossierActivityTimeline({
   project,
   activity,
 }: DossierActivityTimelineProps) {
-  const isPrivate = project.private;
+  const isPrivate = project.private || activity.private;
   const [rangeDays, setRangeDays] = useState<ActivityRangeDays>(
     ACTIVITY_DEFAULT_RANGE
   );
@@ -35,6 +34,10 @@ export function DossierActivityTimeline({
       }),
     [activity, rangeDays]
   );
+
+  // Defense in depth: private repository activity has no render path, even if
+  // a caller passes a payload that was not built through the data boundary.
+  if (isPrivate) return null;
 
   return (
     <section
@@ -56,18 +59,12 @@ export function DossierActivityTimeline({
             onChange={setRangeDays}
             id={`activity-range-${project.slug}`}
           />
-          {isPrivate && (
-            <span className="dossier-page__pill dossier-page__pill--muted">
-              <LockIcon className="w-3 h-3" />
-              Private — scrubbed summaries only
-            </span>
-          )}
         </div>
       </div>
 
       <ActivityCondensedPanel
         condensed={condensed}
-        isPrivate={isPrivate}
+        isPrivate={false}
         headline={activity.headline}
         githubUrl={project.githubUrl ?? undefined}
         dossierHref={`/projects/${project.slug}`}

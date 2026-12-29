@@ -6,7 +6,6 @@ import {
   getAllSlugs,
   getEnrichedProjects,
   fetchReadme,
-  fetchShowcaseMd,
   enrichProjectActivity,
 } from "@/lib/github";
 import { getOrbitAdjacent } from "@/lib/project-completeness";
@@ -70,20 +69,16 @@ export default async function ProjectDetailPage({
   const { project: baseProject, prev: prevProject, next: nextProject } =
     adjacent;
 
-  // Gating fields (private/showcase/siteOnly/repoName/repoOwner) are untouched
-  // by enrichProjectActivity, so the independent fetches can start together.
-  // `showcase` is the hand-written card; `showcaseMd` is the runtime-fetched SHOWCASE.md.
+  // Private entries are a publication boundary: use curated catalog fields only.
+  // No enrichment, activity, README, or runtime SHOWCASE.md fetch is started.
   const hasShowcase = Boolean(baseProject.private && baseProject.showcase);
-  const [project, githubActivity, readme, showcaseMd] = await Promise.all([
-    enrichProjectActivity(baseProject),
-    hasShowcase ? null : getProjectActivityTimeline(slug),
+  const [project, githubActivity, readme] = await Promise.all([
+    baseProject.private ? baseProject : enrichProjectActivity(baseProject),
+    baseProject.private ? null : getProjectActivityTimeline(slug),
     !baseProject.private && !baseProject.siteOnly
       ? fetchReadme(baseProject.repoName, baseProject.repoOwner, [
           baseProject.displayName,
         ])
-      : null,
-    baseProject.private && !hasShowcase && !baseProject.siteOnly
-      ? fetchShowcaseMd(baseProject.repoName, baseProject.repoOwner)
       : null,
   ]);
 
@@ -146,7 +141,7 @@ export default async function ProjectDetailPage({
         }
       />
 
-      {githubActivity && (
+      {!project.private && githubActivity && (
         <DossierActivityTimeline
           project={toClientProject(project)}
           activity={githubActivity}
@@ -157,7 +152,6 @@ export default async function ProjectDetailPage({
         project={project}
         accentColor={accentColor}
         readme={readme}
-        showcaseMd={showcaseMd}
         hasShowcase={hasShowcase}
         relatedProjects={relatedProjects}
       />
