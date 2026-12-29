@@ -10,7 +10,7 @@
 export interface RetiredSlug {
   from: string;
   to: string;
-  reason: "merged" | "removed" | "earlier" | "duplicate";
+  reason: "merged" | "removed" | "earlier" | "duplicate" | "renamed";
 }
 
 export const retiredSlugs: RetiredSlug[] = [
@@ -31,6 +31,7 @@ export const retiredSlugs: RetiredSlug[] = [
   { from: "a0-plugin-argus", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-omaseal", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-jev-compact", to: "/projects/agent-zero-plugins", reason: "merged" },
+  { from: "jev-compact", to: "/projects/keep-receipts", reason: "renamed" },
   { from: "a0-plugin-device-sync", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-durable", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-glitchtip", to: "/projects/agent-zero-plugins", reason: "merged" },
