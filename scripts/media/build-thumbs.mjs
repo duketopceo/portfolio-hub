@@ -64,7 +64,7 @@ const SPECS = {
   "agent-zero-plugins": { kind: "poster", label: "generated poster" },
   "rts-skyrim": { kind: "poster", label: "generated poster" },
   "scooter-ios": { kind: "poster", label: "generated poster" },
-  "jev-compact": { kind: "term", cmd: "jev-compact --help", label: "terminal output" },
+  "keep-receipts": { kind: "term", cmd: "keep-receipts restore --help", label: "terminal output" },
   "pinetree-solari-demo": { kind: "img", file: "pinetree-solari-demo/assets/social-screenshot.png", label: "README image", fit: "contain", filter: MUTE },
   snapdex: { kind: "term", cmd: "README: before and after", label: "README example", prompt: false },
   keytypist: { kind: "term", cmd: "keytypist --help", label: "terminal output" },

@@ -33,7 +33,7 @@ Groups carry no colour (owner decision, 2026-11-15). A group is told apart by it
 | `openrouter-usage` | `evals-routing` | `evals-routing` | Spend by workspace is the cost side of routing; stays. |
 | `orchestral` | `evals-routing` | `evals-routing` | Eval harness for orchestrator and worker stacks; stays. |
 | `dayflow-linux` | `products` | `retrieval-memory` | A searchable journal of the day is memory, not a generic product; it was in Products. |
-| `jev-compact` | `retrieval-memory` | `retrieval-memory` | Context compaction is agent memory; stays. |
+| `keep-receipts` | `retrieval-memory` | `retrieval-memory` | Context compaction is agent memory; stays. |
 | `kurultai` | `retrieval-memory` | `retrieval-memory` | The retrieval brain; stays. |
 | `military-hardware-db` | `products` | `retrieval-memory` | A searchable reference database (SIPRI data, filters, compare); it was in Products. |
 | `snapdex` | `tooling-infra` | `retrieval-memory` | Indexes screenshots so they can be found again; it was in Tooling & infra. |

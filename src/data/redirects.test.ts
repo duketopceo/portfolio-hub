@@ -33,6 +33,16 @@ describe("siteRedirects", () => {
     }
   });
 
+  it("renamed jev-compact to keep-receipts and preserves the old route", () => {
+    expect(listedProjects().map((p) => p.slug)).toContain("keep-receipts");
+    expect(projectConfigs.map((p) => p.slug)).not.toContain("jev-compact");
+    expect(retiredSlugRedirects()).toContainEqual({
+      source: "/projects/jev-compact",
+      destination: "/projects/keep-receipts",
+      permanent: true,
+    });
+  });
+
   it("removed Bartlett Permits (2026-11-15): not listed, not ranked, and its route redirects to /projects", () => {
     expect(listedProjects().map((p) => p.slug)).not.toContain("bartlett-permits");
     expect(projectConfigs.map((p) => p.slug)).not.toContain("bartlett-permits");
