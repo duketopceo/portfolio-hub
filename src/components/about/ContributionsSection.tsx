@@ -1,10 +1,18 @@
 import { SectionHeading } from "@/components/design";
-import { UpstreamContributions } from "@/components/UpstreamContributions";
-import { getUpstreamContributions } from "@/lib/upstream";
+import {
+  SelectedMergedContributions,
+  UpstreamDisclosure,
+} from "@/components/UpstreamContributions";
+import type { UpstreamContributionsData } from "@/lib/upstream";
 
-/** "Open-source contributions" block for /about#contributions. */
-export async function ContributionsSection() {
-  const data = await getUpstreamContributions();
+/** "Open-source contributions" block for /about#contributions. The default
+ *  narrative shows selected merged work; full tables and fallback states stay
+ *  inside a native disclosure. */
+export function ContributionsSection({
+  data,
+}: {
+  data: UpstreamContributionsData | null;
+}) {
   return (
     <section
       id="contributions"
@@ -16,7 +24,8 @@ export async function ContributionsSection() {
         title={<span id="contributions-heading">Open-source contributions</span>}
         description="Work sent to other people's projects. Public repositories only."
       />
-      <UpstreamContributions data={data} />
+      <SelectedMergedContributions data={data} />
+      <UpstreamDisclosure data={data} />
     </section>
   );
 }

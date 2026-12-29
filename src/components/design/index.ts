@@ -15,4 +15,3 @@ export { ProjectRow, type ProjectRowProject } from "./ProjectRow";
 export { SectionHeading } from "./SectionHeading";
 export { StatusMark } from "./StatusMark";
 export { SurveyPlate } from "./SurveyPlate";
-export { TransmissionClose } from "./TransmissionClose";

@@ -6303,6 +6303,182 @@ main table td {
     line-height: 1.55;
   }
 }
+
+/* U9 — About and Hire narrative surfaces. */
+.about-principles {
+  display: grid;
+  gap: var(--space-component-1);
+}
+
+.about-principle {
+  padding-block: var(--space-component-1);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.about-principle__title {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.about-principle__text {
+  max-width: var(--measure-copy);
+  margin-top: var(--space-control-1);
+  color: var(--color-text-muted);
+  line-height: 1.7;
+}
+
+.about-principle__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: var(--space-control-1);
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.about-principle__link:hover {
+  color: var(--color-text);
+}
+
+.now-projects {
+  display: grid;
+}
+
+.now-prs {
+  margin-top: var(--space-component-1);
+}
+
+.now-prs__summary,
+.upstream__summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.now-prs__summary {
+  cursor: pointer;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.now-prs__body {
+  margin-top: var(--space-control-1);
+}
+
+.now-prs__description {
+  margin-bottom: var(--space-control-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.upstream__disclosure {
+  margin-top: var(--space-component-1);
+}
+
+.hire-featured__list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.hire-featured__row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr);
+  gap: var(--space-component-1);
+  align-items: start;
+  padding-block: var(--space-component-1);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.hire-featured__media-link {
+  display: block;
+  min-width: 0;
+}
+
+.hire-featured__proof {
+  min-width: 0;
+}
+
+.hire-featured__proof .ds-project-row {
+  grid-template-columns: minmax(2rem, auto) minmax(0, 1fr);
+  padding-block: 0;
+  border-bottom: 0;
+}
+
+.hire-featured__proof .ds-project-row__actions {
+  grid-column: 2;
+  justify-content: flex-start;
+}
+
+.hire-experience__item {
+  padding-block: var(--space-component-1);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.hire-experience__company {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.hire-experience__role {
+  margin-top: var(--space-micro-2);
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+.hire-experience__location {
+  margin-top: var(--space-micro-1);
+  color: var(--color-text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hire-experience__summary,
+.hire-experience__highlights {
+  max-width: var(--measure-copy);
+  color: var(--color-text-muted);
+  line-height: 1.65;
+}
+
+.hire-experience__summary {
+  margin-top: var(--space-control-1);
+}
+
+.hire-experience__highlights {
+  margin: var(--space-control-1) 0 0;
+  padding-left: 1.25rem;
+}
+
+.hire-experience__highlights li + li {
+  margin-top: var(--space-micro-2);
+}
+
+@media (max-width: 640px) {
+  .hire-featured__row {
+    grid-template-columns: 1fr;
+  }
+
+  .hire-featured__media-link {
+    max-width: 14rem;
+  }
+}
+
 /* U13: the server-rendered navigator is document content until its scene is
    ready. Let the landscape hero grow instead of clipping/overlapping it. */
 @media (min-width: 1024px) and (orientation: landscape) {

@@ -2,16 +2,20 @@ import Link from "next/link";
 import { toClientProject } from "@/lib/client-project";
 import {
   ActionRow,
+  ContactClose,
   MetricRow,
   PageHeader,
   PageShell,
+  SectionHeading,
   SurveyPlate,
-  TransmissionClose,
 } from "@/components/design";
 import { FeaturedWork } from "@/components/hire/FeaturedWork";
 import HireBackdrop from "@/components/hire/HireBackdrop";
-import { UpstreamSummary } from "@/components/UpstreamContributions";
-import { basics } from "@/data/resume";
+import {
+  SelectedMergedContributions,
+  UpstreamSummary,
+} from "@/components/UpstreamContributions";
+import { basics, work } from "@/data/resume";
 import { listedProjects } from "@/lib/catalog";
 import { featuredSlugs } from "@/lib/featured";
 import { getUpstreamContributions } from "@/lib/upstream";
@@ -23,9 +27,9 @@ export const metadata = {
 
 export default async function HirePage() {
   const listed = listedProjects();
-  const featured = featuredSlugs().map((slug) =>
-    listed.find((x) => x.slug === slug)
-  ).filter((p): p is NonNullable<typeof p> => p !== undefined);
+  const featured = featuredSlugs()
+    .map((slug) => listed.find((x) => x.slug === slug))
+    .filter((p): p is NonNullable<typeof p> => p !== undefined);
   const upstream = await getUpstreamContributions();
   const { city, region, remote } = basics.location;
 
@@ -35,44 +39,82 @@ export default async function HirePage() {
         <HireBackdrop />
         <PageHeader
           metadata={[
-            { content: "CI / Engagement" },
-            { content: basics.label, className: "hidden sm:inline" },
-            { content: "Sheet 07" },
+            { content: basics.label },
+            {
+              content: `${city}, ${region}${remote ? " · remote" : ""}`,
+              className: "hidden sm:inline",
+            },
           ]}
-          eyebrow="Transmission"
+          eyebrow="Hire"
           title="Engage"
-          lede={`${basics.label} · ${city}, ${region}${remote ? " · remote" : ""}`}
+          lede="I build evals, retrieval and agent runtimes, and I measure them on cost and quality."
         />
 
         <ActionRow className="hire-page__actions">
           <a
-            href="/resume.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="detail-cta"
-            data-umami-event="resume-download"
-            data-umami-event-format="pdf"
-          >
-            Résumé (PDF)
-          </a>
-          <a
             href={`mailto:${basics.email}`}
-            className="detail-cta detail-cta--secondary"
+            className="detail-cta"
             data-umami-event="contact-email"
             data-umami-event-source="hire"
           >
             Email
+          </a>
+          <Link
+            href="/resume"
+            className="detail-cta detail-cta--secondary"
+            data-umami-event="resume-view"
+            data-umami-event-from="hire"
+          >
+            Web résumé
+          </Link>
+          <a
+            href="/resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="detail-cta detail-cta--secondary"
+            data-umami-event="resume-download"
+            data-umami-event-format="pdf"
+          >
+            PDF
           </a>
         </ActionRow>
       </div>
 
       <FeaturedWork projects={featured.map(toClientProject)} />
 
+      <section
+        className="hire-page__section"
+        aria-labelledby="hire-experience-heading"
+      >
+        <SectionHeading
+          eyebrow="Experience"
+          title={<span id="hire-experience-heading">Experience</span>}
+        />
+        <div className="ds-stack">
+          {work.map((role) => (
+            <article key={role.company} className="hire-experience__item">
+              <h3 className="hire-experience__company">{role.company}</h3>
+              <p className="hire-experience__role">
+                {role.position} · {role.startDate}–{role.endDate}
+              </p>
+              <p className="hire-experience__location">{role.location}</p>
+              <p className="hire-experience__summary">{role.summary}</p>
+              <ul className="hire-experience__highlights">
+                {role.highlights.map((highlight) => (
+                  <li key={highlight}>{highlight}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <SurveyPlate
         className="hire-page__section"
         metadata={["Upstream", "Contributions"]}
       >
         <div className="hire-page__secondary">
+          <SelectedMergedContributions data={upstream} />
           <UpstreamSummary data={upstream} />
           <p>
             <Link href="/about#contributions" className="detail-nav-link">
@@ -141,8 +183,9 @@ export default async function HirePage() {
         </SurveyPlate>
       </section>
 
-      <TransmissionClose
+      <ContactClose
         className="hire-page__section"
+        eyebrow="Contact"
         title="Start the engagement"
         actions={
           <>
@@ -167,7 +210,7 @@ export default async function HirePage() {
       >
         Send the role, scope, and decision timeline. The portfolio carries the
         technical evidence; email starts the conversation.
-      </TransmissionClose>
+      </ContactClose>
     </PageShell>
   );
 }
