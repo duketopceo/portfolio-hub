@@ -108,6 +108,83 @@ describe("pickNavigatorMode", () => {
   });
 });
 
+describe("KTD6 paired scene tiers", () => {
+  it.each([
+    ["capable GPU", base, "full", "live"],
+    [
+      "capable GPU with QA live override",
+      { ...base, override: "live" },
+      "full",
+      "live",
+    ],
+    [
+      "software GL",
+      { ...base, webgl: "software" },
+      "lite",
+      "static",
+    ],
+    [
+      "software GL with QA live override",
+      { ...base, webgl: "software", override: "live" },
+      "full",
+      "live",
+    ],
+    ["4 GB memory", { ...base, deviceMemory: 4 }, "lite", "static"],
+    ["3 GB memory", { ...base, deviceMemory: 3 }, "lite", "static"],
+    ["2 GB memory", { ...base, deviceMemory: 2 }, "static", "static"],
+    [
+      "unknown memory",
+      { ...base, deviceMemory: undefined },
+      "lite",
+      "static",
+    ],
+    ["Save-Data", { ...base, saveData: true }, "static", "static"],
+    [
+      "reduced motion",
+      { ...base, reducedMotion: true },
+      "static",
+      "static",
+    ],
+    ["no WebGL", { ...base, webgl: "none" }, "static", "static"],
+    [
+      "static override",
+      { ...base, override: "static" },
+      "static",
+      "static",
+    ],
+  ] as const)(
+    "%s uses a %s navigator and %s starfield",
+    (_name, input, navigator, cosmos) => {
+      expect(pickNavigatorMode(input)).toBe(navigator);
+      expect(pickCosmosMode(input)).toBe(cosmos);
+    }
+  );
+
+  it("never runs a live starfield beside a lite or absent navigator", () => {
+    for (const reducedMotion of [false, true]) {
+      for (const saveData of [false, true]) {
+        for (const webgl of ["none", "software", "gpu"] as const) {
+          for (const deviceMemory of [undefined, 2, 3, 4, 8, 32]) {
+            for (const override of [null, "live", "static"] as const) {
+              const input = {
+                reducedMotion,
+                webgl,
+                saveData,
+                deviceMemory,
+                override,
+              };
+              const navigator = pickNavigatorMode(input);
+              expect(pickCosmosMode(input)).toBe(
+                navigator === "full" ? "live" : "static"
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
 describe("parseCosmosOverride", () => {
   it("accepts live and static only", () => {
     expect(parseCosmosOverride("?cosmos=live")).toBe("live");

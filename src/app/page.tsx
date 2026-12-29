@@ -4,9 +4,9 @@ import { leadProjects, rankProjects } from "@/lib/ranking";
 import { getSignalActivity } from "@/lib/github-activity";
 import { buildSignalSummary } from "@/lib/signal-summary";
 import { SignalGlance } from "@/components/SignalGlance";
-import GravityMap from "@/components/GravityMap";
 import ProjectCard from "@/components/ProjectCard";
-import { toGravityInput } from "@/lib/gravity-map";
+import CapabilityOrbit from "@/components/capability-orbit/CapabilityOrbit";
+import { buildCapabilityOrbit } from "@/lib/capability-orbit";
 import { basics, coreStack } from "@/data/resume";
 import { GITHUB_URL } from "@/data/site-nav";
 import { ActionRow, PageShell, SectionHeading } from "@/components/design";
@@ -31,6 +31,8 @@ export default async function Home() {
   const ranked = rankProjects(all);
   const flagships = leadProjects(ranked);
   const publicCount = all.filter((p) => !p.private).length;
+  // Strict publish-safe DTO; the builder defaults to ranked listed projects.
+  const capabilityOrbit = buildCapabilityOrbit();
   // The first screen's proof: the first flagship that carries a measured result.
   const proofProject = flagships.find((p) => (p.measured ?? []).length > 0);
   const proof = proofProject?.measured?.[0];
@@ -101,7 +103,7 @@ export default async function Home() {
           </ActionRow>
         </div>
         <div className="landing__map">
-          <GravityMap projects={toGravityInput(ranked)} variant="landing" />
+          <CapabilityOrbit data={capabilityOrbit} />
         </div>
       </section>
 

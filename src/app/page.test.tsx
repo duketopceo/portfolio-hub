@@ -4,12 +4,15 @@ import { projectConfigs } from "@/data/projects";
 import { RANKING_PINS } from "@/data/ranking-pins";
 import { CAPABILITY_IDS, capabilityMeta } from "@/data/capability-meta";
 import { rankProjects } from "@/lib/ranking";
+import { listedProjects } from "@/lib/catalog";
 import { isListedProject } from "@/lib/catalog-filter";
 import type { EnrichedProject } from "@/lib/types";
 
 const enriched = vi.hoisted(() => ({ all: [] as unknown[] }));
 
-// GravityMap pushes /projects?group= through the app router; server render has no router mounted.
+// The strict DTO builder is server-only; Vitest has no Next bundler alias.
+vi.mock("server-only", () => ({}));
+// Client children may call the app router during server render.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/lib/github", () => ({
   getEnrichedProjects: async () => enriched.all,
@@ -156,21 +159,34 @@ describe("home layout", () => {
     expect(html).toMatch(/href="\/projects"[^>]*>[^<]*All \d+ public projects/);
   });
 
-  it("puts every listed project on the map, in one group each", async () => {
+  it("renders the complete capability navigator in the initial HTML", async () => {
     const html = await home();
-    const map = html.slice(html.indexOf("landing__map"), html.indexOf("home-flagships-heading"));
-    expect(map).toContain('aria-label="Lead projects at the centre, capability groups around them"');
-    // Both the wide and the tall rendering are in the markup (CSS shows one: no hydration flash).
-    expect(map).toContain("svgWide");
-    expect(map).toContain("svgTall");
-    const all = [...map.matchAll(/role="button"[^>]*aria-label="([^"]+), (\d+) projects\. Show this group\."/g)];
-    expect(all).toHaveLength(CAPABILITY_IDS.length * 2);
-    const groups = all.slice(0, CAPABILITY_IDS.length);
-    expect(all.slice(CAPABILITY_IDS.length).map((m) => m[1])).toEqual(groups.map((m) => m[1]));
-    expect(groups.map((m) => m[1].replaceAll("&amp;", "&"))).toEqual(CAPABILITY_IDS.map((id) => capabilityMeta[id].label));
-    const ranked = rankProjects(projectConfigs);
-    expect(groups.reduce((n, m) => n + Number(m[2]), 0)).toBe(ranked.length);
-    for (const p of ranked) expect(map).toContain(`href="/projects/${p.slug}"`);
-  });
+    const mapStart = html.indexOf("landing__map");
+    // Bound the hero by the next page region so this assertion stays independent
+    // of which below-hero sections a given homepage revision renders.
+    const mapEnd = html.indexOf('class="home-work"', mapStart);
+    expect(mapStart).toBeGreaterThan(-1);
+    expect(mapEnd).toBeGreaterThan(mapStart);
+    const map = html.slice(mapStart, mapEnd);
 
+    expect(html.match(/data-capability-orbit=""/g)).toHaveLength(1);
+    expect(map).toContain('aria-label="Capability repository navigator"');
+    expect(map.match(/data-fallback-group=/g)).toHaveLength(
+      CAPABILITY_IDS.length
+    );
+    expect(map.match(/data-tree="fallback"/g)).toHaveLength(1);
+    expect(map).not.toContain("<canvas");
+    expect(map).not.toContain("svgWide");
+    expect(map).not.toContain("svgTall");
+    expect(map).not.toContain("gravity-group");
+
+    // The one SSR fallback is the complete accessible destination set.
+    const renderedSlugs = [...map.matchAll(/href="\/projects\/([^"?#]+)"/g)]
+      .map((match) => match[1])
+      .sort();
+    const listedSlugs = rankProjects(listedProjects())
+      .map((project) => project.slug)
+      .sort();
+    expect(renderedSlugs).toEqual(listedSlugs);
+  });
 });
