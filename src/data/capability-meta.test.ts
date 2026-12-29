@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { projectConfigs } from "@/data/projects";
+import { RANKING_PINS } from "@/data/ranking-pins";
+import { listedProjects } from "@/lib/catalog";
 import { isListedProject } from "@/lib/catalog-filter";
 import { COSMOS_PALETTE } from "@/lib/palette";
 import { CAPABILITY_IDS, capabilityMeta, isCapabilityId } from "./capability-meta";
@@ -51,5 +53,52 @@ describe("capability groups", () => {
   it("groups carry no colour: all seven are the same white, so name and position tell them apart", () => {
     for (const id of CAPABILITY_IDS) expect(capabilityMeta[id].color.toUpperCase(), id).toBe("#FFFFFF");
     expect(CAPABILITY_IDS.length).toBe(7);
+  });
+});
+
+describe("capability orbit catalog contract", () => {
+  const listed = listedProjects();
+
+  it("has exactly 36 listed projects across seven capability groups", () => {
+    expect(CAPABILITY_IDS).toHaveLength(7);
+    expect(listed).toHaveLength(36);
+    const counts = CAPABILITY_IDS.map(
+      (id) => listed.filter((project) => project.capability === id).length
+    );
+    expect(counts).toEqual([4, 5, 6, 6, 5, 4, 6]);
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(36);
+  });
+
+  it("places every listed project exactly once and excludes components and earlier work", () => {
+    const grouped = CAPABILITY_IDS.flatMap((id) =>
+      listed.filter((project) => project.capability === id)
+    );
+    expect(grouped).toHaveLength(listed.length);
+    expect(new Set(grouped.map((project) => project.slug)).size).toBe(listed.length);
+
+    const groupedSlugs = new Set(grouped.map((project) => project.slug));
+    for (const project of projectConfigs) {
+      if (project.parentSlug || project.era === "earlier") {
+        expect(groupedSlugs.has(project.slug), project.slug).toBe(false);
+      }
+    }
+  });
+
+  it("has nine private-source fixtures with baseline group distribution", () => {
+    expect(listed.filter((project) => project.private)).toHaveLength(9);
+    const privateCounts = CAPABILITY_IDS.map(
+      (id) => listed.filter((project) => project.capability === id && project.private).length
+    );
+    expect(privateCounts).toEqual([0, 0, 1, 1, 2, 3, 2]);
+    expect(privateCounts.reduce((sum, count) => sum + count, 0)).toBe(9);
+  });
+
+  it("keeps all four ranking pins listed in a valid capability group", () => {
+    expect(RANKING_PINS).toHaveLength(4);
+    for (const slug of RANKING_PINS) {
+      const project = listed.find((candidate) => candidate.slug === slug);
+      expect(project, slug).toBeDefined();
+      expect(isCapabilityId(project?.capability), slug).toBe(true);
+    }
   });
 });
