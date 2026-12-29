@@ -102,9 +102,20 @@ export default function RepositoryPreview({
         const width = node.offsetWidth;
         const height = node.offsetHeight;
         const anchorRectInStage = toStageRect(anchorRect);
+        const bounds = stageVisibleBounds(
+          {
+            left: hostRect.left,
+            top: hostRect.top,
+            right: hostRect.right,
+            bottom: hostRect.bottom,
+          },
+          { width: window.innerWidth, height: window.innerHeight },
+          VIEWPORT_PAD
+        );
         // The orbit keeps damping after a group opens. Reuse the last placement
         // while geometry is stable instead of running collision search at full
-        // frame rate; a changed marker or anchor invalidates the signature.
+        // frame rate; a changed marker, anchor, or visible stage invalidates
+        // the signature, including after scrolling moves the stage viewport.
         const geometry = [
           anchorRectInStage,
           ...obstacles,
@@ -115,7 +126,7 @@ export default function RepositoryPreview({
               .join(",")
           )
           .join("|");
-        const signature = `${geometry}|${width}x${height}|${Math.round(hostRect.width)}x${Math.round(hostRect.height)}|${window.innerWidth}x${window.innerHeight}`;
+        const signature = `${geometry}|${width}x${height}|${Math.round(bounds.left)},${Math.round(bounds.top)},${Math.round(bounds.right)},${Math.round(bounds.bottom)}|${window.innerWidth}x${window.innerHeight}`;
         if (signature === lastGeometry) {
           raf = window.requestAnimationFrame(place);
           return;
@@ -125,16 +136,7 @@ export default function RepositoryPreview({
         const placement = placePreview({
           anchor: anchorRectInStage,
           obstacles,
-          bounds: stageVisibleBounds(
-            {
-              left: hostRect.left,
-              top: hostRect.top,
-              right: hostRect.right,
-              bottom: hostRect.bottom,
-            },
-            { width: window.innerWidth, height: window.innerHeight },
-            VIEWPORT_PAD
-          ),
+          bounds,
           width,
           height,
         });
