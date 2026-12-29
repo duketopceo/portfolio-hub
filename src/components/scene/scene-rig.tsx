@@ -1,9 +1,21 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { easing } from "maath";
 import * as THREE from "three";
+import { fitScaleForOrbit } from "@/components/scene/orbit-layout";
+import type { PlanetQuality } from "@/components/scene/planets/Planet";
 
 /** Camera + lighting rig: stage fit, pointer parallax and the star. */
 
@@ -19,20 +31,92 @@ export function useStar() {
 }
 
 /**
- * The one key light. Custom planet shaders read its world position from the
- * ref; the point light (no falloff) and a soft ambient light the standard
- * materials in the scene (moons) from the same place.
+ * The scene's lighting, kept independent from the legacy orbit composition so
+ * the capability scene can use the same key/ambient setup. Custom planet
+ * shaders read the star's world position from `useStar()`; standard-material
+ * moons are lit by these lights.
+ */
+export function SceneLighting({
+  position = STAR_POSITION,
+  intensity = 3.2,
+  ambientIntensity = 0.35,
+  color = "#FFFFFF",
+  ambientColor = "#D0D0D0",
+}: {
+  position?: THREE.Vector3;
+  intensity?: number;
+  ambientIntensity?: number;
+  color?: string;
+  ambientColor?: string;
+}) {
+  return (
+    <>
+      <pointLight position={position} intensity={intensity} decay={0} color={color} />
+      <ambientLight intensity={ambientIntensity} color={ambientColor} />
+    </>
+  );
+}
+
+/**
+ * The one key light for a legacy orbit. It marks the star position for the
+ * custom shaders and supplies the same lighting as {@link SceneLighting}.
  */
 export function Star({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Object3D | null>(null);
   return (
     <StarContext.Provider value={ref}>
       <group ref={ref} position={STAR_POSITION} />
-      <pointLight position={STAR_POSITION} intensity={3.2} decay={0} color="#FFFFFF" />
-      <ambientLight intensity={0.35} color="#D0D0D0" />
+      <SceneLighting />
       {children}
     </StarContext.Provider>
   );
+}
+
+/**
+ * One unit sphere shared by every planet in a scene, cached by quality so
+ * remounts and separate consumers reuse the same GPU resource. Consumers
+ * should mark meshes `dispose={null}` so R3F does not tear down the cache.
+ */
+const sphereCache = new Map<PlanetQuality, THREE.SphereGeometry>();
+
+export function sharedSphereGeometry(quality: PlanetQuality): THREE.SphereGeometry {
+  const cached = sphereCache.get(quality);
+  if (cached) return cached;
+  const geometry =
+    quality === "full"
+      ? new THREE.SphereGeometry(1, 96, 64)
+      : new THREE.SphereGeometry(1, 56, 36);
+  sphereCache.set(quality, geometry);
+  return geometry;
+}
+
+/** Hook form of {@link sharedSphereGeometry}; the cache owns disposal. */
+export function useSharedSphereGeometry(
+  quality: PlanetQuality
+): THREE.SphereGeometry {
+  return useMemo(() => sharedSphereGeometry(quality), [quality]);
+}
+
+interface FitScaleRegistration {
+  register: (element: HTMLElement) => () => void;
+}
+
+const FitScaleContext = createContext<FitScaleRegistration | null>(null);
+
+/**
+ * Register a DOM marker with the enclosing {@link FitScale}. The marker is
+ * observed directly; its size may change as labels, web fonts, or responsive
+ * content arrive. No selector polling is involved.
+ */
+export function useFitScaleMarker(
+  ref: RefObject<HTMLElement | null>
+): void {
+  const registration = useContext(FitScaleContext);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !registration) return;
+    return registration.register(element);
+  }, [ref, registration]);
 }
 
 /**
@@ -40,10 +124,14 @@ export function Star({ children }: { children: ReactNode }) {
  * rem radii would push focusable markers off-screen. Shrink the whole
  * composition instead: DOM markers stay in-frame and reachable.
  *
- * The margin is measured, not guessed: labels are absolutely positioned
- * and can extend well past the wrap's own box, so a fixed reserve
- * under-fits edge markers (#46). Re-measure periodically — markers mount
- * asynchronously through the Html portal.
+ * The margin is measured, not guessed: registered markers can extend well
+ * past the wrap's own box. `ResizeObserver` tracks marker/overlay size changes
+ * (labels mount asynchronously through the Html portal, fonts can swap), so
+ * the old per-frame legacy class-selector polling is gone.
+ *
+ * `overlay` remains optional for the legacy scene's call shape and is used
+ * only as a resize signal. New scenes register their marker elements with
+ * {@link useFitScaleMarker}.
  */
 export function FitScale({
   rx,
@@ -51,29 +139,71 @@ export function FitScale({
   children,
 }: {
   rx: number;
-  overlay: HTMLElement | null;
+  overlay?: HTMLElement | null;
   children: ReactNode;
 }) {
   const { viewport, size } = useThree();
-  const [marginPx, setMarginPx] = useState(size.width > 560 ? 72 : 44);
-  const tick = useRef(0);
-  useFrame(() => {
-    if (!overlay || tick.current++ % 30 !== 0) return;
-    let half = size.width > 560 ? 72 : 44;
-    overlay
-      .querySelectorAll(".planet-node__label, .planet-node__body")
-      .forEach((el) => {
-        half = Math.max(half, (el as HTMLElement).offsetWidth / 2 + 8);
-      });
-    if (Math.abs(half - marginPx) > 2) setMarginPx(half);
+  const [markerHalfPx, setMarkerHalfPx] = useState(0);
+  const markers = useRef(new Set<HTMLElement>());
+  const fallbackPx = size.width > 560 ? 72 : 44;
+
+  const measure = useCallback(() => {
+    let half = 0;
+    for (const element of markers.current) {
+      half = Math.max(half, element.offsetWidth / 2 + 8);
+    }
+    setMarkerHalfPx((current) => (Math.abs(current - half) > 0.5 ? half : current));
+  }, []);
+
+  const observe = useCallback(
+    (element: HTMLElement) => {
+      if (typeof ResizeObserver === "undefined") return () => {};
+      const ro = new ResizeObserver(measure);
+      ro.observe(element);
+      return () => ro.disconnect();
+    },
+    [measure]
+  );
+
+  const register = useCallback(
+    (element: HTMLElement) => {
+      markers.current.add(element);
+      measure();
+      const disconnect = observe(element);
+      return () => {
+        disconnect();
+        markers.current.delete(element);
+        measure();
+      };
+    },
+    [measure, observe]
+  );
+
+  // Re-measure when the overlay arrives or the stage changes size. The
+  // overlay is optional legacy plumbing; marker refs are the primary signal.
+  useEffect(() => {
+    measure();
+    if (!overlay) return;
+    return observe(overlay);
+  }, [overlay, measure, observe, size.width]);
+
+  const registration = useMemo(() => ({ register }), [register]);
+  const marginPx = Math.max(fallbackPx, markerHalfPx);
+  const scale = fitScaleForOrbit({
+    viewportWidth: viewport.width,
+    stageWidth: size.width,
+    radiusX: rx + 2.5,
+    marginPx,
   });
-  const marginWorld = marginPx * (viewport.width / Math.max(size.width, 1));
-  // Fit the outer orbit hairline (rx + 2.5), not just the body ring.
-  const s = Math.min(1, (viewport.width / 2 - marginWorld) / (rx + 2.5));
-  return <group scale={THREE.MathUtils.clamp(s, 0.2, 1)}>{children}</group>;
+
+  return (
+    <FitScaleContext.Provider value={registration}>
+      <group scale={scale}>{children}</group>
+    </FitScaleContext.Provider>
+  );
 }
 
-/** Subtle pointer parallax on the camera. */
+/** Subtle pointer parallax on the camera (legacy reference rig). */
 export function CameraDrift() {
   const target = useRef(new THREE.Vector3()).current;
   useFrame((state, dt) => {
@@ -83,4 +213,3 @@ export function CameraDrift() {
   });
   return null;
 }
-

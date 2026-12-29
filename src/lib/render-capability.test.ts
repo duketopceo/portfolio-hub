@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { framePolicy, isNamedSoftwareRenderer, shouldUseShader } from "./render-capability";
+import {
+  framePolicy,
+  isNamedSoftwareRenderer,
+  planetQuality,
+  shouldSkipScene,
+  shouldUseShader,
+} from "./render-capability";
 
 describe("shouldUseShader", () => {
   it("is false for llvmpipe, SwiftShader and generic software renderers", () => {
@@ -50,27 +56,43 @@ describe("framePolicy", () => {
   });
 });
 
-import { planetQuality, shouldSkipScene } from "./render-capability";
-
 describe("planetQuality", () => {
-  it("is full on a fine pointer with ample or unknown memory", () => {
-    expect(planetQuality({ coarsePointer: false })).toBe("full");
+  it("is full only for a fine pointer with known memory above 4 GB", () => {
     expect(planetQuality({ coarsePointer: false, deviceMemory: 8 })).toBe("full");
+    expect(planetQuality({ coarsePointer: false, deviceMemory: 32 })).toBe("full");
   });
 
-  it("is lite on touch devices and on 4 GB or less", () => {
-    expect(planetQuality({ coarsePointer: true })).toBe("lite");
+  it("is lite for touch, unknown memory, and 4 GB or less", () => {
     expect(planetQuality({ coarsePointer: true, deviceMemory: 8 })).toBe("lite");
+    expect(planetQuality({ coarsePointer: false })).toBe("lite");
     expect(planetQuality({ coarsePointer: false, deviceMemory: 4 })).toBe("lite");
+    expect(planetQuality({ coarsePointer: false, deviceMemory: 3 })).toBe("lite");
   });
 });
 
 describe("shouldSkipScene", () => {
-  it("skips the 3D scene for Save-Data and 2 GB devices only", () => {
+  it("skips for Save-Data and memory at or below 2 GB", () => {
     expect(shouldSkipScene({ saveData: true })).toBe(true);
     expect(shouldSkipScene({ saveData: false, deviceMemory: 2 })).toBe(true);
+    expect(shouldSkipScene({ saveData: false, deviceMemory: 1 })).toBe(true);
     expect(shouldSkipScene({ saveData: false, deviceMemory: 4 })).toBe(false);
     expect(shouldSkipScene({ saveData: false })).toBe(false);
+  });
+
+  it("skips when WebGL cannot be created", () => {
+    expect(shouldSkipScene({ saveData: false, webgl: "none" })).toBe(true);
+    expect(shouldSkipScene({ saveData: false, webglAvailable: false })).toBe(true);
+    expect(shouldSkipScene({ saveData: false, webgl: "gpu" })).toBe(false);
+    expect(shouldSkipScene({ saveData: false, webgl: "software" })).toBe(false);
+  });
+
+  it("skips when the host reports a first-frame timeout", () => {
+    expect(shouldSkipScene({ saveData: false, firstFrameTimedOut: true })).toBe(true);
+    expect(shouldSkipScene({ saveData: false, firstFrameTimedOut: false })).toBe(false);
+  });
+
+  it("never skips merely because memory is unknown", () => {
+    expect(shouldSkipScene({ saveData: false, deviceMemory: undefined })).toBe(false);
   });
 });
 

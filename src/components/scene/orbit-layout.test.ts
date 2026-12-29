@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   LABEL_BOX,
+  dampFactor,
+  dampTuple3,
+  dampValue,
+  fitScaleForOrbit,
   moonOffset,
   orbitLayout,
   orbitRadiiRem,
@@ -75,5 +79,53 @@ describe("orbitRadiiRem", () => {
     expect(narrow.rx).toBeGreaterThanOrEqual(7);
     expect(narrow.ry / narrow.rx).toBeCloseTo(0.8, 6);
     expect(orbitRadiiRem(100).rx).toBe(7);
+  });
+});
+
+describe("fitScaleForOrbit", () => {
+  it("reserves the measured marker half-extent in screen space", () => {
+    // 1000px stage, 100 world units wide: 10 px per world unit.
+    // 200px marker margin = 20 world units; radius 42.5 -> (50 - 20) / 42.5.
+    const scale = fitScaleForOrbit({
+      viewportWidth: 100,
+      stageWidth: 1000,
+      radiusX: 42.5,
+      marginPx: 200,
+    });
+    expect(scale).toBeCloseTo(30 / 42.5, 6);
+  });
+
+  it("clamps to the usable range and tolerates tiny stages", () => {
+    expect(
+      fitScaleForOrbit({ viewportWidth: 100, stageWidth: 1000, radiusX: 5, marginPx: 0 })
+    ).toBe(1);
+    expect(
+      fitScaleForOrbit({ viewportWidth: 100, stageWidth: 1000, radiusX: 500, marginPx: 1000 })
+    ).toBe(0.2);
+    expect(
+      fitScaleForOrbit({ viewportWidth: 100, stageWidth: 0, radiusX: 42.5, marginPx: 10 })
+    ).toBeGreaterThan(0);
+  });
+});
+
+describe("damped targets", () => {
+  it("approaches the target monotonically without a frame-rate dependency", () => {
+    const at60 = dampValue(0, 10, 6, 1 / 60);
+    const at30 = dampValue(0, 10, 6, 1 / 30);
+    expect(at60).toBeGreaterThan(0);
+    expect(at60).toBeLessThan(at30);
+    expect(at30).toBeLessThan(10);
+    expect(dampValue(10, 10, 6, 1 / 60)).toBe(10);
+    expect(dampFactor(6, 0)).toBe(0);
+  });
+
+  it("damps every component of a shared vector target", () => {
+    const next = dampTuple3([0, 2, -2], [10, 4, 2], 6, 1 / 30);
+    expect(next[0]).toBeGreaterThan(0);
+    expect(next[1]).toBeGreaterThan(2);
+    expect(next[2]).toBeGreaterThan(-2);
+    expect(next[0]).toBeLessThan(10);
+    expect(next[1]).toBeLessThan(4);
+    expect(next[2]).toBeLessThan(2);
   });
 });
