@@ -41,7 +41,98 @@ describe("ProjectSphere markup", () => {
     expect(html).not.toContain("<canvas");
   });
 
-  it("carries no repo identifiers in its props", () => {
-    expect(Object.keys(projects[0]).sort()).toEqual(["capability", "lead", "name", "rank", "slug"]);
+  it("carries only publish-safe selected-project fields", () => {
+    expect(Object.keys(projects[0]).sort()).toEqual([
+      "actions",
+      "capability",
+      "lead",
+      "name",
+      "outcome",
+      "rank",
+      "slug",
+    ]);
+  });
+});
+
+describe("toSphereProjects", () => {
+  const base = {
+    slug: "public-case",
+    displayName: "Public case",
+    capability: "evals-routing",
+    outcome: "A publish-safe outcome",
+    tagline: "A publish-safe tagline",
+    private: false,
+    repoName: "public-repo",
+    repoOwner: "public-owner",
+    siteOnly: false,
+    liveUrl: "https://example.com/demo",
+  };
+
+  it("builds local, source, and live actions for public projects", () => {
+    const [project] = toSphereProjects([base]);
+    expect(project).toMatchObject({
+      slug: "public-case",
+      name: "Public case",
+      capability: "evals-routing",
+      outcome: "A publish-safe outcome",
+      rank: 0,
+      lead: true,
+    });
+    expect(project.actions).toEqual([
+      { kind: "dossier", label: "Open case study", href: "/projects/public-case" },
+      {
+        kind: "source",
+        label: "View source",
+        href: "https://github.com/public-owner/public-repo",
+      },
+      {
+        kind: "live",
+        label: "Open production",
+        href: "https://example.com/demo",
+      },
+    ]);
+  });
+
+  it("keeps private repository identifiers and external actions out of the client DTO", () => {
+    const [project] = toSphereProjects([
+      {
+        ...base,
+        slug: "private-case",
+        displayName: "Private case",
+        outcome: "An approved private outcome",
+        private: true,
+        repoName: "secret-repo-name",
+        repoOwner: "secret-owner",
+        liveUrl: "https://private.example.com",
+      },
+    ]);
+    expect(project.outcome).toBe("An approved private outcome");
+    expect(project.actions).toEqual([
+      {
+        kind: "dossier",
+        label: "Open case study",
+        href: "/projects/private-case",
+      },
+    ]);
+    const serialized = JSON.stringify(project);
+    expect(serialized).not.toContain("secret-repo-name");
+    expect(serialized).not.toContain("secret-owner");
+    expect(serialized).not.toContain("private.example.com");
+    expect(serialized).not.toContain('"private"');
+    expect(serialized).not.toContain('"repoName"');
+  });
+
+  it("omits source actions for site-only projects", () => {
+    const [project] = toSphereProjects([
+      { ...base, siteOnly: true, liveUrl: undefined },
+    ]);
+    expect(project.actions).toEqual([
+      { kind: "dossier", label: "Open case study", href: "/projects/public-case" },
+    ]);
+  });
+
+  it("falls back to the publish-safe tagline when no outcome is curated", () => {
+    const [project] = toSphereProjects([{ ...base, outcome: undefined }]);
+    expect(project.outcome).toBe("A publish-safe tagline");
   });
 });

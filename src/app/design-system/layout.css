@@ -531,6 +531,12 @@
 .project-sphere__dot {
   cursor: pointer;
   outline: none;
+  transition: opacity var(--transition);
+}
+
+.project-sphere__dot[data-filtered="true"] {
+  opacity: 0.12;
+  pointer-events: none;
 }
 
 .project-sphere__hit {
@@ -568,6 +574,125 @@
   justify-items: center;
 }
 
+.project-sphere__toolbar {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.project-sphere__motion {
+  min-width: 8.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.project-sphere__motion:hover:not(:disabled),
+.project-sphere__motion:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.project-sphere__motion:focus-visible,
+.project-sphere__legend-button:focus-visible,
+.project-sphere__action:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.project-sphere__motion:disabled {
+  cursor: default;
+  color: var(--color-text-faint);
+}
+
+.project-sphere__scope {
+  display: grid;
+  gap: var(--space-micro-1);
+  width: 100%;
+  max-width: 52rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.project-sphere__scope p {
+  margin: 0;
+}
+
+.project-sphere__panel {
+  display: grid;
+  gap: var(--space-micro-2);
+  width: 100%;
+  max-width: 52rem;
+  min-height: 9.5rem;
+  padding: var(--space-control-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.project-sphere__panel--empty {
+  align-content: center;
+  text-align: center;
+}
+
+.project-sphere__panel-capability {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.project-sphere__panel-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.project-sphere__panel-outcome,
+.project-sphere__panel-empty-copy {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.project-sphere__panel-actions {
+  gap: var(--space-control-1);
+  margin-top: var(--space-micro-1);
+}
+
+.project-sphere__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.project-sphere__action:hover {
+  border-color: var(--glass-border-hover);
+  color: var(--color-accent);
+}
+
 .project-sphere__legend {
   display: flex;
   flex-wrap: wrap;
@@ -587,6 +712,32 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
+}
+
+.project-sphere__legend-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-micro-2);
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.project-sphere__legend-button:hover,
+.project-sphere__legend-button[aria-pressed="true"] {
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.project-sphere__legend-button[aria-pressed="true"] {
+  background: var(--glass-bg);
 }
 
 .project-sphere__swatch {
@@ -623,6 +774,10 @@
   padding-top: var(--space-control-2);
 }
 
+.project-sphere__list section[hidden] {
+  display: none;
+}
+
 .project-sphere__list h3 {
   margin: 0 0 var(--space-micro-2);
   font-family: var(--font-mono);
@@ -643,6 +798,7 @@
 .project-sphere__list a {
   display: inline-flex;
   align-items: center;
+  min-width: 2.75rem;
   min-height: 2.75rem;
   color: var(--color-text-muted);
   text-decoration: none;
