@@ -25,8 +25,9 @@ async function openNavigator(
   const orbit = page.locator("[data-capability-orbit]");
   await expect(orbit).toBeVisible();
   if (!engage) return;
-  // The real scene is progressive enhancement: engage the navigator before
-  // expecting its WebGL canvas. The SSR test above covers the static fallback.
+  // The real scene is progressive enhancement and auto-loads when visible.
+  // Engage the navigator so hover-based scenarios have a deterministic
+  // pointer origin. The SSR test above covers the static fallback.
   // Move away afterward so a stationary hover cannot reopen a dismissed
   // preview during keyboard and touch interactions.
   await orbit.hover({ force: true });
@@ -285,7 +286,53 @@ test.describe("Capability navigator acceptance", () => {
     );
   });
 
-  test("does not load scene chunks until engagement", async ({ page }) => {
+  test("loads the scene when the orbit is visible without engagement", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(navigatorPath, { waitUntil: "networkidle" });
+    await expectLiveScene(page);
+    await expect
+      .poll(async () =>
+        (await loadedScripts(page)).some((url) =>
+          localScriptContains(url, "preserveDrawingBuffer"),
+        ),
+      )
+      .toBe(true);
+  });
+
+  test("keeps scene chunks lazy while the orbit is offscreen, then loads on engagement", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const Native = window.IntersectionObserver;
+      class DeferredOrbitObserver {
+        private readonly native: IntersectionObserver;
+        readonly root = null;
+        readonly rootMargin = "";
+        readonly thresholds: readonly number[] = [];
+        constructor(callback: IntersectionObserverCallback) {
+          this.native = new Native(callback);
+        }
+        observe(target: Element) {
+          if (target.matches("[data-capability-orbit]")) return;
+          this.native.observe(target);
+        }
+        unobserve(target: Element) {
+          this.native.unobserve(target);
+        }
+        disconnect() {
+          this.native.disconnect();
+        }
+        takeRecords(): IntersectionObserverEntry[] {
+          return this.native.takeRecords();
+        }
+      }
+      Object.defineProperty(window, "IntersectionObserver", {
+        configurable: true,
+        value: DeferredOrbitObserver,
+      });
+    });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(navigatorPath, { waitUntil: "networkidle" });
     const initialScripts = await loadedScripts(page);
@@ -730,10 +777,6 @@ test.describe("Capability navigator acceptance", () => {
       page,
     }) => {
       await openNavigator(page, { width: 390, height: 844 }, false);
-      await page
-        .locator('[data-tree="fallback"] summary')
-        .first()
-        .tap();
       await expectLiveScene(page);
 
       const group = page.locator("[data-orbit-group]").first();
