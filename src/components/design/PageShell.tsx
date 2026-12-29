@@ -1,19 +1,20 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
 export function PageShell({
   children,
   className,
   measure = "wide",
-  id,
-}: {
+  ...props
+}: HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
-  className?: string;
-  id?: string;
-  measure?: "readable" | "wide";
+  measure?: "readable" | "wide" | "full";
 }) {
   return (
-    <div id={id} className={cx("ds-page", `ds-page--${measure}`, className)}>
+    <div
+      {...props}
+      className={cx("ds-page", `ds-page--${measure}`, className)}
+    >
       {children}
     </div>
   );

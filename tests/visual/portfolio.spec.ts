@@ -629,12 +629,90 @@ test.describe("Portfolio visual acceptance matrix", () => {
     const nav = page.getByRole("navigation", { name: "Primary" });
     await expect(nav.locator("a.site-header__link")).toHaveText([
       /Work/,
-      /Resume/,
       /About/,
-      /Hire/,
+      /Résumé/,
+      /Contact/,
     ]);
+    await expect(nav.locator('a.site-header__link[href="/resume"]')).toHaveCount(1);
+    await expect(
+      nav.locator('a.site-header__link[href="/hire#contact"]'),
+    ).toHaveCount(1);
     await expect(nav.getByRole("link", { name: "GitHub profile" })).toHaveCount(1);
     await expect(nav.getByText("The Show")).toHaveCount(0);
+  });
+
+  test("header marks the current route and keeps mobile Escape focus safe", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto("/projects/khan", { waitUntil: "networkidle" });
+    const primary = page.getByRole("navigation", { name: "Primary" });
+    await expect(
+      primary.locator('a.site-header__link[aria-current="page"]'),
+    ).toHaveAttribute("href", "/projects");
+    await expect(
+      primary.locator('a.site-header__link[aria-current="page"]'),
+    ).toHaveCount(1);
+
+    await page.goto("/hire", { waitUntil: "networkidle" });
+    await expect(
+      primary.locator('a.site-header__link[aria-current="page"]'),
+    ).toHaveAttribute("href", "/hire#contact");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const toggle = page.locator(".site-header__menubtn");
+    await expect(toggle).toHaveAttribute("aria-label", "Open menu");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-label", "Close menu");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(toggle).toHaveAttribute("aria-controls", "site-mobile-nav");
+    await expect(page.locator("#site-mobile-nav")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#site-mobile-nav")).toHaveCount(0);
+    await expect(toggle).toBeFocused();
+  });
+
+  test("footer exposes real contact, identity, and machine-readable destinations", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const footer = page.locator(".cosmic-footer");
+    await expect(
+      footer.locator('a[href="mailto:hello@luke-the-duke.com"]'),
+    ).toHaveCount(1);
+    await expect(
+      footer.locator('a[data-umami-event-source="footer"]').first(),
+    ).toBeVisible();
+    await expect(footer.locator('a[href="/projects"]')).toHaveCount(1);
+    await expect(footer.locator('a[href="/about"]')).toHaveCount(1);
+    await expect(footer.locator('a[href="/resume"]')).toHaveCount(2);
+    await expect(footer.locator('a[href="/hire#contact"]')).toHaveCount(1);
+    await expect(
+      footer.locator('a[href="https://github.com/duketopceo"]'),
+    ).toHaveCount(1);
+    await expect(
+      footer.locator('a[href="https://linkedin.com/in/lukekimball2789"]'),
+    ).toHaveCount(1);
+
+    for (const format of ["json", "markdown", "pdf"]) {
+      await expect(
+        footer.locator(`a[data-umami-event-format="${format}"]`),
+      ).toHaveCount(1);
+    }
+
+    for (const href of [
+      "/resume",
+      "/resume.json",
+      "/resume.md",
+      "/resume.pdf",
+      "/llms.txt",
+    ]) {
+      const response = await page.request.get(href);
+      expect(response.status(), href).toBeLessThan(400);
+    }
   });
 
   test("about carries #now and #contributions; hire carries #contact", async ({
