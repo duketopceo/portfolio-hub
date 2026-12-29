@@ -25,7 +25,8 @@
 .landing__name {
   font-family: var(--font-display);
   font-weight: 900;
-  font-size: clamp(2.5rem, 1rem + 6vw, 4.25rem);
+  --text-hero: clamp(2.5rem, 1rem + 6vw, 4.25rem);
+  font-size: var(--text-hero);
   line-height: 0.92;
   letter-spacing: -0.03em;
   text-transform: uppercase;
@@ -131,7 +132,8 @@
 /* Phone: the words, then a compact map that uses the full width. */
 @media (max-width: 640px) {
   .landing__name {
-    font-size: clamp(2.5rem, 12vw, 3.25rem);
+    --text-hero: clamp(2.5rem, 12vw, 3.25rem);
+    font-size: var(--text-hero);
   }
 }
 
@@ -170,7 +172,8 @@
   }
 
   .landing__name {
-    font-size: clamp(2rem, 0.4rem + 2.6vw, 3.25rem);
+    --text-hero: clamp(2rem, 0.4rem + 2.6vw, 3.25rem);
+    font-size: var(--text-hero);
   }
 
   .landing__lede {
@@ -555,7 +558,7 @@
 .project-sphere__label text {
   fill: var(--color-text);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .project-sphere__caption {

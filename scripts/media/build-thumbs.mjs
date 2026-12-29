@@ -18,6 +18,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import sharp from "sharp";
+import {
+  SELF_CONTAINED_FONT_STACKS,
+  TYPE_SCALE_PX,
+} from "../../src/lib/type-scale.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = path.join(root, "public/media/thumbs");
@@ -78,12 +82,12 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, 
 function frame({ slug, label, inner }) {
   return `<!doctype html><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}
-html,body{width:1280px;height:720px;background:#000;overflow:hidden;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace}
+html,body{width:1280px;height:720px;background:#000;overflow:hidden;font-family:${SELF_CONTAINED_FONT_STACKS.mono}}
 .box{position:absolute;left:64px;top:40px;width:1152px;height:620px;border:1px solid rgba(242,239,234,.28);background:#000;overflow:hidden}
 .box img{width:100%;height:100%;display:block}
-.tag{position:absolute;top:676px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(242,239,234,.55)}
+.tag{position:absolute;top:676px;font-size:${TYPE_SCALE_PX.xs}px;letter-spacing:.16em;text-transform:uppercase;color:rgba(242,239,234,.55)}
 .l{left:64px}.r{right:64px}
-.term{padding:34px 44px;color:#F2EFEA;font-size:19px;line-height:1.38;white-space:pre}
+.term{padding:34px 44px;color:#F2EFEA;font-size:${TYPE_SCALE_PX.lg}px;line-height:1.38;white-space:pre}
 .term .p{color:rgba(242,239,234,.5)}
 </style>
 <div class="box">${inner}</div>

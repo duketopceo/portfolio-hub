@@ -50,7 +50,8 @@
   margin-top: var(--space-micro-2);
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  --text-hero: clamp(2.5rem, 7vw, 5.5rem);
+  font-size: var(--text-hero);
   font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 0.95;
@@ -59,7 +60,8 @@
 .ds-page-head__lede {
   margin-top: var(--space-component-1);
   color: var(--color-text-muted);
-  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  --text-lg: clamp(1rem, 1.4vw, 1.125rem);
+  font-size: var(--text-lg);
   line-height: 1.7;
 }
 
@@ -81,7 +83,8 @@
 .ds-section__title {
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  --text-2xl: clamp(1.5rem, 3vw, 2rem);
+  font-size: var(--text-2xl);
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.1;
@@ -166,7 +169,8 @@
 .ds-evidence__title {
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+  --text-2xl: clamp(1.25rem, 2.4vw, 1.75rem);
+  font-size: var(--text-2xl);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -275,7 +279,8 @@
 .ds-transmission-close__title {
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  --text-3xl: clamp(1.5rem, 3vw, 2.25rem);
+  font-size: var(--text-3xl);
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.1;
@@ -302,7 +307,8 @@
   }
 
   .ds-page-head__title {
-    font-size: clamp(2.25rem, 13vw, 3.5rem);
+    --text-hero: clamp(2.25rem, 13vw, 3.5rem);
+    font-size: var(--text-hero);
   }
 
   .ds-metric-row {

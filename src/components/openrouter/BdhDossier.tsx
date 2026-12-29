@@ -9,6 +9,8 @@
  * when/if it lands on OpenRouter. No fabricated numbers.
  */
 
+import { TYPE_SCALE } from "@/lib/type-scale";
+
 const BDH = {
   name: "BDH — Dragon Hatchling",
   vendor: "Pathway",
@@ -84,7 +86,7 @@ export default function BdhDossier() {
       </dl>
 
       <footer className="openrouter-card__footer" style={{ marginTop: "1rem" }}>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: 12 }}>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: TYPE_SCALE.xs }}>
           {BDH.paper} · {BDH.explainer}
         </span>
       </footer>

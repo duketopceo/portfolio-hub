@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getProjectBySlug, getAllSlugs } from "@/lib/github";
 import { categoryMeta } from "@/data/projects";
+import { TYPE_SCALE_PX } from "@/lib/type-scale";
 
 export const alt = "Project dossier";
 export const size = { width: 1200, height: 630 };
@@ -45,7 +46,7 @@ export default async function Image({
         <div
           style={{
             display: "flex",
-            fontSize: 26,
+            fontSize: TYPE_SCALE_PX.xl,
             letterSpacing: 4,
             textTransform: "uppercase",
             color: "#B8B8B8",
@@ -54,13 +55,13 @@ export default async function Image({
           {sector ? `${sector} sector` : "Project dossier"}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex", fontSize: 96, fontWeight: 700 }}>
+          <div style={{ display: "flex", fontSize: TYPE_SCALE_PX.hero, fontWeight: 700 }}>
             {title}
           </div>
           <div
             style={{
               display: "flex",
-              fontSize: 36,
+              fontSize: TYPE_SCALE_PX["3xl"],
               lineHeight: 1.35,
               color: "#B8B8B8",
               maxWidth: 980,
@@ -69,7 +70,7 @@ export default async function Image({
             {tagline.length > 140 ? `${tagline.slice(0, 137)}...` : tagline}
           </div>
         </div>
-        <div style={{ display: "flex", fontSize: 26, color: "#FFFFFF" }}>
+        <div style={{ display: "flex", fontSize: TYPE_SCALE_PX.xl, color: "#FFFFFF" }}>
           Luke Kimball · Applied AI engineer
         </div>
       </div>
