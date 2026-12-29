@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}));
 
 import { CAPABILITY_IDS, capabilityMeta } from "@/data/capability-meta";
 import { RANKING_PINS } from "@/data/ranking-pins";
+import { CAPABILITY_PLANETS } from "@/lib/capability-planet";
 import { listedProjects } from "@/lib/catalog";
 import { isProjectLive, projectLiveHref } from "@/lib/deployments";
 import { publicGithubUrl } from "@/lib/github-public-url";
@@ -113,15 +114,22 @@ describe("capability orbit DTO", () => {
     }
   });
 
-  it("contains exactly 36 listed projects once, with baseline group counts", () => {
-    expect(listed).toHaveLength(36);
-    expect(allMoons).toHaveLength(36);
-    expect(new Set(allMoons.map((moon) => moon.slug)).size).toBe(36);
+  it("gives every group its own bespoke planet visual, never a moon's", () => {
+    for (const group of dto.groups) {
+      expect(group.visual).toEqual(CAPABILITY_PLANETS[group.id]);
+    }
+    expect(new Set(dto.groups.map((group) => group.visual.surface)).size).toBe(7);
+  });
+
+  it("contains exactly 35 listed projects once, with baseline group counts", () => {
+    expect(listed).toHaveLength(35);
+    expect(allMoons).toHaveLength(35);
+    expect(new Set(allMoons.map((moon) => moon.slug)).size).toBe(35);
     expect(new Set(allMoons.map((moon) => moon.slug))).toEqual(
       new Set(listed.map((project) => project.slug))
     );
-    expect(dto.groups.map((group) => group.count)).toEqual([4, 5, 6, 6, 5, 4, 6]);
-    expect(dto.groups.reduce((sum, group) => sum + group.count, 0)).toBe(36);
+    expect(dto.groups.map((group) => group.count)).toEqual([4, 5, 6, 6, 5, 3, 6]);
+    expect(dto.groups.reduce((sum, group) => sum + group.count, 0)).toBe(35);
   });
 
   it("preserves rank order within each group and excludes components and earlier work", () => {
@@ -147,12 +155,12 @@ describe("capability orbit DTO", () => {
   });
 
   it("derives public moon counts and private distribution from the catalog", () => {
-    expect(dto.groups.map((group) => group.publicMoonCount)).toEqual([4, 5, 5, 5, 3, 1, 4]);
+    expect(dto.groups.map((group) => group.publicMoonCount)).toEqual([4, 5, 5, 5, 3, 0, 4]);
     expect(
       dto.groups.map((group) => group.moons.filter((moon) => moon.private).length)
     ).toEqual([0, 0, 1, 1, 2, 3, 2]);
     expect(allMoons.filter((moon) => moon.private)).toHaveLength(9);
-    expect(allMoons.filter((moon) => !moon.private)).toHaveLength(27);
+    expect(allMoons.filter((moon) => !moon.private)).toHaveLength(26);
   });
 
   it("uses public-scope-correct registry labels and group-filtered hrefs", () => {

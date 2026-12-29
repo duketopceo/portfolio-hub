@@ -14,7 +14,6 @@
       "dayflow-linux",
       "dixi",
       "fivebyfive",
-      "harbor-openrouter-ios-client",
       "helm-qmk-macropad",
       "homelab",
       "kate",
@@ -43,7 +42,7 @@
       "wisp",
       "wordink"
     ],
-    "responseCount": 96,
+    "responseCount": 94,
     "redirectCount": 64,
     "anchorContractCount": 29
   },
@@ -752,56 +751,6 @@
       "body": {
         "contains": [
           "FiveByFive"
-        ]
-      },
-      "conditions": {
-        "hasDeploymentRows": false,
-        "showcaseEligible": true
-      }
-    },
-    {
-      "id": "html:/projects/harbor-openrouter-ios-client",
-      "path": "/projects/harbor-openrouter-ios-client",
-      "kind": "html",
-      "status": 200,
-      "contentType": "text/html",
-      "metadata": {
-        "title": "Harbor OpenRouter iOS Client · Luke Kimball",
-        "description": "Unofficial OpenRouter iOS client with BYOK",
-        "robots": "index, follow",
-        "googlebot": "index, follow",
-        "canonical": null,
-        "openGraph": {
-          "og:title": "Luke Kimball · Applied AI engineer",
-          "og:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
-          "og:image": "https://luke-the-duke.com/projects/harbor-openrouter-ios-client/opengraph-image?<generated>",
-          "og:image:type": "image/png",
-          "og:image:width": "1200",
-          "og:image:height": "630",
-          "og:image:alt": "Project dossier",
-          "og:type": "website"
-        },
-        "twitter": {
-          "twitter:card": "summary_large_image",
-          "twitter:title": "Luke Kimball · Applied AI engineer",
-          "twitter:description": "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
-          "twitter:image": "https://luke-the-duke.com/projects/harbor-openrouter-ios-client/opengraph-image?<generated>",
-          "twitter:image:alt": "Project dossier",
-          "twitter:image:type": "image/png",
-          "twitter:image:width": "1200",
-          "twitter:image:height": "630"
-        },
-        "jsonLdTypes": []
-      },
-      "anchors": [
-        "dossier-about-harbor-openrouter-ios-client",
-        "dossier-backend-harbor-openrouter-ios-client",
-        "dossier-features-harbor-openrouter-ios-client",
-        "dossier-services-harbor-openrouter-ios-client"
-      ],
-      "body": {
-        "contains": [
-          "Harbor OpenRouter iOS Client"
         ]
       },
       "conditions": {
@@ -2293,10 +2242,10 @@
           "projects"
         ],
         "jsonValues": {
-          "count": 27
+          "count": 26
         },
         "jsonArrays": {
-          "projects": 27
+          "projects": 26
         }
       }
     },
@@ -2581,17 +2530,6 @@
     {
       "id": "share-image:/projects/fivebyfive/opengraph-image",
       "path": "/projects/fivebyfive/opengraph-image",
-      "kind": "share-image",
-      "status": 200,
-      "contentType": "image/png",
-      "body": {
-        "binarySignature": "png",
-        "minBytes": 1000
-      }
-    },
-    {
-      "id": "share-image:/projects/harbor-openrouter-ios-client/opengraph-image",
-      "path": "/projects/harbor-openrouter-ios-client/opengraph-image",
       "kind": "share-image",
       "status": 200,
       "contentType": "image/png",
@@ -3516,7 +3454,6 @@
       "https://luke-the-duke.com/projects/dayflow-linux",
       "https://luke-the-duke.com/projects/dixi",
       "https://luke-the-duke.com/projects/fivebyfive",
-      "https://luke-the-duke.com/projects/harbor-openrouter-ios-client",
       "https://luke-the-duke.com/projects/helm-qmk-macropad",
       "https://luke-the-duke.com/projects/homelab",
       "https://luke-the-duke.com/projects/kate",

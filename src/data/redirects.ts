@@ -67,6 +67,8 @@ export const retiredSlugs: RetiredSlug[] = [
   // Repos went private (2026-10-21 sync).
   { from: "pixel-tycoon", to: "/projects", reason: "removed" },
   { from: "republic-atlas", to: "/projects", reason: "removed" },
+  // Repository archived 2026-12-29; pulled from Portfolio Hub.
+  { from: "harbor-openrouter-ios-client", to: "/projects", reason: "removed" },
 ];
 
 /** Next.js `redirects()` entries for the retired slugs (308). */

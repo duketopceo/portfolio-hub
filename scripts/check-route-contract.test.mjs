@@ -558,17 +558,17 @@ describe("analytics migration contract", () => {
 });
 
 describe("real U16 fixtures", () => {
-  it("inventories 36 dossiers, unlinked machine routes, and anchor-only targets", () => {
+  it("inventories 35 dossiers, unlinked machine routes, and anchor-only targets", () => {
     expect(validateRouteFixture(realRouteFixture)).toEqual([]);
-    expect(realRouteFixture.baseline.dossierSlugs).toHaveLength(36);
-    expect(new Set(realRouteFixture.baseline.dossierSlugs).size).toBe(36);
+    expect(realRouteFixture.baseline.dossierSlugs).toHaveLength(35);
+    expect(new Set(realRouteFixture.baseline.dossierSlugs).size).toBe(35);
     const dossierRoutes = realRouteFixture.routes.filter(
       (route) =>
         route.kind === "html" &&
         /^\/projects\/[^/]+$/.test(route.path) &&
         route.path !== "/projects/sphere",
     );
-    expect(dossierRoutes).toHaveLength(36);
+    expect(dossierRoutes).toHaveLength(35);
     for (const path of [
       "/api/activity",
       "/api/activity/not-a-project",
@@ -582,7 +582,7 @@ describe("real U16 fixtures", () => {
     }
     expect(realRouteFixture.discovery.independentOf).toBe("scripts/site-map.mjs");
     expect(realRouteFixture.redirects).toHaveLength(64);
-    expect(realRouteFixture.sitemap.urls).toHaveLength(45);
+    expect(realRouteFixture.sitemap.urls).toHaveLength(44);
     for (const key of [
       "/projects#project-catalog",
       "/projects#earlier-work",

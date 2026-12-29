@@ -59,7 +59,6 @@ Private entries are tiered, but the evidence lines use only what the catalog mar
 | `omarchy-plugins` | C | Public umbrella of bar plugins; README says personal plugins, not a marketplace listing. | Bar widgets updating on a live Omarchy desktop. |
 | `openrouter-usage` | C | Public dashboard, 24 commits, last commit 2026-09-30; no live URL. | Workspace spend chart filtering by key. |
 | `helm-qmk-macropad` | C | Public firmware and CAD, 4 commits; hardware only. | Macropad layers and knob action on the desk. |
-| `harbor-openrouter-ios-client` | C | Public iOS client, 2 commits, no TestFlight or release. | Simulator chat with a key entered in settings (key masked). |
 | `agent-zero-plugins` | C | Seven plugin repos, no standalone surface; upstream marketplace listing pending. | Terminal loop of one plugin handling a call inside Agent Zero. |
 | `rts-skyrim` | C | Private; catalog says work in progress, Windows only, no long playtest. | Box-select NPCs and issue a move order in game. |
 | `scooter-ios` | C | Private; catalog says telemetry decoding is provisional. | BLE connect and lock toggle in the simulator or on device. |
