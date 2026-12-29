@@ -26,6 +26,10 @@ const skippedDirectories = new Set([
   ".artifacts",
   "test-results",
 ]);
+// Bloodshot encodes vector path control points as long decimals. Those numeric
+// arrays trip the coordinate heuristic, so projects.test.mjs scans every string
+// value in each project against the same forbidden patterns instead.
+const generatedVideoProjects = /^scripts\/media\/bloodshot\/.+\/[^/]+\.json$/;
 
 function lineOf(source, index) {
   return source.slice(0, index).split("\n").length;
@@ -34,6 +38,7 @@ function lineOf(source, index) {
 function shouldScan(path) {
   if (skippedNames.has(path.split("/").pop())) return false;
   if (/\.(?:test|spec)\.[tj]sx?$/.test(path)) return false;
+  if (generatedVideoProjects.test(relative(root, path))) return false;
   return extensions.has(extname(path));
 }
 

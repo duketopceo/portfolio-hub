@@ -1,0 +1,18 @@
+ARGUS LAUNCH FILM - TRANSCRIPT (silent, on-screen copy)
+
+ARGUS / VISION-MODEL E2E
+
+RECORD ONCE. REPLAY FREE.
+Record a browser flow once. Cache every step.
+
+HEAL THE DRIFT. NOT THE TEAM.
+Replay from cache. Heal only on UI drift.
+
+EVERY RUN HAS A PRICE.
+See the exact model cost on every pull request.
+
+$0.0014 / COLD RUN / 3 OF 3 PASS
+0 of 6 / WARM VISION CALLS
+npm / ARGUS-REVIEWER-E2E
+
+GEMINI-2.5-FLASH-LITE / MEASURED 2026-09-30
