@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { describe, expect, it } from "vitest";
+import { listedProjects } from "../src/lib/catalog";
 import {
   checkAll,
   checkRenderedProjectsAnalytics,
@@ -437,6 +438,25 @@ describe("real U16 fixtures", () => {
         key,
       ).toBe(true);
     }
+  });
+
+  it("keeps dynamic activity anchors out of the deterministic route baseline", () => {
+    const dynamic = realRouteFixture.routes.flatMap((route) =>
+      (route.anchors ?? [])
+        .filter((anchor) => /^(?:activity-|timeline-)/.test(anchor))
+        .map((anchor) => `${route.path}#${anchor}`),
+    );
+    expect(dynamic).toEqual([]);
+  });
+
+  it("tracks the public repository API count after the privacy boundary", () => {
+    const api = realRouteFixture.routes.find(
+      (route) => route.path === "/api/repos",
+    );
+    const publicCount = listedProjects().filter((project) => !project.private)
+      .length;
+    expect(api.body.jsonValues.count).toBe(publicCount);
+    expect(api.body.jsonArrays.projects).toBe(publicCount);
   });
 
   it("keeps all seven navigator destinations and the /projects protocol exact", () => {

@@ -374,14 +374,11 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-agent-zero-plugins-label",
-        "activity-week-chart",
         "components",
         "dossier-about-agent-zero-plugins",
         "dossier-backend-agent-zero-plugins",
         "dossier-features-agent-zero-plugins",
-        "dossier-services-agent-zero-plugins",
-        "timeline-agent-zero-plugins"
+        "dossier-services-agent-zero-plugins"
       ],
       "body": {
         "contains": [
@@ -424,13 +421,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-agentflow-label",
-        "activity-week-chart",
         "dossier-about-agentflow",
         "dossier-backend-agentflow",
         "dossier-features-agentflow",
-        "dossier-services-agentflow",
-        "timeline-agentflow"
+        "dossier-services-agentflow"
       ],
       "body": {
         "contains": [
@@ -473,8 +467,6 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-argus-label",
-        "activity-week-chart",
         "case-approach-argus",
         "case-decision-argus",
         "case-problem-argus",
@@ -487,7 +479,6 @@
         "dossier-features-argus",
         "dossier-services-argus",
         "evidence",
-        "timeline-argus",
         "video"
       ],
       "body": {
@@ -531,13 +522,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-blip-label",
-        "activity-week-chart",
         "dossier-about-blip",
         "dossier-backend-blip",
         "dossier-features-blip",
-        "dossier-services-blip",
-        "timeline-blip"
+        "dossier-services-blip"
       ],
       "body": {
         "contains": [
@@ -626,15 +614,12 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-dayflow-linux-label",
-        "activity-week-chart",
         "demo",
         "demo-heading",
         "dossier-about-dayflow-linux",
         "dossier-backend-dayflow-linux",
         "dossier-features-dayflow-linux",
         "dossier-services-dayflow-linux",
-        "timeline-dayflow-linux",
         "video"
       ],
       "body": {
@@ -678,13 +663,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-dixi-label",
-        "activity-week-chart",
         "dossier-about-dixi",
         "dossier-backend-dixi",
         "dossier-features-dixi",
-        "dossier-services-dixi",
-        "timeline-dixi"
+        "dossier-services-dixi"
       ],
       "body": {
         "contains": [
@@ -727,13 +709,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-fivebyfive-label",
-        "activity-week-chart",
         "dossier-about-fivebyfive",
         "dossier-backend-fivebyfive",
         "dossier-features-fivebyfive",
-        "dossier-services-fivebyfive",
-        "timeline-fivebyfive"
+        "dossier-services-fivebyfive"
       ],
       "body": {
         "contains": [
@@ -776,13 +755,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-harbor-openrouter-ios-client-label",
-        "activity-week-chart",
         "dossier-about-harbor-openrouter-ios-client",
         "dossier-backend-harbor-openrouter-ios-client",
         "dossier-features-harbor-openrouter-ios-client",
-        "dossier-services-harbor-openrouter-ios-client",
-        "timeline-harbor-openrouter-ios-client"
+        "dossier-services-harbor-openrouter-ios-client"
       ],
       "body": {
         "contains": [
@@ -825,13 +801,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-helm-qmk-macropad-label",
-        "activity-week-chart",
         "dossier-about-helm-qmk-macropad",
         "dossier-backend-helm-qmk-macropad",
         "dossier-features-helm-qmk-macropad",
-        "dossier-services-helm-qmk-macropad",
-        "timeline-helm-qmk-macropad"
+        "dossier-services-helm-qmk-macropad"
       ],
       "body": {
         "contains": [
@@ -874,13 +847,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-homelab-label",
-        "activity-week-chart",
         "dossier-about-homelab",
         "dossier-backend-homelab",
         "dossier-features-homelab",
-        "dossier-services-homelab",
-        "timeline-homelab"
+        "dossier-services-homelab"
       ],
       "body": {
         "contains": [
@@ -971,13 +941,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-keep-receipts-label",
-        "activity-week-chart",
         "dossier-about-keep-receipts",
         "dossier-backend-keep-receipts",
         "dossier-features-keep-receipts",
-        "dossier-services-keep-receipts",
-        "timeline-keep-receipts"
+        "dossier-services-keep-receipts"
       ],
       "body": {
         "contains": [
@@ -1020,13 +987,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-keytypist-label",
-        "activity-week-chart",
         "dossier-about-keytypist",
         "dossier-backend-keytypist",
         "dossier-features-keytypist",
-        "dossier-services-keytypist",
-        "timeline-keytypist"
+        "dossier-services-keytypist"
       ],
       "body": {
         "contains": [
@@ -1116,8 +1080,6 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-kurultai-label",
-        "activity-week-chart",
         "case-approach-kurultai",
         "case-decision-kurultai",
         "case-problem-kurultai",
@@ -1130,7 +1092,6 @@
         "dossier-backend-kurultai",
         "dossier-features-kurultai",
         "dossier-services-kurultai",
-        "timeline-kurultai",
         "video"
       ],
       "body": {
@@ -1174,13 +1135,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-luke-agents-label",
-        "activity-week-chart",
         "dossier-about-luke-agents",
         "dossier-backend-luke-agents",
         "dossier-features-luke-agents",
-        "dossier-services-luke-agents",
-        "timeline-luke-agents"
+        "dossier-services-luke-agents"
       ],
       "body": {
         "contains": [
@@ -1223,13 +1181,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-military-hardware-db-label",
-        "activity-week-chart",
         "dossier-about-military-hardware-db",
         "dossier-backend-military-hardware-db",
         "dossier-features-military-hardware-db",
-        "dossier-services-military-hardware-db",
-        "timeline-military-hardware-db"
+        "dossier-services-military-hardware-db"
       ],
       "body": {
         "contains": [
@@ -1272,14 +1227,11 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-omarchy-plugins-label",
-        "activity-week-chart",
         "components",
         "dossier-about-omarchy-plugins",
         "dossier-backend-omarchy-plugins",
         "dossier-features-omarchy-plugins",
-        "dossier-services-omarchy-plugins",
-        "timeline-omarchy-plugins"
+        "dossier-services-omarchy-plugins"
       ],
       "body": {
         "contains": [
@@ -1322,13 +1274,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-omaseal-label",
-        "activity-week-chart",
         "dossier-about-omaseal",
         "dossier-backend-omaseal",
         "dossier-features-omaseal",
-        "dossier-services-omaseal",
-        "timeline-omaseal"
+        "dossier-services-omaseal"
       ],
       "body": {
         "contains": [
@@ -1371,13 +1320,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-open-computer-label",
-        "activity-week-chart",
         "dossier-about-open-computer",
         "dossier-backend-open-computer",
         "dossier-features-open-computer",
-        "dossier-services-open-computer",
-        "timeline-open-computer"
+        "dossier-services-open-computer"
       ],
       "body": {
         "contains": [
@@ -1420,8 +1366,6 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-openrouter-label",
-        "activity-week-chart",
         "demo",
         "demo-heading",
         "dossier-about-openrouter",
@@ -1429,7 +1373,6 @@
         "dossier-features-openrouter",
         "dossier-services-openrouter",
         "openrouter-demos-heading",
-        "timeline-openrouter",
         "video"
       ],
       "body": {
@@ -1473,14 +1416,11 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-openrouter-usage-label",
-        "activity-week-chart",
         "components",
         "dossier-about-openrouter-usage",
         "dossier-backend-openrouter-usage",
         "dossier-features-openrouter-usage",
-        "dossier-services-openrouter-usage",
-        "timeline-openrouter-usage"
+        "dossier-services-openrouter-usage"
       ],
       "body": {
         "contains": [
@@ -1523,8 +1463,6 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-orchestral-label",
-        "activity-week-chart",
         "case-approach-orchestral",
         "case-decision-orchestral",
         "case-problem-orchestral",
@@ -1535,7 +1473,6 @@
         "dossier-features-orchestral",
         "dossier-services-orchestral",
         "evidence",
-        "timeline-orchestral",
         "video"
       ],
       "body": {
@@ -1579,13 +1516,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-pace-gallery-label",
-        "activity-week-chart",
         "dossier-about-pace-gallery",
         "dossier-backend-pace-gallery",
         "dossier-features-pace-gallery",
-        "dossier-services-pace-gallery",
-        "timeline-pace-gallery"
+        "dossier-services-pace-gallery"
       ],
       "body": {
         "contains": [
@@ -1676,13 +1610,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-personal-blog-label",
-        "activity-week-chart",
         "dossier-about-personal-blog",
         "dossier-backend-personal-blog",
         "dossier-features-personal-blog",
-        "dossier-services-personal-blog",
-        "timeline-personal-blog"
+        "dossier-services-personal-blog"
       ],
       "body": {
         "contains": [
@@ -1725,13 +1656,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-pinetree-solari-demo-label",
-        "activity-week-chart",
         "dossier-about-pinetree-solari-demo",
         "dossier-backend-pinetree-solari-demo",
         "dossier-features-pinetree-solari-demo",
-        "dossier-services-pinetree-solari-demo",
-        "timeline-pinetree-solari-demo"
+        "dossier-services-pinetree-solari-demo"
       ],
       "body": {
         "contains": [
@@ -1774,13 +1702,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-portfolio-hub-label",
-        "activity-week-chart",
         "dossier-about-portfolio-hub",
         "dossier-backend-portfolio-hub",
         "dossier-features-portfolio-hub",
-        "dossier-services-portfolio-hub",
-        "timeline-portfolio-hub"
+        "dossier-services-portfolio-hub"
       ],
       "body": {
         "contains": [
@@ -1823,13 +1748,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-reactor-sim-label",
-        "activity-week-chart",
         "dossier-about-reactor-sim",
         "dossier-backend-reactor-sim",
         "dossier-features-reactor-sim",
-        "dossier-services-reactor-sim",
-        "timeline-reactor-sim"
+        "dossier-services-reactor-sim"
       ],
       "body": {
         "contains": [
@@ -1964,13 +1886,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-snapdex-label",
-        "activity-week-chart",
         "dossier-about-snapdex",
         "dossier-backend-snapdex",
         "dossier-features-snapdex",
-        "dossier-services-snapdex",
-        "timeline-snapdex"
+        "dossier-services-snapdex"
       ],
       "body": {
         "contains": [
@@ -2013,8 +1932,6 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-tallyline-label",
-        "activity-week-chart",
         "case-approach-tallyline",
         "case-decision-tallyline",
         "case-problem-tallyline",
@@ -2024,7 +1941,6 @@
         "dossier-backend-tallyline",
         "dossier-features-tallyline",
         "dossier-services-tallyline",
-        "timeline-tallyline",
         "video"
       ],
       "body": {
@@ -2068,14 +1984,11 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-wisp-label",
-        "activity-week-chart",
         "components",
         "dossier-about-wisp",
         "dossier-backend-wisp",
         "dossier-features-wisp",
-        "dossier-services-wisp",
-        "timeline-wisp"
+        "dossier-services-wisp"
       ],
       "body": {
         "contains": [
@@ -2118,13 +2031,10 @@
         "jsonLdTypes": []
       },
       "anchors": [
-        "activity-range-wordink-label",
-        "activity-week-chart",
         "dossier-about-wordink",
         "dossier-backend-wordink",
         "dossier-features-wordink",
-        "dossier-services-wordink",
-        "timeline-wordink"
+        "dossier-services-wordink"
       ],
       "body": {
         "contains": [
@@ -2232,10 +2142,10 @@
           "projects"
         ],
         "jsonValues": {
-          "count": 36
+          "count": 27
         },
         "jsonArrays": {
-          "projects": 36
+          "projects": 27
         }
       }
     },
