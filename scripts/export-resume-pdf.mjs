@@ -1,4 +1,4 @@
-// Renders a 1-page Letter PDF from src/data/resume.ts using Playwright Chromium.
+// Renders a 1–2-page Letter PDF from src/data/resume.ts using Playwright Chromium.
 // Usage:
 //   node scripts/export-resume-pdf.mjs                        # writes public/resume.pdf (public contact: hello@luke-the-duke.com, no phone)
 //   node scripts/export-resume-pdf.mjs --out <path>           # writes PDF (respects RESUME_EMAIL and RESUME_PHONE env vars)
@@ -21,12 +21,12 @@ const printTypeTokens = TYPE_SCALE_ROLES.map(
   (role) => `    --text-${role}: ${PRINT_TYPE_SCALE[role]};`,
 ).join("\n");
 
-const MAX_PAGES = 2;
+export const MAX_PAGES = 2;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const resumeTsPath = join(root, "src/data/resume.ts");
 
-async function loadResumeData() {
+export async function loadResumeData() {
   const resume = await import(pathToFileURL(resumeTsPath).href);
   return {
     SITE: resume.SITE,
@@ -41,7 +41,7 @@ async function loadResumeData() {
 }
 
 /** Résumé projects in ranking order: the same rule as src/lib/resume-order.ts. */
-function rankProjectsForResume(projects) {
+export function rankProjectsForResume(projects) {
   const catalogDir = join(root, "src/data/catalog");
   const listed = catalogFileNames(catalogDir).map((f) => {
     const e = JSON.parse(readFileSync(join(catalogDir, f), "utf8"));
@@ -76,8 +76,8 @@ function displayUrl(url) {
   return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
 
-function buildHtml(data, { email, phone }) {
-  const { basics, skills, projects, work, education } = data;
+export function buildHtml(data, { email, phone }) {
+  const { basics, skills, projects, work, education, awards, resumeRevisionDate } = data;
 
   const contactParts = [];
   contactParts.push(
@@ -145,6 +145,25 @@ function buildHtml(data, { email, phone }) {
         `<div class="edu-row"><span><strong>${escapeHtml(e.studyType)} in ${escapeHtml(e.area)}</strong> — ${escapeHtml(e.institution)}</span><span class="role-meta">${escapeHtml(e.startDate)} – ${escapeHtml(e.endDate)}</span></div>`,
     )
     .join("\n");
+
+  const awardsHtml = awards
+    .map(
+      (a) =>
+        `<div class="award-row"><strong>${escapeHtml(a.title)}</strong> (${escapeHtml(a.date)}) — ${escapeHtml(a.summary)}</div>`,
+    )
+    .join("\n");
+
+  const siteUrl = basics.url.replace(/\/$/, "");
+  const revisionHtml = resumeRevisionDate
+    ? `<footer class="doc-foot">
+    <span>Revised <time datetime="${escapeHtml(resumeRevisionDate)}">${escapeHtml(resumeRevisionDate)}</time></span>
+    <span>
+      <a href="${escapeHtml(`${siteUrl}/resume`)}">Web</a> ·
+      <a href="${escapeHtml(`${siteUrl}/resume.json`)}">JSON</a> ·
+      <a href="${escapeHtml(`${siteUrl}/resume.md`)}">Markdown</a>
+    </span>
+  </footer>`
+    : "";
 
   return `<!doctype html>
 <html lang="en">
@@ -296,6 +315,28 @@ ${printTypeTokens}
     color: #222222;
     margin-bottom: 1px;
   }
+  .award-row {
+    font-size: var(--text-sm);
+    color: #222222;
+    margin-bottom: 1px;
+  }
+  .doc-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 3px;
+    border-top: 0.75px solid #cccccc;
+    font-size: var(--text-xs);
+    color: #555555;
+  }
+  .proj,
+  .role {
+    break-inside: avoid;
+  }
+  .sec-title {
+    break-after: avoid;
+  }
 </style>
 </head>
 <body>
@@ -328,6 +369,17 @@ ${printTypeTokens}
     <h2 class="sec-title">Education</h2>
     ${eduHtml}
   </section>
+
+  ${
+    awardsHtml
+      ? `<section>
+    <h2 class="sec-title">Awards</h2>
+    ${awardsHtml}
+  </section>`
+      : ""
+  }
+
+  ${revisionHtml}
 </body>
 </html>`;
 }
@@ -366,7 +418,13 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

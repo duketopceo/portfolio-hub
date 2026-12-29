@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { projects } from "@/data/resume";
+import {
+  awards,
+  basics,
+  projects,
+  resumeRevisionDate,
+} from "@/data/resume";
 import { projectConfigs } from "@/data/projects";
 import { RANKING_PINS } from "@/data/ranking-pins";
 import { GET as getJson } from "@/app/resume.json/route";
 import { GET as getMarkdown } from "@/app/resume.md/route";
-import ResumePage from "@/app/resume/page";
+import ResumePage, { metadata as resumeMetadata } from "@/app/resume/page";
+import { PRINT_TYPE_SCALE, TYPE_SCALE_ROLES } from "./type-scale";
 import { rankedResumeProjects } from "./resume-order";
 import { rankProjects } from "./ranking";
 
 const ranked = rankProjects(projectConfigs);
+const renderResume = () => renderToStaticMarkup(ResumePage());
 
 describe("résumé follows the ranking", () => {
   it("every authored entry names only catalog slugs", () => {
@@ -62,5 +69,74 @@ describe("résumé follows the ranking", () => {
     expect(html.indexOf("Selected projects")).toBeGreaterThan(-1);
     const firstProject = rankedResumeProjects()[0].name.replace(/&/g, "&amp;");
     expect(html).toContain(firstProject);
+  });
+});
+
+describe("résumé formats", () => {
+  it("composes the document title without repeating Luke Kimball", () => {
+    expect(resumeMetadata.title).toBe("Résumé");
+    expect(
+      "%s · Luke Kimball".replace("%s", String(resumeMetadata.title))
+    ).toBe("Résumé · Luke Kimball");
+  });
+
+  it("renders the actions and sections in the intended order", () => {
+    const html = renderResume();
+    const sectionOrder = [
+      "Profile",
+      "Core capabilities",
+      "Selected projects",
+      "Experience",
+      "Education",
+      "Awards",
+      "Also available:",
+    ];
+    const positions = sectionOrder.map((label) => html.indexOf(label));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+
+    expect(html).toContain('href="/resume.pdf"');
+    expect(html).toContain('data-umami-event-format="pdf"');
+    expect(html).toContain('href="/projects"');
+    expect(html).toContain(`href="mailto:${basics.email}"`);
+    expect(html).toContain(`Revised <time dateTime="${resumeRevisionDate}">`);
+    for (const award of awards) expect(html).toContain(award.title);
+  });
+
+  it("keeps ranked project destinations aligned across HTML, JSON, and Markdown", async () => {
+    const expected = rankedResumeProjects();
+    const body = await getJson().json();
+    const md = await getMarkdown().text();
+    const html = renderResume();
+
+    for (const p of expected) {
+      const canonical = p.url ?? p.caseStudy;
+      const jsonProject = body.projects.find(
+        (candidate: { name: string }) => candidate.name === p.name
+      );
+      expect(jsonProject?.url).toBe(canonical);
+      expect(md).toContain(`Link: ${canonical}`);
+      expect(html).toContain(`href="${canonical}"`);
+      if (p.caseStudy) expect(html).toContain(`href="${p.caseStudy}"`);
+    }
+  });
+
+  it("uses public contact details only in every web format", async () => {
+    const html = renderResume();
+    const json = JSON.stringify(await getJson().json());
+    const md = await getMarkdown().text();
+
+    for (const format of [html, json, md]) {
+      expect(format).toContain(basics.email);
+      expect(format).not.toContain("gmail.com");
+      expect(format).not.toContain("tel:");
+    }
+  });
+
+  it("uses a legible eight-role print scale", () => {
+    expect(TYPE_SCALE_ROLES).toHaveLength(8);
+    expect(parseFloat(PRINT_TYPE_SCALE.base)).toBeGreaterThan(7.8);
+    expect(parseFloat(PRINT_TYPE_SCALE.sm)).toBeGreaterThan(7.65);
+    expect(parseFloat(PRINT_TYPE_SCALE.hero)).toBeGreaterThanOrEqual(18);
   });
 });

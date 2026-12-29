@@ -49,16 +49,16 @@ export const TYPE_SCALE_PX = {
   hero: 96,
 } as const satisfies RoleMap<number>;
 
-/** Print keeps the same eight roles with a compact Letter-page scale. */
+/** Print keeps the same eight roles with a legible Letter-page scale. */
 export const PRINT_TYPE_SCALE = {
-  xs: "7.25pt",
-  sm: "7.65pt",
-  base: "7.8pt",
-  lg: "8pt",
-  xl: "8.4pt",
-  "2xl": "12pt",
-  "3xl": "16pt",
-  hero: "16pt",
+  xs: "8pt",
+  sm: "9pt",
+  base: "9.5pt",
+  lg: "10.5pt",
+  xl: "12pt",
+  "2xl": "13pt",
+  "3xl": "18pt",
+  hero: "18pt",
 } as const satisfies RoleMap<string>;
 
 /** Self-contained surfaces cannot resolve the next/font CSS variables. */

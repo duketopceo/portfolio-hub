@@ -4,7 +4,7 @@ import { skills, work } from "@/data/resume";
 import { PageShell } from "@/components/design";
 
 export const metadata = {
-  title: "Résumé — Luke Kimball",
+  title: "Résumé",
   description:
     "Luke Kimball — Applied AI Engineer. Agent runtimes, multi-model routing and the platforms they run on, led by the strongest projects. Web résumé with optional PDF download.",
   alternates: { canonical: `${basics.url}/resume` },
