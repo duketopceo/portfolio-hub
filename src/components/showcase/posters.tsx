@@ -323,7 +323,7 @@ const cairn: Motif = () => (
   </g>
 );
 
-const jev: Motif = () => (
+const keepReceipts: Motif = () => (
   <g>
     {Array.from({ length: 22 }, (_, i) => {
       const x = 34 + i * 11;
@@ -534,7 +534,7 @@ export const SLUG_MOTIFS: Record<string, Motif> = {
   omaseal,
   dixi,
   cairn,
-  "jev-compact": jev,
+  "keep-receipts": keepReceipts,
   "openrouter-usage": tierBars,
   fivebyfive,
   "helm-qmk-macropad": helm,

@@ -63,7 +63,7 @@ Private entries are tiered, but the evidence lines use only what the catalog mar
 | `agent-zero-plugins` | C | Seven plugin repos, no standalone surface; upstream marketplace listing pending. | Terminal loop of one plugin handling a call inside Agent Zero. |
 | `rts-skyrim` | C | Private; catalog says work in progress, Windows only, no long playtest. | Box-select NPCs and issue a move order in game. |
 | `scooter-ios` | C | Private; catalog says telemetry decoding is provisional. | BLE connect and lock toggle in the simulator or on device. |
-| `jev-compact` | C | Public library, 11 commits; no UI or live demo. | Before and after context size with tombstones in a terminal. |
+| `keep-receipts` | C | Public library; no UI or live demo. | Before and after context size with tombstones in a terminal. |
 | `pinetree-solari-demo` | C | Public prototype, 2 commits. | Pricing page in, CSV and JSON out. |
 | `snapdex` | C | Public CLI, 3 commits; works on Wayland, no release. | A screenshot saved and renamed by date and caption. |
 | `blip` | C | Public Omarchy bar widget, 535 commits, Mac SSH gateway; no release asset in catalog. | Bar popout showing an iMessage thread synced through the Mac gateway. |
