@@ -69,6 +69,23 @@ describe("ProjectMediaSection (live)", () => {
     expect(play?.getAttribute("data-umami-event-kind")).toBe("demo");
   });
 
+  it("renders nothing when the catalog has no recorded media", async () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <ProjectMediaSection
+          media={{ release: "to-record", demo: "to-record" }}
+          title="Dixi"
+          slug="dixi"
+        />
+      );
+    });
+    expect(container.innerHTML).toBe("");
+    expect(container.querySelector("#video")).toBeNull();
+  });
+
   it("turns captions on by default when the asset has a captions track", async () => {
     container = document.createElement("div");
     document.body.appendChild(container);

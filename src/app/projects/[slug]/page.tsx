@@ -26,7 +26,10 @@ import {
   DossierEvidence,
   DossierSection,
 } from "@/components/dossier";
-import { DossierDemoSection } from "@/components/dossier/demo/DossierDemoSection";
+import {
+  DossierDemoSection,
+  hasDossierDemo,
+} from "@/components/dossier/demo/DossierDemoSection";
 import { getProjectActivityTimeline } from "@/lib/github-activity";
 import { MediaFrame, PageShell } from "@/components/design";
 import ShowcaseExplainer from "@/components/showcase/ShowcaseExplainer";
@@ -104,6 +107,50 @@ export default async function ProjectDetailPage({
     "--dossier-accent": accentColor,
   } as CSSProperties;
 
+  const mediaSection = (
+    <ProjectMediaSection
+      media={project.media}
+      title={project.displayName}
+      slug={project.slug}
+      fallbackPoster={
+        isShowcaseEligible(project.slug) ? (
+          <ThemedPoster
+            slug={project.slug}
+            name={project.displayName}
+            capability={project.capability}
+            accent={accentColor}
+          />
+        ) : undefined
+      }
+    />
+  );
+
+  const demoSection =
+    hasDossierDemo(slug) || useIframeEmbed ? (
+      <>
+        <DossierDemoSection slug={slug} />
+        {useIframeEmbed && embedUrl && (
+          <PageShell className="dossier-page__demo">
+            <MediaFrame caption={embedUrl.replace(/^https?:\/\//, "")}>
+              <DemoEmbed
+                url={embedUrl}
+                title={project.displayName}
+                embeddable
+              />
+            </MediaFrame>
+          </PageShell>
+        )}
+      </>
+    ) : undefined;
+
+  const activitySection =
+    !project.private && githubActivity ? (
+      <DossierActivityTimeline
+        project={toClientProject(project)}
+        activity={githubActivity}
+      />
+    ) : undefined;
+
   return (
     <article className="dossier-page animate-fade-up" style={pageStyle}>
       <ProjectHero
@@ -115,7 +162,7 @@ export default async function ProjectDetailPage({
 
       <PageShell className="dossier-page__explain">
         <DossierSection
-          title="What it is"
+          title="At a glance"
           id={`dossier-about-${project.slug}`}
           surface="glass"
         >
@@ -125,50 +172,16 @@ export default async function ProjectDetailPage({
 
       <DossierEvidence measured={project.measured} />
 
-      <ProjectMediaSection
-        media={project.media}
-        title={project.displayName}
-        slug={project.slug}
-        fallbackPoster={
-          isShowcaseEligible(project.slug) ? (
-            <ThemedPoster
-              slug={project.slug}
-              name={project.displayName}
-              capability={project.capability}
-              accent={accentColor}
-            />
-          ) : undefined
-        }
-      />
-
-      {!project.private && githubActivity && (
-        <DossierActivityTimeline
-          project={toClientProject(project)}
-          activity={githubActivity}
-        />
-      )}
-
       <DossierBody
         project={project}
         accentColor={accentColor}
         readme={readme}
         hasShowcase={hasShowcase}
         relatedProjects={relatedProjects}
+        media={mediaSection}
+        demo={demoSection}
+        activity={activitySection}
       />
-
-      <DossierDemoSection slug={slug} />
-
-      {useIframeEmbed && embedUrl && (
-        <PageShell className="dossier-page__demo">
-          <MediaFrame caption={embedUrl.replace(/^https?:\/\//, "")}>
-            <DemoEmbed
-              url={embedUrl}
-              title={project.displayName}
-              embeddable
-            />
-          </MediaFrame>
-        </PageShell>
-      )}
 
       <ComponentsList components={componentsOf(slug)} />
 

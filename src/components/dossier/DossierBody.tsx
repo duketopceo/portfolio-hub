@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import DOMPurify from "isomorphic-dompurify";
 import type { EnrichedProject } from "@/lib/types";
-import { isProjectLive } from "@/lib/deployments";
+import { getDeploymentsBySlug, isProjectLive } from "@/lib/deployments";
+import { publicGithubUrl } from "@/lib/github-public-url";
+import { isShowcaseEligible } from "@/lib/showcase";
 import { formatDate } from "@/lib/utils";
 import { CheckIcon } from "@/components/Icons";
 import { EvidencePanel, StatusMark, SurveyPlate } from "@/components/design";
 import { DossierSection } from "./DossierSection";
+import docsStyles from "./DossierDocs.module.css";
 import { DossierServicesTable } from "./DossierServicesTable";
 import { DossierBackendSection } from "./DossierBackendSection";
 import { ShowcaseCard } from "./ShowcaseCard";
@@ -18,6 +22,12 @@ interface DossierBodyProps {
   /** `project.private && project.showcase` — the hand-written card replaces the survey plate. */
   hasShowcase: boolean;
   relatedProjects: EnrichedProject[];
+  /** Media gallery slot; omitted when the catalog has no media. */
+  media?: ReactNode;
+  /** Demo slot; omitted when there is no demo anchor. */
+  demo?: ReactNode;
+  /** Public activity slot; the section self-hides for private/empty payloads. */
+  activity?: ReactNode;
 }
 
 /**
@@ -30,31 +40,59 @@ export function DossierBody({
   readme,
   hasShowcase,
   relatedProjects,
+  media,
+  demo,
+  activity,
 }: DossierBodyProps) {
   const slug = project.slug;
+  const hasImplementation =
+    Boolean(project.architecture) || project.techStack.length > 0;
+  const hasProductionServices = getDeploymentsBySlug(slug).length > 0;
+  const hasAside =
+    (!project.private && Boolean(project.lastUpdated)) ||
+    relatedProjects.length > 0;
+  const sourceUrl = publicGithubUrl(
+    project.private === true,
+    project.repoName,
+    project.repoOwner,
+  );
+
   return (
     <div className="cosmic-page dossier-page__two-col">
       <div className="dossier-page__main-stack">
-        <CaseStudy project={project} />
+        <CaseStudy
+          project={project}
+          variant={isShowcaseEligible(slug) ? "condensed" : "full"}
+        />
 
-        <DossierSection
-          title="Backend"
-          id={`dossier-backend-${slug}`}
-          surface="glass"
-        >
-          <DossierBackendSection
-            project={project}
-            accentColor={accentColor}
-          />
-        </DossierSection>
+        {media}
 
-        <DossierSection
-          title="Production services"
-          id={`dossier-services-${slug}`}
-          surface="glass"
-        >
-          <DossierServicesTable slug={slug} />
-        </DossierSection>
+        {demo}
+
+        {hasImplementation && (
+          <DossierSection
+            title="Implementation"
+            id={`dossier-backend-${slug}`}
+            surface="glass"
+          >
+            <DossierBackendSection
+              project={project}
+              accentColor={accentColor}
+            />
+          </DossierSection>
+        )}
+
+        {hasProductionServices && (
+          <DossierSection
+            title="Production services"
+            id={`dossier-services-${slug}`}
+            surface="glass"
+          >
+            <DossierServicesTable slug={slug} />
+          </DossierSection>
+        )}
+
+        {activity}
 
         {project.finishLine && (
           <DossierSection
@@ -148,48 +186,62 @@ export function DossierBody({
             id={`dossier-readme-${slug}`}
             surface="glass"
           >
-            <div
-              className="prose-readme"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(readme) }}
-            />
+            {sourceUrl && (
+              <p className={docsStyles.source}>
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+                  View source on GitHub
+                </a>
+              </p>
+            )}
+            <details className={docsStyles.docs}>
+              <summary className={docsStyles.summary}>
+                Read documentation
+              </summary>
+              <div
+                className="prose-readme"
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(readme) }}
+              />
+            </details>
           </DossierSection>
         )}
       </div>
 
-      <aside className="dossier-page__aside ds-stack">
-        {!project.private && project.lastUpdated && (
-          <div className="ds-plate ds-plate__body">
-            <h2 className="detail-section-label">Last activity</h2>
-            <p className="detail-meta-value">
-              {formatDate(project.lastUpdated)}
-            </p>
-          </div>
-        )}
-
-        {relatedProjects.length > 0 && (
-          <div className="ds-plate ds-plate__body">
-            <h2 className="detail-section-label">Related projects</h2>
-            <div className="space-y-1.5">
-              {relatedProjects.map((rp) => (
-                <Link
-                  key={rp.slug}
-                  href={`/projects/${rp.slug}`}
-                  className="dossier-related-link"
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                    style={{ background: accentColor }}
-                  />
-                  <span>{rp.displayName}</span>
-                  {isProjectLive(rp) && (
-                    <span className="dossier-related-link__live">live</span>
-                  )}
-                </Link>
-              ))}
+      {hasAside && (
+        <aside className="dossier-page__aside ds-stack">
+          {!project.private && project.lastUpdated && (
+            <div className="ds-plate ds-plate__body">
+              <h2 className="detail-section-label">Last activity</h2>
+              <p className="detail-meta-value">
+                {formatDate(project.lastUpdated)}
+              </p>
             </div>
-          </div>
-        )}
-      </aside>
+          )}
+
+          {relatedProjects.length > 0 && (
+            <div className="ds-plate ds-plate__body">
+              <h2 className="detail-section-label">Related projects</h2>
+              <div className="space-y-1.5">
+                {relatedProjects.map((rp) => (
+                  <Link
+                    key={rp.slug}
+                    href={`/projects/${rp.slug}`}
+                    className="dossier-related-link"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                      style={{ background: accentColor }}
+                    />
+                    <span>{rp.displayName}</span>
+                    {isProjectLive(rp) && (
+                      <span className="dossier-related-link__live">live</span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

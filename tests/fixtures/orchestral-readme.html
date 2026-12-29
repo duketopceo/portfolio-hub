@@ -1,0 +1,642 @@
+<div id="readme" class="md" data-path="README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">orchestral</h1><a id="user-content-orchestral" class="anchor" aria-label="Permalink: orchestral" href="#orchestral"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p align="center" dir="auto">
+  <themed-picture data-catalyst-inline="true"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lockup-dark.svg">
+    <img src="docs/assets/lockup-light.svg" alt="orchestral" width="320">
+  </picture></themed-picture>
+</p>
+<p dir="auto">Eval harness for testing orchestrator→worker model pairs over OpenRouter or
+any OpenAI-compatible endpoint.</p>
+<p dir="auto">A big model plans and delegates. Small models write the code. We measure whether
+cheap planners + cheap workers produce good output at tiny cost, or whether you
+need a frontier orchestrator to squeeze quality out of budget workers.</p>
+<p dir="auto">Licensed under <a href="LICENSE">AGPL-3.0</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Result: 14 of 16 passes for under two cents</h2><a id="user-content-result-14-of-16-passes-for-under-two-cents" class="anchor" aria-label="Permalink: Result: 14 of 16 passes for under two cents" href="#result-14-of-16-passes-for-under-two-cents"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>deepseek/deepseek-v4-flash-0731</code> orchestrating <code>z-ai/glm-5.3-flash</code>, 4 tasks x
+4 replicates, mechanical verdict with no LLM judge:</p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Run group</th>
+<th>Passed</th>
+<th>Failures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before <a href="https://github.com/duketopceo/orchestral/pull/211" data-hovercard-type="pull_request" data-hovercard-url="/duketopceo/orchestral/pull/211/hovercard">#211</a></td>
+<td>11/16 (69%)</td>
+<td>4 <code>api-order-lookup</code> runs returned a top-level JSON list plan; 1 other</td>
+</tr>
+<tr>
+<td>After #211 (<code>planner-fix-2026-11-10</code>)</td>
+<td><strong>14/16 (88%)</strong></td>
+<td>2 <code>constraint-product-blurb</code> validation misses</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">The after group cost $0.0162 in total on OpenRouter, or $0.0012 per pass. Its 4
+<code>api-order-lookup</code> passes came from the orchestrator alone, with no worker call.
+The two groups are separate random draws and were not provider-pinned
+(<a href="https://github.com/duketopceo/orchestral/issues/179" data-hovercard-type="issue" data-hovercard-url="/duketopceo/orchestral/issues/179/hovercard">#179</a>), so the gap is not
+a controlled estimate of the fix alone.
+<a href="https://github.com/duketopceo/portfolio-hub/blob/main/docs/measurements/2026-11-10-positioning-proof.md">Measurement record</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">The core question</h2><a id="user-content-the-core-question" class="anchor" aria-label="Permalink: The core question" href="#the-core-question"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Does the quality of the final output depend more on:</p>
+<ul dir="auto">
+<li>the <strong>orchestrator</strong> (planning, decomposition, assembly, error correction)?</li>
+<li>the <strong>worker</strong> (actual code generation)?</li>
+<li>or is there a sweet spot where a mid-tier planner gets frontier-quality results
+from budget workers?</li>
+</ul>
+<p align="center" dir="auto">
+  <a target="_blank" rel="noopener noreferrer" href="docs/assets/observatory-paper.png"><img src="docs/assets/observatory-paper.png" alt="The Pairings view of the local observatory in the paper theme: one lane per orchestrator and worker pairing, pass rate with its 95 percent interval beside cost per pass on a log axis, drawn from the key-free fixture corpus." width="960" style="max-width: 100%;"></a>
+</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">How it works</h2><a id="user-content-how-it-works" class="anchor" aria-label="Permalink: How it works" href="#how-it-works"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ol dir="auto">
+<li>Define a task (e.g. "build a landing page for X") in a YAML spec</li>
+<li>Pick orchestrator and worker model slugs</li>
+<li>The harness runs each orchestrator × worker pairing through:
+<ul dir="auto">
+<li><strong>Plan</strong>: orchestrator decomposes the task into subtasks</li>
+<li><strong>Delegate</strong>: each subtask prompt goes to a worker model</li>
+<li><strong>Assemble</strong>: orchestrator merges worker outputs into a final artifact</li>
+<li><strong>Validate</strong>: structural checks (parses, non-empty, no placeholders)</li>
+<li><strong>Judge</strong> (optional): an LLM scores the artifact</li>
+<li><strong>Retry</strong>: failed subtasks go back to the worker (configurable limit)</li>
+</ul>
+</li>
+<li>Results land in <code>runs/</code> with the artifact, plan JSON, cost breakdown, and timing</li>
+<li>Reports rank pairings by quality-per-dollar</li>
+</ol>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Install</h2><a id="user-content-install" class="anchor" aria-label="Permalink: Install" href="#install"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Agents: <a href="docs/agent-quickstart.md">docs/agent-quickstart.md</a> is a
+self-contained walkthrough you can fetch and follow verbatim.</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="pip install -e .            # from a clone
+pip install &quot;orchestral @ git+https://github.com/duketopceo/orchestral&quot;  # or straight from git
+pip install -e .[shots]     # optional: screenshot capture (playwright)
+pip install -e .[dev]       # optional: ruff + mypy + the [tui] extra
+pip install -e .[e2b]       # optional: isolated code runtime (hosted E2B or CubeSandbox)
+pip install -e .[cube]      # optional: same runtime, e2b SDK pinned to v1 for CubeSandbox"><pre>pip install -e <span class="pl-c1">.</span>            <span class="pl-c"><span class="pl-c">#</span> from a clone</span>
+pip install <span class="pl-s"><span class="pl-pds">"</span>orchestral @ git+https://github.com/duketopceo/orchestral<span class="pl-pds">"</span></span>  <span class="pl-c"><span class="pl-c">#</span> or straight from git</span>
+pip install -e .[shots]     <span class="pl-c"><span class="pl-c">#</span> optional: screenshot capture (playwright)</span>
+pip install -e .[dev]       <span class="pl-c"><span class="pl-c">#</span> optional: ruff + mypy + the [tui] extra</span>
+pip install -e .[e2b]       <span class="pl-c"><span class="pl-c">#</span> optional: isolated code runtime (hosted E2B or CubeSandbox)</span>
+pip install -e .[cube]      <span class="pl-c"><span class="pl-c">#</span> optional: same runtime, e2b SDK pinned to v1 for CubeSandbox</span></pre></div>
+<p dir="auto">Without a clone, name the same extra in the git install, for example
+<code>pip install 'orchestral[e2b] @ git+https://github.com/duketopceo/orchestral'</code>.</p>
+<p dir="auto"><code>.venv</code> in a clone is shared by every concurrent run, and <code>pip install -e .</code>
+in it is a cross-run mutation. For gate work, build a throwaway venv per run:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="scripts/bootstrap-venv.sh /tmp/my-venv   # installs .[dev,tui], same as CI"><pre>scripts/bootstrap-venv.sh /tmp/my-venv   <span class="pl-c"><span class="pl-c">#</span> installs .[dev,tui], same as CI</span></pre></div>
+<p dir="auto">Set your provider key (OpenRouter is the default):</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="export OPENROUTER_API_KEY=sk-or-..."><pre><span class="pl-k">export</span> OPENROUTER_API_KEY=sk-or-...</pre></div>
+<p dir="auto">Other providers work via <code>metadata</code> on the model config, see
+<a href="docs/providers.md">docs/providers.md</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Quickstart</h2><a id="user-content-quickstart" class="anchor" aria-label="Permalink: Quickstart" href="#quickstart"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Repeat the result above. With Python 3.11+ and <code>OPENROUTER_API_KEY</code> set, this
+makes 16 paid runs, about $0.02 in total:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="git clone https://github.com/duketopceo/orchestral &amp;&amp; cd orchestral &amp;&amp;
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -e . &amp;&amp;
+orchestral batch \
+    --batch-tasks constraint-product-blurb needle-deploy-token extract-invoice api-order-lookup \
+    --orchestrator deepseek/deepseek-v4-flash-0731 --worker z-ai/glm-5.3-flash \
+    --replicates 4 --no-judge --group repro --max-cost 1"><pre>git clone https://github.com/duketopceo/orchestral <span class="pl-k">&amp;&amp;</span> <span class="pl-c1">cd</span> orchestral <span class="pl-k">&amp;&amp;</span>
+python3 -m venv .venv <span class="pl-k">&amp;&amp;</span> <span class="pl-c1">.</span> .venv/bin/activate <span class="pl-k">&amp;&amp;</span> pip install -e <span class="pl-c1">.</span> <span class="pl-k">&amp;&amp;</span>
+orchestral batch \
+    --batch-tasks constraint-product-blurb needle-deploy-token extract-invoice api-order-lookup \
+    --orchestrator deepseek/deepseek-v4-flash-0731 --worker z-ai/glm-5.3-flash \
+    --replicates 4 --no-judge --group repro --max-cost 1</pre></div>
+<p dir="auto">Add <code>--dry-run</code> to try it with sample data and no API calls. After a real run,
+<code>orchestral report --groups</code> shows the pass rate and cost per task.</p>
+<p dir="auto"><code>python harness.py ...</code> works identically if you prefer not to install.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Setup for oracle-bearing (v4-wide) runs</h2><a id="user-content-setup-for-oracle-bearing-v4-wide-runs" class="anchor" aria-label="Permalink: Setup for oracle-bearing (v4-wide) runs" href="#setup-for-oracle-bearing-v4-wide-runs"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Tasks that grade hidden tests run them in a disposable sandbox. Do this once
+per machine, and <code>harness.py doctor</code> should end with "all required checks
+passed" before any paid run.</p>
+<p dir="auto"><strong>Prerequisites</strong></p>
+<ul dir="auto">
+<li>A self-hosted CubeSandbox you control, with wildcard DNS for its domain, a
+locally trusted CA, and a sandbox template (see
+<a href="#self-hosted-cubesandbox-endpoints">Self-hosted CubeSandbox endpoints</a>).</li>
+<li>Guest egress denied in the sandbox template or the deployment. Some
+CubeSandbox installs ignore the SDK's <code>allow_internet_access=False</code> request,
+so do not rely on it alone. v4-wide tasks install from a
+bundled wheelhouse and need no network.</li>
+<li>An OpenRouter key whose data-policy settings allow the hosts the pinned
+providers run on, set as <code>OPENROUTER_API_KEY</code>.</li>
+</ul>
+<p dir="auto"><strong>Steps</strong></p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="git clone https://github.com/duketopceo/orchestral &amp;&amp; cd orchestral
+scripts/bootstrap-venv.sh .venv-orch          # venv matching the CI gate
+. .venv-orch/bin/activate
+pip install -e &quot;.[cube]&quot;                      # CubeAPI serves only the v1 surface
+python harness.py fixtures fetch              # pinned repo fixtures for v3/v4 tasks
+cp scripts/cube-env.example.sh scripts/cube-env.sh   # fill in real values
+. scripts/cube-env.sh
+export OPENROUTER_API_KEY=sk-or-...
+python harness.py doctor"><pre>git clone https://github.com/duketopceo/orchestral <span class="pl-k">&amp;&amp;</span> <span class="pl-c1">cd</span> orchestral
+scripts/bootstrap-venv.sh .venv-orch          <span class="pl-c"><span class="pl-c">#</span> venv matching the CI gate</span>
+<span class="pl-c1">.</span> .venv-orch/bin/activate
+pip install -e <span class="pl-s"><span class="pl-pds">"</span>.[cube]<span class="pl-pds">"</span></span>                      <span class="pl-c"><span class="pl-c">#</span> CubeAPI serves only the v1 surface</span>
+python harness.py fixtures fetch              <span class="pl-c"><span class="pl-c">#</span> pinned repo fixtures for v3/v4 tasks</span>
+cp scripts/cube-env.example.sh scripts/cube-env.sh   <span class="pl-c"><span class="pl-c">#</span> fill in real values</span>
+<span class="pl-c1">.</span> scripts/cube-env.sh
+<span class="pl-k">export</span> OPENROUTER_API_KEY=sk-or-...
+python harness.py doctor</pre></div>
+<p dir="auto"><code>doctor</code> prints the key's remaining credit and cap (never the key) and boots a
+sandbox to test egress with two curl probes, one by hostname and one to a
+literal IP. Egress counts as closed only when the IP probe is refused or times
+out (curl exit 7 or 28) and the hostname probe fails with exit 6, 7 or 28; an
+answer on either probe means open, and anything else is unknown. It caches the
+egress verdict in the runs directory for one hour, and <code>run</code>, <code>grid</code>, <code>batch</code>,
+<code>ablate</code>, <code>experiment</code>, <code>recover</code> and <code>revalidate</code> refuse oracle-bearing tasks on the isolated runtime when that verdict is not
+"closed" for the current <code>E2B_DOMAIN</code> and template. Re-run <code>doctor</code> after an
+hour, or after pointing at a different endpoint.</p>
+<p dir="auto"><strong>If doctor fails</strong></p>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>guest egress  OPEN</code></td>
+<td>The deployment lets guests reach the internet</td>
+<td>Deny egress in the template or the deployment, then re-run doctor</td>
+</tr>
+<tr>
+<td><code>guest egress  unknown</code></td>
+<td>The probe could not tell: sandbox create failed, the template has no <code>curl</code>, or the two probes disagreed (for example a DNS failure by name while the IP probe got no clean refusal)</td>
+<td>Fix the create error shown, or add <code>curl</code> to the template; unknown counts as a failure</td>
+</tr>
+<tr>
+<td><code>OpenRouter key  OPENROUTER_API_KEY unset</code></td>
+<td>No key in the environment</td>
+<td>Export the key</td>
+</tr>
+<tr>
+<td><code>OpenRouter key  key endpoint answered HTTP 401</code></td>
+<td>Key rejected or revoked</td>
+<td>Use a valid key</td>
+</tr>
+<tr>
+<td><code>e2b SDK  v2.x ... CubeSandbox serves only the v1 REST surface</code></td>
+<td>The <code>[e2b]</code> extra resolved e2b 2.x</td>
+<td><code>pip install -e ".[cube]"</code> from a clone, or <code>pip install "orchestral[cube] @ git+https://github.com/duketopceo/orchestral"</code></td>
+</tr>
+<tr>
+<td><code>SSL_CERT_FILE  unset</code></td>
+<td>Self-hosted domain with a local CA</td>
+<td>Point it at a bundle with system CAs plus the local CA</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Commands</h2><a id="user-content-commands" class="anchor" aria-label="Permalink: Commands" href="#commands"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<markdown-accessiblity-table><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init</code></td>
+<td>Create the runs directory and SQLite index</td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td>Parse all task/model specs and check per-type metadata contracts (exit 1 on problems)</td>
+</tr>
+<tr>
+<td><code>doctor</code></td>
+<td>Preflight the isolated code runtime: env contract, SDK surface, <code>api.&lt;domain&gt;</code> DNS/TLS, a real sandbox create/exec/destroy probe, a required guest-egress check, and an OpenRouter key check</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>One orchestrator × worker pairing on one task</td>
+</tr>
+<tr>
+<td><code>grid</code></td>
+<td>Every orchestrator × worker pairing on one task (<code>--orchestrators</code>, <code>--workers</code>, <code>--jobs</code>)</td>
+</tr>
+<tr>
+<td><code>batch</code></td>
+<td>One pairing across many tasks (<code>--batch-dir</code> or <code>--batch-tasks</code>, <code>--jobs</code>)</td>
+</tr>
+<tr>
+<td><code>recover</code></td>
+<td>Relaunch the slot an orphaned <code>running</code> run left behind: marks the corpse aborted, relaunches with the same task, pairing, group, replicate, and seed</td>
+</tr>
+<tr>
+<td><code>ablate</code></td>
+<td>Sweep one knob for a pairing (<code>--sweep retry_limit=0,1,2</code> or <code>prompt_variant=terse,detailed</code>)</td>
+</tr>
+<tr>
+<td><code>experiment</code></td>
+<td>Batched A/B driver: paired baseline/jev-assist arms per matrix cell, cost-scaled reps, spend + evidence gates (<code>--matrix</code>, <code>--budget</code>, <code>--batch-size</code>, <code>--jobs</code>)</td>
+</tr>
+<tr>
+<td><code>coverage</code></td>
+<td>Experiment ledger: matrix cells vs stored runs: done/pending/aborted + posted marks (<code>--matrix</code>, <code>--json</code>)</td>
+</tr>
+<tr>
+<td><code>publish-mark</code></td>
+<td>Check a cell or run off as published (<code>--target</code>, <code>--url</code>, <code>--clear</code>)</td>
+</tr>
+<tr>
+<td><code>fixtures</code></td>
+<td>Pinned-repo fixture registry for v3 tasks (<code>list</code>, <code>fetch</code>, <code>check</code>): see <a href="docs/v3-task-family.md">docs/v3-task-family.md</a></td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>Per-model aggregates across all stored runs</td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td>List/compare runs (<code>--pairings</code>, <code>--leaderboard</code>, <code>--groups</code>, <code>--compare A,B</code>, <code>--contamination</code>, <code>--html</code>, <code>--sort</code>, <code>--json</code>)</td>
+</tr>
+<tr>
+<td><code>gate</code></td>
+<td>CI eval gate: exit 1 when a candidate run group regresses on any shared cell (<code>--baseline</code>, <code>--candidate</code>, <code>--fail-on</code>, <code>--min-shared</code>, <code>--max-cost-increase</code>)</td>
+</tr>
+<tr>
+<td><code>export</code></td>
+<td>CSV run/leaderboard export, Markdown run audit, JSONL trace, Inspect eval logs (`--format csv</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td>RL-ready JSONL dataset: one record per LLM call joined to run outcome and judge rewards</td>
+</tr>
+<tr>
+<td><code>holdout</code></td>
+<td>Generate a seeded holdout arm into a run-scoped directory (never into git)</td>
+</tr>
+<tr>
+<td><code>prices</code></td>
+<td>Pricing drift check: provider-reported <code>api_cost_usd</code> vs configured rates (<code>--threshold</code>, <code>--json</code>)</td>
+</tr>
+<tr>
+<td><code>dashboard</code></td>
+<td>Static HTML dashboard with cost-vs-quality scatter</td>
+</tr>
+<tr>
+<td><code>shots</code></td>
+<td>Screenshot stored HTML artifacts (needs <code>[shots]</code> extra)</td>
+</tr>
+<tr>
+<td><code>cards</code></td>
+<td>Batch-export publish-ready PNG cards (leaderboard + every group/pairing card) via playwright</td>
+</tr>
+<tr>
+<td><code>tui</code></td>
+<td>Interactive terminal UI: browse/inspect/launch runs (needs <code>[tui]</code> extra)</td>
+</tr>
+<tr>
+<td><code>serve</code></td>
+<td>Local web observatory: same views in a browser, launch/cancel runs (localhost only)</td>
+</tr>
+<tr>
+<td><code>sync</code></td>
+<td>Push observatory payloads + scrubbed run artifacts to the hosted mirror (<code>--push</code>, <code>--verify</code>), see <a href="docs/hosted-observatory.md">docs/hosted-observatory.md</a></td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>Model catalog: sync the provider's full model list for the observatory catalog view</td>
+</tr>
+<tr>
+<td><code>scrub</code></td>
+<td>Redact secrets/paths from <code>runs/</code> into <code>runs-pub/</code> + <code>manifest.json</code>, withholding the answer key</td>
+</tr>
+<tr>
+<td><code>calibrate</code></td>
+<td>Judge-vs-human agreement; <code>--emit &lt;group&gt;</code> writes a label skeleton, <code>--labels</code> computes + persists (<code>--json</code>)</td>
+</tr>
+<tr>
+<td><code>judge</code></td>
+<td>Retroactively judge artifacts of finished runs (writes judge result into <code>report.json</code> + index score); <code>--pairwise</code> runs position-swapped head-to-head battles between pairings' same-task artifacts and prints Bradley-Terry ratings</td>
+</tr>
+<tr>
+<td><code>cluster</code></td>
+<td>Embed plans/artifacts through an embedding-model registry and cluster them, or compare embedding models over the same corpus (<code>--model</code>, <code>--compare</code>, <code>--plans</code>, <code>--artifacts</code>)</td>
+</tr>
+<tr>
+<td><code>revalidate</code></td>
+<td>Replay mechanical validators on stored artifacts (no model calls): repairs <code>score</code>/<code>passes</code>/<code>checks</code> on report + index, stamps <code>report.revalidated</code> with old values</td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>Frontier-model audit of run evidence: per-run <code>review.json</code> + <code>reports/review-*.md</code> (<code>--model</code>, <code>--group</code>, <code>--dry-run</code>)</td>
+</tr>
+<tr>
+<td><code>audit</code></td>
+<td>Static task-spec audit: fail-open checks, structural-only graders, contamination risk (<code>--json</code>, <code>--strict</code>), see <a href="docs/task-audit.md">docs/task-audit.md</a></td>
+</tr>
+<tr>
+<td><code>specaudit</code></td>
+<td>Decisions-engine audit of the task suite: lowball/sound/difficulty/adversarial per spec</td>
+</tr>
+<tr>
+<td><code>claimsaudit</code></td>
+<td>Decisions-engine audit of claims in <code>audit/claims.yaml</code></td>
+</tr>
+<tr>
+<td><code>selfcheck</code></td>
+<td>Spec self-verification: replays each spec's own reference through its graders (<code>--execute</code> runs hidden tests against spec references; <code>--runs</code> flags wall/ceiling checks across stored runs)</td>
+</tr>
+<tr>
+<td><code>harbor</code></td>
+<td>Export task specs as self-contained Harbor packages (instruction + environment + verifier)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p dir="auto">Shared run flags (on <code>run</code>, <code>grid</code>, <code>batch</code>, <code>ablate</code>): <code>--planner raw|ce-plan</code>,
+<code>--judge &lt;slug&gt;</code>, <code>--no-judge-cache</code>, <code>--retry-limit N</code>, <code>--prompt-variant NAME</code>,
+<code>--replicates N</code>, <code>--group NAME</code>, <code>--replicate I</code>, <code>--seed S</code>, <code>--verbose</code>,
+<code>--dry-run</code>, <code>--json</code>.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">A/B experiments</h3><a id="user-content-ab-experiments" class="anchor" aria-label="Permalink: A/B experiments" href="#ab-experiments"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>harness.py experiment --matrix experiments/jev-ab.yaml --budget 12.00 --daily-cap 15.00 --seed 7 --jobs 2</code> runs every <code>(task, orchestrator, worker)</code> cell on two arms, <code>baseline</code> and <code>jev</code> (<code>--jev-assist</code>), with
+paired replicate indexes and interleaved arm order. Rep count is
+cost-scaled: <code>ceil(cell_budget / estimated pair cost)</code> clamped to [5, 100],
+priced from each cell's own billing history. Batches of <code>--batch-size</code>
+replicates run between gates: live <code>calls</code>-table spend vs <code>--budget</code> and
+<code>--daily-cap</code>, batch infra-error rate (&gt;50% aborts the cell, persisted),
+and the arm-difference 95% CI (half-width ≤ <code>--diff-eps</code> → early stop).
+Interrupt and re-run to resume, <code>done</code>/<code>aborted</code> cells are skipped.
+<code>--dry-run</code> prints the priced plan and writes nothing.</p>
+<p dir="auto"><code>harness.py coverage --matrix …</code> renders the ledger (state, per-arm
+pass counts, difference CI, verdict, posted mark); <code>publish-mark</code> checks a
+cell off once its result ships. The observatory's overview shows the same
+table. Judge is constant across arms (the decisions engine), judge-score
+deltas are self-referential and labeled as such; mechanical pass is the
+declared primary axis. Matrices are committed under <code>experiments/</code>, see
+<a href="experiments/README.md">experiments/README.md</a>.</p>
+<p dir="auto">Live code-task verification is fail-closed: hidden suites do not run unless an
+isolated runtime is configured, and host subprocess execution is never a
+fallback. Set <code>ORCHESTRAL_CODE_RUNTIME=isolated</code> to dispatch to the
+E2B-compatible adapter (the <code>cube</code> or <code>e2b</code> extra, see <a href="#install">Install</a>), self-hosted
+CubeSandbox or hosted E2B, chosen by the SDK's own <code>E2B_DOMAIN</code>/<code>E2B_API_KEY</code>
+contract; <code>ORCHESTRAL_CUBE_TEMPLATE</code> selects the sandbox template.
+<code>scripts/cube-env.example.sh</code> documents the full env contract, copy it to
+<code>scripts/cube-env.sh</code> (gitignored) and fill in real values. <code>harness.py doctor</code> verifies the whole chain, env, SDK surface, <code>api.&lt;domain&gt;</code> DNS/TLS,
+and a live create/exec/destroy probe, before any paid run; <code>--no-probe</code>
+skips the sandbox boot.</p>
+<p dir="auto">Self-hosting keeps the worker fileset <em>and</em> the hidden verifier source on
+owned infrastructure; hosted E2B discloses evaluation oracles to a third
+party, do not point <code>E2B_DOMAIN</code> at a third-party endpoint for oracle-bearing
+or holdout tasks. Sandboxes are requested with <code>allow_internet_access=False</code>
+and a fixed guest env allowlist (control-plane credentials never enter the
+guest), and are destroyed on every exit path once the adapter holds a sandbox
+handle, a create call that allocates a VM but raises before returning a
+handle can leave the sandbox until its configured timeout reaps it.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Self-hosted CubeSandbox endpoints</h3><a id="user-content-self-hosted-cubesandbox-endpoints" class="anchor" aria-label="Permalink: Self-hosted CubeSandbox endpoints" href="#self-hosted-cubesandbox-endpoints"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<ul dir="auto">
+<li><strong>SDK constraint:</strong> CubeAPI serves only the E2B v1 REST surface, install
+with <code>pip install -e ".[cube]"</code> from the repository root, or without a clone
+<code>pip install "orchestral[cube] @ git+https://github.com/duketopceo/orchestral"</code>.
+A default resolve picks v2.x, whose <code>/v2/sandboxes</code> calls get a 405.</li>
+<li><strong>Host shapes:</strong> the SDK builds <code>api.&lt;domain&gt;</code> for the control plane and
+<code>&lt;port&gt;-&lt;sandbox-id&gt;.&lt;domain&gt;</code> for envd. Wildcard DNS for <code>*.&lt;domain&gt;</code> and a
+locally trusted CA are prerequisites.</li>
+<li><strong>Template:</strong> create the sandbox template alias on the node with
+<code>cubemastercli tpl create-from-image</code>; <code>ORCHESTRAL_CUBE_TEMPLATE</code> selects it
+(default <code>code-interpreter</code>).</li>
+<li><strong>Auth:</strong> on no-auth installs <code>E2B_API_KEY</code> is required-but-arbitrary, and
+the endpoint grants unauthenticated sandbox create/write/exec to any host
+that can reach <code>api.&lt;domain&gt;</code> or the API port directly (the control plane
+typically binds <code>0.0.0.0</code>, so the proxy route is not the only path in).
+Prefer enabling <code>CUBE_API_KEY</code> on the deployment (CubeAPI honors it as a
+simple shared key and <code>E2B_API_KEY</code> must match), and regardless, firewall
+the control-plane and envd ports to trusted interfaces, no-auth is only
+acceptable when nothing untrusted can reach them.</li>
+<li><strong>TLS:</strong> <code>SSL_CERT_FILE</code> must <em>append</em> the local CA to the system bundle,
+not replace it, it applies process-wide (including model API calls), so
+prefer a narrowly-scoped CA.</li>
+<li><strong>Egress:</strong> Current CubeSandbox releases honor <code>allow_internet_access=False</code>;
+earlier installs ignored it. Do not rely on the flag alone: build the template
+with <code>--allow-internet-access=false --deny-out-cidr 0.0.0.0/0</code>. That deny
+covers callers that only set <code>allow_internet_access=True</code>; a caller that adds
+its own <code>allow_out</code> entries can still open a destination, because CubeVS
+checks allows before denies. The v3 and v4 tasks
+install from a bundled wheelhouse and need no network.
+<code>harness.py doctor</code> proves it (a required check) and the harness refuses
+oracle-bearing tasks until it has.</li>
+</ul>
+<p dir="auto"><code>--replicates N</code> runs each cell N times under one <code>run_group</code> (auto-named when
+<code>--group</code> is absent); replicate <code>i</code> records seed <code>S+i-1</code>. <code>report --groups</code>
+aggregates cells with pass rate, score/cost mean±sd, p50/p95 latency, and
+successes-per-dollar.</p>
+<p dir="auto"><code>review --model x-ai/grok-4.3</code> audits archived runs with a strong reviewer
+model: each run gets a bounded evidence digest (meta, plan, report, cost
+ledger, event/error summary, task spec) and a structured verdict ,
+<code>run_quality</code> (clean/suspect/invalid), findings that must cite digest
+evidence, and a suggested mechanical check. Results land as <code>review.json</code>
+in the run dir; a corpus pass writes <code>reports/review-&lt;ts&gt;.md</code> ranking
+systemic issues. Reviewer output is hypotheses, not verdicts, every
+finding carries the evidence it claims. Runs already holding <code>review.json</code>
+are skipped unless <code>--force</code>; <code>--dry-run</code> writes stubs for plumbing tests.</p>
+<p dir="auto"><code>calibrate</code> measures how much to trust <code>--judge</code>. Two flows:</p>
+<ul dir="auto">
+<li><code>calibrate --emit &lt;group&gt;</code> writes <code>reports/labels-&lt;group&gt;-&lt;ts&gt;.yaml</code> ,
+a skeleton over the group's <em>judged</em> finished runs (run_id, task_id,
+artifact pointer, blank <code>score</code>/<code>passed</code>). Label ≥30 and re-run:</li>
+<li><code>calibrate --labels labels.yaml</code> joins human labels to judge verdicts
+(only <code>report.judge</code>, mechanical verdicts never stand in), reports
+score agreement (MAE, Pearson, Spearman) and verdict agreement
+(accuracy, Cohen's kappa, confusion counts) overall and per judge/task,
+and persists <code>reports/calibration-&lt;ts&gt;.json</code>. Cards and leaderboards
+read the latest persisted report: κ ≥ 0.7 over ≥30 pairs marks a judge
+"calibrated"; anything less renders "uncalibrated". See
+<code>labels.example.yaml</code>.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">TUI</h3><a id="user-content-tui" class="anchor" aria-label="Permalink: TUI" href="#tui"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>pip install -e '.[tui]'</code> from a clone, then <code>orchestral tui</code>. The TUI is a thin
+observatory over the harness, it tails the same <code>events.jsonl</code> and
+<code>runs/index.db</code> the CLI writes; it never re-runs benchmark logic.</p>
+<p dir="auto">Views (number keys switch): <code>1</code> <strong>Live Run</strong>, follows the newest in-flight
+run: phase, per-worker status, event trace, running cost/tokens/elapsed;
+<code>2</code> <strong>Run History</strong>, the run index, <code>/</code> to filter; <code>3</code> <strong>Leaderboard</strong> ,
+per-pairing pass rate, medians, failure rate, cost-per-pass, and a
+<code>low-n</code> marker below 10 samples (<code>s</code> cycles the sort). <code>Enter</code> opens a run ,
+live view while it's <code>running</code>, otherwise the detail tabs (events, calls,
+metrics, report, plan, manifest). <code>n</code> launches a run/batch on a background
+worker; <code>x</code> cancels the job, <code>c</code> cancels the run you're watching (both
+record <code>status=cancelled</code> between subtasks). <code>e</code> exports, the filtered run
+list or leaderboard to CSV in <code>reports/</code>, a single run to a Markdown audit.
+<code>?</code> shows the full key map.</p>
+<p dir="auto">Data underneath: <code>runs/…/{run_id}/events.jsonl</code> is the append-only event
+stream (schema v2, <code>sequence</code>, <code>run_id</code>, <code>worker_id</code>, lifecycle types like
+<code>worker.started</code>), <code>manifest.json</code> the immutable run record (model IDs,
+task/prompt/config SHA-256s, git commit), <code>metrics.json</code> the aggregate
+rollup. <code>runs/index.db</code> powers the list and leaderboard queries.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Web GUI</h3><a id="user-content-web-gui" class="anchor" aria-label="Permalink: Web GUI" href="#web-gui"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>orchestral serve --port 8787</code> (add <code>--open</code> to launch a browser) serves
+the same observatory over HTTP on <code>127.0.0.1</code>, stdlib only, no extra
+dependencies. Views: <strong>Now</strong> (live runs, spend, what changed);
+<strong>Runs</strong> (history with filtering); <strong>Pairings</strong> (per-pairing evidence
+with mechanical-pass and judge-score lenses kept separate);
+<strong>Compare</strong> (task-level side-by-side); <strong>Experiment</strong> (A/B matrices);
+<strong>Publish</strong> (story cards and flagged runs); <strong>Models</strong> (the catalog);
+<strong>New</strong> (launch runs, including <code>--dry-run</code> equivalents); <strong>Guide</strong>
+(in-app reference). <code>Ctrl K</code> opens a command palette over all of it.
+Cancel and mark-abandoned buttons stop runs this <code>serve</code> process
+started, same mechanism and same limit as the TUI. <code>harness.py sync --push</code> mirrors the read-only view to a hosted deployment - see
+<a href="docs/hosted-observatory.md">docs/hosted-observatory.md</a>.</p>
+<p dir="auto">Global flags: <code>--runs-dir</code>, <code>--tasks-dir</code>, <code>--models-dir</code>. They work before
+the subcommand (<code>orchestral --runs-dir X scrub</code>) and, for the commands that
+re-declare them, after it (<code>orchestral scrub --runs-dir X</code>), the
+subcommand-local spelling wins when both are given.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Task formats</h2><a id="user-content-task-formats" class="anchor" aria-label="Permalink: Task formats" href="#task-formats"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Implemented task types: <strong>HTML page generation</strong>, <strong>image generation</strong>
+(OpenRouter Images API), <strong>video generation</strong> (OpenRouter Videos API ,
+submit/poll/download; <code>--judge</code> is skipped for video runs), <strong>multi-file
+projects</strong> (workers return a JSON file set, merged into a reproducible
+<code>artifact.zip</code>; <code>scrub</code> never publishes the archive, only its approved text
+members after redaction), <strong>code tasks</strong>
+(same file-set contract; hidden <code>metadata.tests</code> execute through the
+isolated runtime's verifier runner, score = fraction of tests passed,
+replicates give pass@k), and <strong>constraint tasks</strong> (workers produce text under hard
+constraints, word/char budgets, required and forbidden tokens, regex
+patterns, the orchestrator picks the best candidate, deterministic
+validators check every constraint), and <strong>long-context needle</strong> tasks (<code>metadata.document</code> haystack injected into each subtask; the answer must name the true token and no decoys), and <strong>SQL analytics</strong> (workers produce candidate queries, the orchestrator picks one, and the harness executes it read-only against a fixture SQLite database and compares to <code>metadata.reference_sql</code>, fully deterministic scoring), and <strong>structured extraction</strong> (workers return JSON per a declared <code>metadata.fields</code> schema, graded per-field against <code>metadata.expected</code>, deterministic, partial credit), <strong>API integration</strong> (workers produce a JSON request plan, replayed over real loopback HTTP against a stub server built from <code>metadata.stub</code>; scored by which expected calls actually arrived), <strong>bugfix</strong> (<code>code</code> with a provided broken repo in <code>metadata.files</code>, repair, not generation), and <strong>terminal</strong> (Terminal-Bench-flavored: workers emit a shell-command plan replayed in a virtual shell over a seeded tmpdir, graded on final filesystem state).
+Validation checks and the full schema are documented in
+<a href="docs/task-spec.md">docs/task-spec.md</a>; model config fields in
+<a href="docs/model-config.md">docs/model-config.md</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Structure</h2><a id="user-content-structure" class="anchor" aria-label="Permalink: Structure" href="#structure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="tasks/           task specs (YAML)
+models/          orchestrator and worker model configs
+prompts/         orchestrator prompt variants
+experiments/     A/B matrix files for `harness.py experiment`
+fixtures/        pinned-repo registry + fetched fixtures for v3 tasks
+ui/              the observatory SPA (served locally by `serve`, hosted by the Worker)
+infra/           Cloudflare Worker, wrangler configs, provisioning record
+docs/            runbooks, specs, plans (index: docs/README.md)
+scripts/         dev tooling: venv bootstrap, hosted asset build, e2e, CI helpers
+runs/            output artifacts (ignored by git)
+runs-pub/        scrubbed, publishable output of `scrub` (ignored by git)
+reports/         generated reports/dashboards (ignored by git)
+orchestral/      library modules (storage, logger, config, runner, providers)
+harness.py       CLI entry point
+tests/           stdlib unittest suite"><pre class="notranslate"><code>tasks/           task specs (YAML)
+models/          orchestrator and worker model configs
+prompts/         orchestrator prompt variants
+experiments/     A/B matrix files for `harness.py experiment`
+fixtures/        pinned-repo registry + fetched fixtures for v3 tasks
+ui/              the observatory SPA (served locally by `serve`, hosted by the Worker)
+infra/           Cloudflare Worker, wrangler configs, provisioning record
+docs/            runbooks, specs, plans (index: docs/README.md)
+scripts/         dev tooling: venv bootstrap, hosted asset build, e2e, CI helpers
+runs/            output artifacts (ignored by git)
+runs-pub/        scrubbed, publishable output of `scrub` (ignored by git)
+reports/         generated reports/dashboards (ignored by git)
+orchestral/      library modules (storage, logger, config, runner, providers)
+harness.py       CLI entry point
+tests/           stdlib unittest suite
+</code></pre></div>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Storage</h2><a id="user-content-storage" class="anchor" aria-label="Permalink: Storage" href="#storage"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">Eval artifacts are <strong>kept local</strong>, not committed to Git. GitHub only holds the
+code, task specs, and model configs.</p>
+<p dir="auto">Each run is a folder:</p>
+<div class="snippet-clipboard-content notranslate position-relative overflow-auto" data-snippet-clipboard-copy-content="runs/{orchestrator}/{task}/{worker}/{run_id}/
+  run.json       # metadata, cost, score, status, latency, env, failure_reason
+  manifest.json  # immutable run identity: exact model IDs, task/config/prompt
+                 # content hashes, git commit, harness version, retry policy
+  events.jsonl   # sequenced lifecycle + call events (schema v2), reasoning,
+                 # tool calls, latency, the stream a live view tails
+  debug.jsonl    # internal diagnostics: http retries, poll loops, provider
+                 # decisions (never published by `scrub`)
+  metrics.json   # derived per-phase/role aggregates (calls, tokens, cost,
+                 # latency, error counts) written at run end
+  plan.json      # orchestrator decomposition
+  worker-*.json  # individual worker outputs
+  artifact.*     # assembled final output (html, png, ...)
+  screenshot.png # rendered capture for html artifacts (optional)
+  cost.json      # per-call cost breakdown with pricing_source labels
+  report.json    # validation and judge results"><pre class="notranslate"><code>runs/{orchestrator}/{task}/{worker}/{run_id}/
+  run.json       # metadata, cost, score, status, latency, env, failure_reason
+  manifest.json  # immutable run identity: exact model IDs, task/config/prompt
+                 # content hashes, git commit, harness version, retry policy
+  events.jsonl   # sequenced lifecycle + call events (schema v2), reasoning,
+                 # tool calls, latency, the stream a live view tails
+  debug.jsonl    # internal diagnostics: http retries, poll loops, provider
+                 # decisions (never published by `scrub`)
+  metrics.json   # derived per-phase/role aggregates (calls, tokens, cost,
+                 # latency, error counts) written at run end
+  plan.json      # orchestrator decomposition
+  worker-*.json  # individual worker outputs
+  artifact.*     # assembled final output (html, png, ...)
+  screenshot.png # rendered capture for html artifacts (optional)
+  cost.json      # per-call cost breakdown with pricing_source labels
+  report.json    # validation and judge results
+</code></pre></div>
+<p dir="auto"><code>runs/index.db</code> is an SQLite index for fast sorting and filtering, a <code>runs</code>
+table plus a per-call <code>calls</code> table (tokens, cost, latency, <code>pricing_source</code>,
+<code>error_category</code> per LLM call). <code>runs/debug.jsonl</code> at the root captures
+failures that happen before a run directory exists (e.g. provider config).</p>
+<p dir="auto">Pass <code>--verbose</code> (<code>-v</code>) to any run command to echo events and debug records
+to stderr live. Use <code>--group NAME --replicate N --seed S</code> to label runs for
+replicate/variance analysis.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Publishing results</h2><a id="user-content-publishing-results" class="anchor" aria-label="Permalink: Publishing results" href="#publishing-results"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>orchestral scrub</code> copies allowlisted run artifacts into <code>runs-pub/</code>, redacts
+credentials/paths/endpoints, preserves binary files byte-for-byte, and writes a
+<code>manifest.json</code> index. It also withholds the answer key: graded expected values,
+the reference solution, and <code>llm_call</code> message bodies do not survive a publish,
+so a published run is a result artifact and not a re-runnable benchmark. See
+<a href="docs/publishing.md">docs/publishing.md</a>.</p>
+<p dir="auto">Two publish surfaces sit on top of that: <code>orchestral cards</code> exports
+publish-ready PNG cards (leaderboard, per-group, per-pairing) through
+playwright, and <code>orchestral sync --push</code> mirrors the observatory
+(payloads + scrubbed artifacts) to a hosted read-only deployment -
+<code>sync --verify</code> reports drift either way. Setup and limits live in
+<a href="docs/hosted-observatory.md">docs/hosted-observatory.md</a>.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">GitHub Action</h2><a id="user-content-github-action" class="anchor" aria-label="Permalink: GitHub Action" href="#github-action"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">To run evals in <em>another</em> repo, install orchestral from git inside your
+workflow rather than copying this repo's workflow:</p>
+<div class="highlight highlight-source-yaml notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="- uses: actions/setup-python@v5
+  with: {python-version: &quot;3.11&quot;}
+- run: pip install &quot;orchestral @ git+https://github.com/duketopceo/orchestral&quot;
+- run: orchestral run --task landing-page-coffee --orchestrator &quot;$ORCH&quot; --worker &quot;$WORK&quot;
+  env:
+    OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}"><pre>- <span class="pl-ent">uses</span>: <span class="pl-s">actions/setup-python@v5</span>
+  <span class="pl-ent">with</span>: <span class="pl-s">{python-version: "3.11"}</span>
+- <span class="pl-ent">run</span>: <span class="pl-s">pip install "orchestral @ git+https://github.com/duketopceo/orchestral"</span>
+- <span class="pl-ent">run</span>: <span class="pl-s">orchestral run --task landing-page-coffee --orchestrator "$ORCH" --worker "$WORK"</span>
+  <span class="pl-ent">env</span>:
+    <span class="pl-ent">OPENROUTER_API_KEY</span>: <span class="pl-s">${{ secrets.OPENROUTER_API_KEY }}</span></pre></div>
+<p dir="auto">This repo's own CI lives in <code>.github/workflows/</code>. <code>ci.yml</code> runs tests, lint,
+types, the task-spec audit and the spec self-check on every PR with no secrets
+required. The paid eval (<code>orchestral.yml</code>) is <code>workflow_dispatch</code>-only and
+off by default, and deliberately unreachable from a PR, because a
+same-repository PR can write to this repository.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Hosting and infrastructure</h2><a id="user-content-hosting-and-infrastructure" class="anchor" aria-label="Permalink: Hosting and infrastructure" href="#hosting-and-infrastructure"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">One thing is hosted: the read-only observatory at <strong><a href="https://obs.shippedit.dev" rel="nofollow">https://obs.shippedit.dev</a></strong>,
+a Cloudflare Worker over R2 snapshots and a D1 ledger, gated by Cloudflare
+Access. Cloudflare Workers Builds deploys the Worker on every push to <code>main</code>;
+run data is separate and moves only with <code>sync --push</code>, which publishes only
+scrubbed payloads. Everything else (the harness, the eval runs, the reports)
+lives on the machine that ran them.</p>
+<ul dir="auto">
+<li><a href="docs/infra.md">docs/infra.md</a>: the inventory - what runs where, resource IDs,
+and the deploy/sync/verify commands.</li>
+<li><a href="docs/hosted-observatory.md">docs/hosted-observatory.md</a>: the runbook -
+daily operation, ingest contract, what the hosted build cannot do.</li>
+<li><a href="infra/cloudflare/resources.md">infra/cloudflare/resources.md</a>: the
+provisioning record from the original build-out.</li>
+</ul>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Status and roadmap</h2><a id="user-content-status-and-roadmap" class="anchor" aria-label="Permalink: Status and roadmap" href="#status-and-roadmap"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The harness is feature-complete for its question; the open work is running the
+Jev A/B experiment and writing up the result. Units, status and difficulty
+notes live in <a href="ROADMAP.md">ROADMAP.md</a> and the program plan it links.</p>
+<p dir="auto">Model evaluations and other open threads are tracked in
+<a href="https://github.com/duketopceo/orchestral/issues">GitHub issues</a>. The eval redo
+(<a href="https://github.com/duketopceo/orchestral/issues/220" data-hovercard-type="issue" data-hovercard-url="/duketopceo/orchestral/issues/220/hovercard">#220</a>) is the current one.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">Contributing</h2><a id="user-content-contributing" class="anchor" aria-label="Permalink: Contributing" href="#contributing"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">See <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>. CI runs <code>python -m unittest discover -s tests</code>,
+<code>ruff check .</code> and <code>mypy orchestral harness.py</code> with no secrets.</p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">License</h2><a id="user-content-license" class="anchor" aria-label="Permalink: License" href="#license"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">AGPL-3.0. Free to use and modify, including privately. If you host or distribute a modified version, you must publish your source under the same license. See <a href="LICENSE"><code>LICENSE</code></a>.</p>
+<p dir="auto">Versions of this repository before the AGPL-3.0 change were published under the MIT License, and those copies remain available under MIT.</p>
+</article></div>

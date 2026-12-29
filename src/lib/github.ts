@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { GitHubRepo, EnrichedProject, LatestRelease } from "./types";
 import { listedProjects } from "@/lib/catalog";
 import { applyDeploymentOverlay } from "@/lib/deployments";
@@ -24,6 +26,38 @@ const GITHUB_API = GITHUB_API_BASE;
 /** Builds and visual tests set this so output never depends on live GitHub. */
 function fixturesEnabled(): boolean {
   return process.env.ACTIVITY_USE_FIXTURES === "1";
+}
+
+/**
+ * Deterministic public README for visual tests. The fixture is the real
+ * duketopceo/orchestral GitHub-rendered README captured on 2026-12-29; see
+ * tests/fixtures/orchestral-readme.meta.json. It is used only in fixture mode,
+ * only for that public repository, and only through the normal sanitizer.
+ */
+const ORCHESTRAL_README_FIXTURE = join(
+  process.cwd(),
+  "tests",
+  "fixtures",
+  "orchestral-readme.html",
+);
+
+function prepareDossierReadme(
+  html: string,
+  repoName: string,
+  owner: string,
+  branch: string,
+  readmePath: string,
+  projectNames: string[],
+): string {
+  return scrubEmails(
+    prepareReadmeHtml(html, {
+      owner,
+      repo: repoName,
+      branch,
+      readmePath,
+      projectNames: [repoName, ...projectNames],
+    }),
+  );
 }
 
 /**
@@ -179,7 +213,17 @@ export async function fetchReadme(
   owner: string = GITHUB_USER,
   projectNames: string[] = []
 ): Promise<string | null> {
-  if (fixturesEnabled()) return null;
+  if (fixturesEnabled()) {
+    if (repoName !== "orchestral" || owner !== GITHUB_USER) return null;
+    return prepareDossierReadme(
+      readFileSync(ORCHESTRAL_README_FIXTURE, "utf8"),
+      repoName,
+      owner,
+      "main",
+      "README.md",
+      projectNames,
+    );
+  }
   const url = `${GITHUB_API}/repos/${owner}/${repoName}/readme`;
 
   try {
@@ -205,14 +249,13 @@ export async function fetchReadme(
 
     const html = await res.text();
     const { branch, readmePath } = await fetchReadmeLocation(repoName, owner);
-    return scrubEmails(
-      prepareReadmeHtml(html, {
-        owner,
-        repo: repoName,
-        branch,
-        readmePath,
-        projectNames: [repoName, ...projectNames],
-      })
+    return prepareDossierReadme(
+      html,
+      repoName,
+      owner,
+      branch,
+      readmePath,
+      projectNames,
     );
   } catch (err) {
     const failure = failureFromUnknown(`fetchReadme ${repoName}`, err);

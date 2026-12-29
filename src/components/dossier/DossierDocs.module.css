@@ -1,0 +1,34 @@
+/* Closed-by-default documentation disclosure. The summary is the touch
+   target, so it keeps a 44px minimum height like the other dossier controls. */
+.summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.summary:hover {
+  color: var(--color-text);
+}
+
+.source {
+  margin-bottom: 0.75rem;
+  font-size: var(--text-sm);
+}
+
+.source a {
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.source a:hover {
+  color: var(--color-text);
+}
+
+.docs[open] .summary {
+  margin-bottom: 1rem;
+}

@@ -39,6 +39,9 @@ export function DossierActivityTimeline({
   // a caller passes a payload that was not built through the data boundary.
   if (isPrivate) return null;
 
+  // A quiet repository has no activity section, not an empty heading.
+  if (activity.items.length === 0) return null;
+
   return (
     <section
       className="dossier-timeline cosmic-page"
