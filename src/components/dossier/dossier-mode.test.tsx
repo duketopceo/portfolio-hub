@@ -95,7 +95,7 @@ const privateProjects = listedProjects().filter((project) => project.private);
 describe("dossier mode", () => {
   it("places case study, media and demo inside the dossier body in order", async () => {
     const html = await dossier("kurultai");
-    const body = html.indexOf('class="cosmic-page dossier-page__two-col"');
+    const body = html.indexOf('class="cosmic-page dossier-page__two-col');
     const caseStudy = html.indexOf('id="case-study"');
     const video = html.indexOf('id="video"');
     const demo = html.indexOf('id="demo"');
@@ -228,6 +228,21 @@ describe("dossier mode", () => {
     expect(html).not.toMatch(/<details[^>]*\bopen\b/);
     expect(html).toContain("View source on GitHub");
     expect(html).toContain('href="https://github.com/duketopceo/kurultai"');
+  });
+
+  it("places the showcase in its own full-width grid row after the sidebar", async () => {
+    const html = await dossier("rts-skyrim");
+    const asideEnd = html.indexOf("</aside>");
+    const showcaseStart = html.indexOf(
+      'class="ds-plate dossier-page__showcase"',
+    );
+
+    expect(asideEnd).toBeGreaterThan(-1);
+    expect(showcaseStart).toBeGreaterThan(asideEnd);
+    expect(html.slice(showcaseStart)).toContain(
+      'class="dossier-showcase__grid"',
+    );
+    expect(html).toContain('class="dossier-showcase__label"');
   });
 
   it("keeps demo anchors, captions, and related navigation", async () => {
