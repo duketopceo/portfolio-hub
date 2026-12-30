@@ -1,8 +1,8 @@
 "use client";
 
 import { Html } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { CapabilityId } from "@/data/capability-meta";
 import type {
@@ -22,22 +22,25 @@ import {
   orbitLayout,
   orbitRadiiRem,
   ringScale,
+  ringSegmentsFor,
+  settleRingFlex,
+  shouldRewriteRingGeometry,
   type OrbitSlot,
+  type RingShapeCache,
+  type RingShapeState,
 } from "@/components/scene/orbit-layout";
+import { sceneDprCap } from "@/lib/render-capability";
 import {
   FitScale,
   Star,
   useSharedSphereGeometry,
 } from "@/components/scene/scene-rig";
-import {
-  Planet,
-  type PlanetQuality,
-} from "@/components/scene/planets/Planet";
+import { Planet, type PlanetQuality } from "@/components/scene/planets/Planet";
 import {
   CapabilityGroupMarker,
   CapabilityMoonMarker,
-  CapabilityPlanetHotspot,
   type CapabilityMarkerHandlers,
+  type CapabilityPointerSample,
 } from "./CapabilityMarkers";
 import { moonListId } from "./RepositoryPreview";
 import styles from "./capability-orbit.module.css";
@@ -50,7 +53,8 @@ import styles from "./capability-orbit.module.css";
  *
  * One rig owns camera, ring flex, planet transforms, repository-moon orbits,
  * and the DOM anchors. All per-frame work writes Three refs; React state stays
- * in the host reducer.
+ * in the host reducer. R3F raycasting routes planet/moon surface hover and
+ * clicks into those same host handlers.
  */
 
 const ORIGIN_SLOT: OrbitSlot = {
@@ -89,9 +93,8 @@ const SIZE_SCALE: Record<SceneBodyVisual["size"], number> = {
   lg: 1.28,
   xl: 1.55,
 };
-const RING_SEGMENTS = 160;
 const Z_INDEX_RANGE: [number, number] = [12, 4];
-const PLANET_HOTSPOT_Z_INDEX_RANGE: [number, number] = [9, 2];
+const BODY_ANCHOR_Z_INDEX_RANGE: [number, number] = [8, 1];
 const COMPACT_RING_OUTER_CAP = 1.55;
 const WIDE_RING_OUTER_CAP = 2;
 const MIN_RING_INNER = 1.1;
@@ -105,6 +108,23 @@ function moonRadius(visual: SceneBodyVisual): number {
   return 0.48 + SIZE_SCALE[visual.size] * 0.22;
 }
 
+function pointerSample(event: {
+  nativeEvent: { clientX: number; clientY: number; pointerType?: string };
+}): CapabilityPointerSample {
+  return {
+    clientX: event.nativeEvent.clientX,
+    clientY: event.nativeEvent.clientY,
+    pointerType: event.nativeEvent.pointerType ?? "mouse",
+  };
+}
+
+function isMarkerTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest("[data-orbit-group], [data-orbit-moon]") !== null
+  );
+}
+
 /**
  * Responsive body/ring footprint for one capability planet. Compact stages
  * use U4's narrow body scale and cap the authored ring annulus so adjacent
@@ -113,7 +133,7 @@ function moonRadius(visual: SceneBodyVisual): number {
  */
 export function capabilityGroupGeometry(
   visual: SceneBodyVisual,
-  stageWidth: number
+  stageWidth: number,
 ) {
   const bodyScale = bodyScaleFor(stageWidth);
   const radius = bodyRadius(visual) * bodyScale;
@@ -123,16 +143,13 @@ export function capabilityGroupGeometry(
     const outer = Math.min(ring.outer, outerCap);
     return {
       ...ring,
-      inner: Math.min(
-        ring.inner,
-        Math.max(MIN_RING_INNER, outer - 0.2)
-      ),
+      inner: Math.min(ring.inner, Math.max(MIN_RING_INNER, outer - 0.2)),
       outer,
     };
   });
   const ringExtent = rings.reduce(
     (extent, ring) => Math.max(extent, ring.outer * radius),
-    radius
+    radius,
   );
   return {
     bodyScale,
@@ -174,7 +191,7 @@ export function capabilityFitRadii(
   groups: readonly CapabilityOrbitGroup[],
   rx: number,
   rz: number,
-  stageWidth: number
+  stageWidth: number,
 ): { rx: number; ry: number } {
   let markerRadius = 0;
   let bodyRadiusMax = 0;
@@ -220,7 +237,7 @@ export function markerCollisionLanes(
   boxes: readonly MarkerLaneBox[],
   stageHeight: number,
   gap = 4,
-  options: MarkerCollisionOptions = {}
+  options: MarkerCollisionOptions = {},
 ): Map<string, number> {
   const offsets = new Map<string, number>();
   const placed: Array<{
@@ -240,7 +257,7 @@ export function markerCollisionLanes(
     Object.prototype.hasOwnProperty.call(lockedOffsets, key);
 
   const ordered = [...boxes].sort(
-    (a, b) => a.top - b.top || a.left - b.left || a.key.localeCompare(b.key)
+    (a, b) => a.top - b.top || a.left - b.left || a.key.localeCompare(b.key),
   );
 
   // A hovered group label must stay under the pointer. Seed the collision
@@ -273,8 +290,7 @@ export function markerCollisionLanes(
       candidates.push(-direction * index * step);
     }
     const topEdge = STAGE_EDGE_MARGIN - box.top;
-    const bottomEdge =
-      stageHeight - STAGE_EDGE_MARGIN - box.top - box.height;
+    const bottomEdge = stageHeight - STAGE_EDGE_MARGIN - box.top - box.height;
     candidates.push(towardTop ? topEdge : bottomEdge);
     candidates.push(towardTop ? bottomEdge : topEdge);
     for (const other of placed) {
@@ -300,7 +316,7 @@ export function markerCollisionLanes(
           rect.left < other.right &&
           rect.right > other.left &&
           rect.top < other.bottom &&
-          rect.bottom > other.top
+          rect.bottom > other.top,
       );
       if (overlaps) continue;
       if (fallback === null) fallback = candidate;
@@ -367,6 +383,8 @@ export interface CapabilitySceneProps extends CapabilityMarkerHandlers {
   quality: PlanetQuality;
   onStatusChange: (status: OrbitSceneStatus) => void;
   onLifecycleChange?: (lifecycle: SceneFrameLifecycle) => void;
+  /** A click on empty 3D stage space (no mesh hit). */
+  onSceneMissed?: () => void;
 }
 
 export default function CapabilityScene({
@@ -380,12 +398,26 @@ export default function CapabilityScene({
   quality,
   onStatusChange,
   onLifecycleChange,
+  onSceneMissed,
   ...handlers
 }: CapabilitySceneProps) {
+  const [stageSurface, setStageSurface] = useState<HTMLDivElement | null>(null);
   return (
-    <div className={styles.sceneWrap}>
+    <div ref={setStageSurface} className={styles.sceneWrap}>
+      <div
+        className={styles.sceneHitArea}
+        data-orbit-hit-area=""
+        aria-hidden="true"
+      />
       <SceneFrame
         className={styles.sceneFrame}
+        eventSource={stageSurface}
+        onPointerMissed={(event) => {
+          // Marker clicks are DOM controls. A label over empty stage has no
+          // mesh hit and must not dismiss the preview before its click runs.
+          if (isMarkerTarget(event.target)) return;
+          onSceneMissed?.();
+        }}
         camera={{
           position: [
             CAPABILITY_CAMERA_POSITION[0],
@@ -396,8 +428,9 @@ export default function CapabilityScene({
           near: 0.1,
           far: 400,
         }}
-        dpr={quality === "full" ? [1, 1.5] : [1, 1.25]}
-        preserveDrawingBuffer
+        dpr={sceneDprCap(quality)}
+        preserveDrawingBuffer={false}
+        powerPreference={quality === "full" ? "default" : "low-power"}
         onStatusChange={onStatusChange}
         onLifecycleChange={onLifecycleChange}
       >
@@ -440,13 +473,10 @@ function CapabilityRig({
 }) {
   const overlay = useSceneOverlay();
   const size = useThree((state) => state.size);
-  const { rx, ry: rz } = useMemo(
-    () => orbitRadiiRem(size.width),
-    [size.width]
-  );
+  const { rx, ry: rz } = useMemo(() => orbitRadiiRem(size.width), [size.width]);
   const slots = useMemo(
     () => orbitLayout(groups.length, rx, rz),
-    [groups.length, rx, rz]
+    [groups.length, rx, rz],
   );
   const sphere = useSharedSphereGeometry(quality);
   const activeIndex = groups.findIndex((group) => group.id === activeGroupId);
@@ -456,15 +486,15 @@ function CapabilityRig({
     : null;
   const fitRadii = useMemo(
     () => capabilityFitRadii(groups, rx, rz, size.width),
-    [groups, rx, rz, size.width]
+    [groups, rx, rz, size.width],
   );
 
   const groupRefs = useRef<(THREE.Group | null)[]>([]);
   const labelRefs = useRef<(THREE.Group | null)[]>([]);
   const groupMarkerElements = useRef(new Map<string, HTMLDivElement>());
-  const lastCollisionActiveRef = useRef<
-    CapabilityId | null | undefined
-  >(undefined);
+  const lastCollisionActiveRef = useRef<CapabilityId | null | undefined>(
+    undefined,
+  );
   const moonRefs = useRef<(THREE.Group | null)[]>([]);
   const ringRef = useRef<THREE.LineLoop | null>(null);
   const rig = useRef({
@@ -479,22 +509,21 @@ function CapabilityRig({
   const cameraTarget = useMemo(() => new THREE.Vector3(), []);
   const lookTarget = useMemo(() => new THREE.Vector3(), []);
 
+  const ringSegments = ringSegmentsFor(quality);
   const ringGeometry = useMemo(() => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute(
       "position",
-      new THREE.BufferAttribute(
-        new Float32Array((RING_SEGMENTS + 1) * 3),
-        3
-      )
+      new THREE.BufferAttribute(new Float32Array((ringSegments + 1) * 3), 3),
     );
     return geometry;
-  }, []);
+  }, [ringSegments]);
   useEffect(() => () => ringGeometry.dispose(), [ringGeometry]);
+  const ringShape = useRef<RingShapeCache | null>(null);
 
   const portal = useMemo(
     () => (overlay ? { current: overlay } : undefined),
-    [overlay]
+    [overlay],
   );
 
   useEffect(() => {
@@ -508,7 +537,7 @@ function CapabilityRig({
         // real radial anchors.
         if (previousActive !== undefined && previousActive !== null) {
           for (const marker of overlay.querySelectorAll<HTMLElement>(
-            '[data-marker-anchor^="group:"]'
+            '[data-marker-anchor^="group:"]',
           )) {
             marker.style.setProperty("--marker-collision-y", "0px");
           }
@@ -522,13 +551,13 @@ function CapabilityRig({
         (element) =>
           !element.hidden &&
           element.dataset.markerDimmed !== "true" &&
-          element.getClientRects().length > 0
+          element.getClientRects().length > 0,
       );
       const boxes: MarkerLaneBox[] = elements.map((element) => {
         const rect = element.getBoundingClientRect();
         const current =
           Number.parseFloat(
-            element.style.getPropertyValue("--marker-collision-y")
+            element.style.getPropertyValue("--marker-collision-y"),
           ) || 0;
         return {
           key: element.dataset.markerAnchor ?? "",
@@ -538,46 +567,35 @@ function CapabilityRig({
           height: rect.height,
         };
       });
-      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-      const visibleLaneHeight = Math.max(
-        1,
-        Math.min(
-          overlay.clientHeight || size.height,
-          viewportHeight - overlayRect.top - STAGE_EDGE_MARGIN
-        )
-      );
+      const laneHeight = Math.max(1, overlay.clientHeight || size.height);
       const locked: Record<string, number> = {};
       if (activeGroupId) {
         const key = groupFocusKey(activeGroupId);
         const active = elements.find(
-          (element) => element.dataset.markerAnchor === key
+          (element) => element.dataset.markerAnchor === key,
         );
         if (active) {
           locked[key] =
             Number.parseFloat(
-              active.style.getPropertyValue("--marker-collision-y")
+              active.style.getPropertyValue("--marker-collision-y"),
             ) || 0;
         }
       }
-      const offsets = markerCollisionLanes(boxes, visibleLaneHeight, 4, {
+      const offsets = markerCollisionLanes(boxes, laneHeight, 4, {
         locked,
       });
       for (const element of elements) {
         const key = element.dataset.markerAnchor ?? "";
         const value = `${(offsets.get(key) ?? 0).toFixed(2)}px`;
-        if (
-          element.style.getPropertyValue("--marker-collision-y") !== value
-        ) {
+        if (element.style.getPropertyValue("--marker-collision-y") !== value) {
           element.style.setProperty("--marker-collision-y", value);
         }
       }
     };
     solve();
-    const interval = window.setInterval(solve, 120);
+    const interval = window.setInterval(solve, activeGroupId ? 120 : 300);
     const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(solve);
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(solve);
     observer?.observe(overlay);
     return () => {
       window.clearInterval(interval);
@@ -604,7 +622,12 @@ function CapabilityRig({
     // it back up on release. An instant stop read as a jolt; a damped rate
     // keeps the ring breathing without moving the revealed moons.
     const spinTarget = !motionPaused && !hasFocus ? IDLE_SPIN_RATE : 0;
-    current.spinRate = dampValue(current.spinRate, spinTarget, SPIN_DAMPING, dt);
+    current.spinRate = dampValue(
+      current.spinRate,
+      spinTarget,
+      SPIN_DAMPING,
+      dt,
+    );
     // Freeze the angle on focus so a hovered planet stays under the pointer;
     // the rate itself still eases for a smooth restart on release.
     if (!hasFocus) current.spin += dt * current.spinRate;
@@ -612,17 +635,18 @@ function CapabilityRig({
 
     const activeSlot = hasFocus ? slots[activeIndex] : undefined;
     const activeBaseAngle = activeSlot?.angle ?? 0;
+    current.flex = settleRingFlex(current.flex);
     current.parallaxX = dampValue(
       current.parallaxX,
       frame.pointer.x * PARALLAX_X,
       PARALLAX_DAMPING,
-      dt
+      dt,
     );
     current.parallaxY = dampValue(
       current.parallaxY,
       frame.pointer.y * PARALLAX_Y,
       PARALLAX_DAMPING,
-      dt
+      dt,
     );
 
     // Keep the orbit centred: any pan or dolly pushes far-side markers past
@@ -632,25 +656,25 @@ function CapabilityRig({
       CAPABILITY_CAMERA_POSITION[1] +
         current.focus * 0.8 * CAMERA_ZOOM +
         current.parallaxY,
-      CAPABILITY_CAMERA_POSITION[2] - current.focus * 2.4 * CAMERA_ZOOM
+      CAPABILITY_CAMERA_POSITION[2] - current.focus * 2.4 * CAMERA_ZOOM,
     );
     frame.camera.position.x = dampValue(
       frame.camera.position.x,
       cameraTarget.x,
       CAMERA_DAMPING,
-      dt
+      dt,
     );
     frame.camera.position.y = dampValue(
       frame.camera.position.y,
       cameraTarget.y,
       CAMERA_DAMPING,
-      dt
+      dt,
     );
     frame.camera.position.z = dampValue(
       frame.camera.position.z,
       cameraTarget.z,
       CAMERA_DAMPING,
-      dt
+      dt,
     );
     // Hold the orbit at frame centre: a moving camera would push markers off
     // the stage and make neighbouring groups harder to reach.
@@ -669,7 +693,7 @@ function CapabilityRig({
       object.position.set(
         rx * k * Math.cos(angle),
         0,
-        rz * k * Math.sin(angle)
+        rz * k * Math.sin(angle),
       );
       const scale =
         1 +
@@ -689,18 +713,29 @@ function CapabilityRig({
     const ring = ringRef.current;
     if (ring) {
       ring.rotation.y = current.spin;
-      const positions = ring.geometry.attributes.position;
-      for (let i = 0; i <= RING_SEGMENTS; i += 1) {
-        const theta = (i / RING_SEGMENTS) * Math.PI * 2;
-        const bulge = ringBulge(current.flex, theta, activeBaseAngle);
-        positions.setXYZ(
-          i,
-          rx * bulge * Math.cos(theta),
-          0,
-          rz * bulge * Math.sin(theta)
-        );
+      const nextShape: RingShapeState = {
+        flex: current.flex,
+        activeAngle: current.flex === 0 ? 0 : activeBaseAngle,
+        radiusX: rx,
+        radiusZ: rz,
+      };
+      if (
+        shouldRewriteRingGeometry(ringShape.current, ring.geometry, nextShape)
+      ) {
+        const positions = ring.geometry.attributes.position;
+        for (let i = 0; i <= ringSegments; i += 1) {
+          const theta = (i / ringSegments) * Math.PI * 2;
+          const bulge = ringBulge(current.flex, theta, nextShape.activeAngle);
+          positions.setXYZ(
+            i,
+            rx * bulge * Math.cos(theta),
+            0,
+            rz * bulge * Math.sin(theta),
+          );
+        }
+        positions.needsUpdate = true;
+        ringShape.current = { geometry: ring.geometry, shape: nextShape };
       }
-      positions.needsUpdate = true;
     }
 
     if (activeGroup && activeGeometry) {
@@ -715,7 +750,7 @@ function CapabilityRig({
           index,
           count,
           current.orbitTime,
-          orbitRadius + (index % 3) * (MOON_ORBIT_VARIATION / 2)
+          orbitRadius + (index % 3) * (MOON_ORBIT_VARIATION / 2),
         );
         object.position.set(x, y, z);
         object.rotation.y = current.orbitTime * 0.2;
@@ -752,22 +787,46 @@ function CapabilityRig({
               }}
               userData={{ capabilityPlanet: group.id }}
             >
-              <Planet
-                slot={ORIGIN_SLOT}
-                visual={renderVisual}
-                radius={geometry.radius}
-                sphere={sphere}
-                quality={quality}
-              />
+              <group
+                onPointerOver={
+                  interactive
+                    ? (event: ThreeEvent<PointerEvent>) => {
+                        event.stopPropagation();
+                        handlers.onGroupPointerEnter(
+                          group.id,
+                          pointerSample(event),
+                        );
+                      }
+                    : undefined
+                }
+                onClick={
+                  interactive
+                    ? (event: ThreeEvent<MouseEvent>) => {
+                        if (isMarkerTarget(event.nativeEvent.target)) return;
+                        event.stopPropagation();
+                        handlers.onGroupActivate(group.id, "pointer");
+                      }
+                    : undefined
+                }
+              >
+                <Planet
+                  slot={ORIGIN_SLOT}
+                  visual={renderVisual}
+                  radius={geometry.radius}
+                  sphere={sphere}
+                  quality={quality}
+                />
+              </group>
               <Html
                 position={[0, 0, 0]}
                 center
                 portal={portal}
-                zIndexRange={PLANET_HOTSPOT_Z_INDEX_RANGE}
+                zIndexRange={BODY_ANCHOR_Z_INDEX_RANGE}
               >
-                <CapabilityPlanetHotspot
-                  groupId={group.id}
-                  handlers={handlers}
+                <span
+                  className={styles.bodyAnchor}
+                  data-planet-anchor={group.id}
+                  aria-hidden="true"
                 />
               </Html>
               <group
@@ -854,7 +913,7 @@ function RepositoryMoon({
         roughness: 0.9,
         metalness: 0,
       }),
-    [moon.visual.color]
+    [moon.visual.color],
   );
   useEffect(() => () => material.dispose(), [material]);
   const radius = moonRadius(moon.visual);
@@ -872,7 +931,43 @@ function RepositoryMoon({
         material={material}
         scale={radius}
         frustumCulled={false}
+        onPointerOver={
+          interactive
+            ? (event: ThreeEvent<PointerEvent>) => {
+                event.stopPropagation();
+                handlers.onMoonPointerEnter(
+                  groupId,
+                  moon.slug,
+                  pointerSample(event),
+                );
+              }
+            : undefined
+        }
+        onPointerOut={
+          interactive ? () => handlers.onMoonPointerLeave(false) : undefined
+        }
+        onClick={
+          interactive
+            ? (event: ThreeEvent<MouseEvent>) => {
+                if (isMarkerTarget(event.nativeEvent.target)) return;
+                event.stopPropagation();
+                handlers.onMoonActivate(groupId, moon.slug, "pointer");
+              }
+            : undefined
+        }
       />
+      <Html
+        position={[0, 0, 0]}
+        center
+        portal={portal}
+        zIndexRange={BODY_ANCHOR_Z_INDEX_RANGE}
+      >
+        <span
+          className={styles.bodyAnchor}
+          data-moon-anchor={moon.slug}
+          aria-hidden="true"
+        />
+      </Html>
       <Html
         position={[0, radius + 0.8, 0]}
         center
@@ -893,13 +988,17 @@ function RepositoryMoon({
 }
 
 /** Exposed for tests: the ring's damped bulge is shared with the camera. */
-export function ringBulge(flex: number, theta: number, activeAngle: number): number {
+export function ringBulge(
+  flex: number,
+  theta: number,
+  activeAngle: number,
+): number {
   return 1 + 0.09 * flex * Math.cos(theta - activeAngle);
 }
 
 /** Exposed for tests: active moons are repository records, not legacy labels. */
 export function repositoryMoonSlugs(
-  group: CapabilityOrbitGroup | undefined
+  group: CapabilityOrbitGroup | undefined,
 ): string[] {
   return group ? group.moons.map((moon) => moon.slug) : [];
 }

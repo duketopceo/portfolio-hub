@@ -71,9 +71,7 @@ vi.mock("./CapabilityScene", async () => {
         onStatusChange((event as CustomEvent<OrbitSceneStatus>).detail);
       };
       const lifecycle = (event: Event) => {
-        onLifecycleChange?.(
-          (event as CustomEvent<SceneFrameLifecycle>).detail,
-        );
+        onLifecycleChange?.((event as CustomEvent<SceneFrameLifecycle>).detail);
       };
       window.addEventListener("u12-scene-ready", ready);
       window.addEventListener("u12-scene-status", status);
@@ -96,6 +94,43 @@ vi.mock("./CapabilityScene", async () => {
         React.createElement(
           "div",
           { key: group.id, "data-mock-group": group.id },
+          // Stand-ins for the R3F raycast targets. Labels stay mounted as
+          // accessible fallbacks; only these bodies drive pointer hover.
+          React.createElement("div", {
+            "data-mock-planet": group.id,
+            onPointerOver: (event: {
+              clientX: number;
+              clientY: number;
+              pointerType: string;
+            }) =>
+              props.onGroupPointerEnter(group.id, {
+                clientX: event.clientX,
+                clientY: event.clientY,
+                pointerType: event.pointerType,
+              }),
+            onClick: () => props.onGroupActivate(group.id, "pointer"),
+          }),
+          props.activeGroupId === group.id
+            ? group.moons.map((moon) =>
+                React.createElement("div", {
+                  key: `${moon.slug}-body`,
+                  "data-mock-moon": moon.slug,
+                  onPointerOver: (event: {
+                    clientX: number;
+                    clientY: number;
+                    pointerType: string;
+                  }) =>
+                    props.onMoonPointerEnter(group.id, moon.slug, {
+                      clientX: event.clientX,
+                      clientY: event.clientY,
+                      pointerType: event.pointerType,
+                    }),
+                  onPointerOut: () => props.onMoonPointerLeave(false),
+                  onClick: () =>
+                    props.onMoonActivate(group.id, moon.slug, "pointer"),
+                }),
+              )
+            : null,
           React.createElement(CapabilityGroupMarker, {
             group,
             interactive: props.interactive,
@@ -231,6 +266,14 @@ describe("CapabilityOrbit", () => {
   const moonMarker = (slug: string) =>
     container.querySelector<HTMLButtonElement>(
       `[data-tree="scene"] [data-orbit-moon="${slug}"]`,
+    );
+  const planetBody = (id: string) =>
+    container.querySelector<HTMLElement>(
+      `[data-tree="scene"] [data-mock-planet="${id}"]`,
+    );
+  const moonBody = (slug: string) =>
+    container.querySelector<HTMLElement>(
+      `[data-tree="scene"] [data-mock-moon="${slug}"]`,
     );
   const preview = () =>
     container.querySelector<HTMLElement>("[data-repository-preview]");
@@ -411,9 +454,7 @@ describe("CapabilityOrbit", () => {
 
   it("leaves non-dossier preview actions without moon-open analytics", async () => {
     const target = dto.groups
-      .flatMap((group) =>
-        group.moons.map((moon) => ({ group, moon })),
-      )
+      .flatMap((group) => group.moons.map((moon) => ({ group, moon })))
       .find(({ moon }) =>
         moon.actions.some((action) => action.kind !== "dossier"),
       );
@@ -500,9 +541,7 @@ describe("CapabilityOrbit", () => {
           instance as IntersectionObserver,
         );
       });
-      await vi.waitFor(() =>
-        expect(groupMarker(firstGroup.id)).not.toBeNull(),
-      );
+      await vi.waitFor(() => expect(groupMarker(firstGroup.id)).not.toBeNull());
     } finally {
       if (original) {
         Object.defineProperty(globalThis, "IntersectionObserver", original);
@@ -548,7 +587,9 @@ describe("CapabilityOrbit", () => {
   it("keeps the complete fallback when the lazy scene fails", async () => {
     sceneControl.autoReady = false;
     sceneControl.fail = true;
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     try {
       await mount(dto, { engage: false });
       await engage();
@@ -820,7 +861,7 @@ describe("CapabilityOrbit", () => {
   it("keeps the pointer group active while crossing non-interactive space", async () => {
     await mount();
     const group = groupMarker(firstGroup.id);
-    await pointer(group, "pointerover");
+    await pointer(planetBody(firstGroup.id), "pointerover");
     expect(group?.getAttribute("aria-expanded")).toBe("true");
     expect(moonMarker(firstGroup.moons[0].slug)).not.toBeNull();
 
@@ -845,10 +886,13 @@ describe("CapabilityOrbit", () => {
     await mount();
     const group = groupMarker(firstGroup.id);
     const slug = firstGroup.moons[0].slug;
-    await pointer(group, "pointerover", { clientX: 120, clientY: 80 });
+    await pointer(planetBody(firstGroup.id), "pointerover", {
+      clientX: 120,
+      clientY: 80,
+    });
     expect(group?.getAttribute("aria-expanded")).toBe("true");
 
-    await pointer(moonMarker(slug), "pointerover", {
+    await pointer(moonBody(slug), "pointerover", {
       clientX: 120,
       clientY: 80,
     });
@@ -858,9 +902,42 @@ describe("CapabilityOrbit", () => {
       clientX: 130,
       clientY: 80,
     });
-    await pointer(moonMarker(slug), "pointerover", {
+    await pointer(moonBody(slug), "pointerover", {
       clientX: 130,
       clientY: 80,
+    });
+    expect(preview()).not.toBeNull();
+  });
+
+  it("uses planet and moon bodies for hover, not marker labels", async () => {
+    await mount();
+    const group = groupMarker(firstGroup.id);
+    const slug = firstGroup.moons[0].slug;
+
+    await pointer(group, "pointerover");
+    expect(group?.getAttribute("aria-expanded")).toBe("false");
+    expect(moonMarker(slug)).toBeNull();
+
+    await pointer(planetBody(firstGroup.id), "pointerover", {
+      clientX: 100,
+      clientY: 100,
+    });
+    expect(group?.getAttribute("aria-expanded")).toBe("true");
+    expect(moonMarker(slug)).not.toBeNull();
+
+    await pointer(moonMarker(slug), "pointerover", {
+      clientX: 140,
+      clientY: 100,
+    });
+    expect(preview()).toBeNull();
+
+    await pointer(document.body, "pointermove", {
+      clientX: 140,
+      clientY: 100,
+    });
+    await pointer(moonBody(slug), "pointerover", {
+      clientX: 140,
+      clientY: 100,
     });
     expect(preview()).not.toBeNull();
   });
@@ -868,14 +945,14 @@ describe("CapabilityOrbit", () => {
   it("keeps pointer and focus independent and never dismisses a pin on leave", async () => {
     await mount();
     await focus(groupMarker(firstGroup.id));
-    await pointer(groupMarker(secondGroup.id), "pointerover");
+    await pointer(planetBody(secondGroup.id), "pointerover");
     expect(document.activeElement).toBe(groupMarker(firstGroup.id));
 
     await activateMoonWithKeyboard(firstGroup.moons[0].slug);
     const pinnedPreview = preview();
     expect(pinnedPreview?.getAttribute("data-preview-pinned")).toBe("true");
 
-    await pointer(groupMarker(secondGroup.id), "pointerover");
+    await pointer(planetBody(secondGroup.id), "pointerover");
     await pointer(sceneTree(), "pointerout", {
       relatedTarget: document.body,
     });
@@ -926,12 +1003,12 @@ describe("CapabilityOrbit", () => {
     });
     await settle();
 
-    await pointer(groupMarker(secondGroup.id), "pointerover");
+    await pointer(planetBody(secondGroup.id), "pointerover");
     expect(moonMarker(secondGroup.moons[0].slug)).toBeNull();
 
     const now = Date.now();
     vi.spyOn(Date, "now").mockReturnValue(now + 900);
-    await pointer(groupMarker(secondGroup.id), "pointerover");
+    await pointer(planetBody(secondGroup.id), "pointerover");
     expect(moonMarker(secondGroup.moons[0].slug)).not.toBeNull();
   });
 

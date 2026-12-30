@@ -3,6 +3,7 @@ import {
   framePolicy,
   isNamedSoftwareRenderer,
   planetQuality,
+  sceneDprCap,
   shouldSkipScene,
   shouldUseShader,
 } from "./render-capability";
@@ -110,5 +111,12 @@ describe("isNamedSoftwareRenderer", () => {
     expect(isNamedSoftwareRenderer("ANGLE (Mesa, Apple M1 Max (G13C C0), OpenGL ES 3.2)")).toBe(false);
     expect(isNamedSoftwareRenderer(null)).toBe(false);
     expect(isNamedSoftwareRenderer("")).toBe(false);
+  });
+});
+
+describe("sceneDprCap", () => {
+  it("caps lite at CSS resolution and full at a light supersample", () => {
+    expect(sceneDprCap("lite")).toEqual([1, 1]);
+    expect(sceneDprCap("full")).toEqual([1, 1.25]);
   });
 });

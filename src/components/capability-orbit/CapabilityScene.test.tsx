@@ -52,8 +52,25 @@ vi.mock("@react-three/drei", () => ({
 }));
 
 vi.mock("@/components/scene/SceneFrame", () => ({
-  default: ({ children }: { children: ReactNode }) => (
-    <div data-scene-frame="">{children}</div>
+  default: ({
+    children,
+    dpr,
+    preserveDrawingBuffer,
+    powerPreference,
+  }: {
+    children: ReactNode;
+    dpr?: [number, number];
+    preserveDrawingBuffer?: boolean;
+    powerPreference?: string;
+  }) => (
+    <div
+      data-scene-frame=""
+      data-dpr={String(dpr)}
+      data-preserve-drawing-buffer={String(preserveDrawingBuffer)}
+      data-power-preference={powerPreference}
+    >
+      {children}
+    </div>
   ),
   useSceneOverlay: () => sceneMocks.overlay,
 }));
@@ -115,7 +132,7 @@ function visual(seed: number): SceneBodyVisual {
 
 function makeMoon(
   groupId: CapabilityId,
-  index: number
+  index: number,
 ): CapabilityOrbitRepository {
   const slug = `${groupId}-repo-${index}`;
   return {
@@ -169,9 +186,7 @@ function renderScene(overrides: Partial<CapabilitySceneProps> = {}) {
     ...overrides,
   };
   const host = document.createElement("div");
-  host.innerHTML = renderToString(
-    <CapabilityScene {...props} />
-  );
+  host.innerHTML = renderToString(<CapabilityScene {...props} />);
   return { host, groups };
 }
 
@@ -194,29 +209,28 @@ describe("CapabilityScene", () => {
 
     expect(host.querySelectorAll("[data-planet]")).toHaveLength(7);
     const surfaces = [...host.querySelectorAll("[data-planet]")].map((node) =>
-      node.getAttribute("data-surface")
+      node.getAttribute("data-surface"),
     );
     expect(new Set(surfaces).size).toBe(7);
     expect(host.querySelectorAll("[data-orbit-group]")).toHaveLength(7);
     expect(host.querySelectorAll("[data-orbit-moon]")).toHaveLength(2);
     expect(
       [...host.querySelectorAll("[data-orbit-moon]")].map((node) =>
-        node.getAttribute("data-orbit-moon")
-      )
+        node.getAttribute("data-orbit-moon"),
+      ),
     ).toEqual(active.moons.map((moon) => moon.slug));
     expect(
-      host.querySelector("[data-orbit-moon]")?.getAttribute("aria-expanded")
+      host.querySelector("[data-orbit-moon]")?.getAttribute("aria-expanded"),
     ).toBe("true");
     expect(
-      host
-        .querySelectorAll('[data-orbit-group][aria-expanded="true"]')
+      host.querySelectorAll('[data-orbit-group][aria-expanded="true"]'),
     ).toHaveLength(1);
-    expect(
-      host.querySelector('[data-orbit-group][aria-expanded="true"]')
-    ).toBe(host.querySelector(`[data-orbit-group="${active.id}"]`));
+    expect(host.querySelector('[data-orbit-group][aria-expanded="true"]')).toBe(
+      host.querySelector(`[data-orbit-group="${active.id}"]`),
+    );
   });
 
-  it("anchors both group and moon markers in the sibling overlay portal", () => {
+  it("anchors labels and body centers in the sibling overlay portal", () => {
     const groups = makeGroups();
     renderScene({
       groups,
@@ -224,13 +238,13 @@ describe("CapabilityScene", () => {
       rovingGroupId: groups[1].id,
     });
 
-    expect(sceneMocks.portals).toHaveLength(16);
+    expect(sceneMocks.portals).toHaveLength(18);
     for (const portal of sceneMocks.portals) {
       expect(portal?.current).toBe(sceneMocks.overlay);
     }
   });
 
-  it("gives every planet a hotspot and dims only inactive group labels", () => {
+  it("anchors planet and moon bodies with no hotspot boxes and dims inactive labels", () => {
     const groups = makeGroups();
     const active = groups[2];
     const { host } = renderScene({
@@ -239,30 +253,53 @@ describe("CapabilityScene", () => {
       rovingGroupId: active.id,
     });
 
-    const hotspots = [...host.querySelectorAll("[data-planet-hotspot]")];
-    expect(hotspots).toHaveLength(7);
-    expect(hotspots.map((node) => node.getAttribute("data-planet-hotspot"))).toEqual(
-      groups.map((group) => group.id)
-    );
-    expect(hotspots.every((node) => node.getAttribute("aria-hidden") === "true")).toBe(true);
+    expect(host.querySelector("[data-planet-hotspot]")).toBeNull();
+    const hitArea = host.querySelector("[data-orbit-hit-area]");
+    expect(hitArea?.getAttribute("aria-hidden")).toBe("true");
+    expect(
+      host.querySelector("[data-scene-frame]")?.previousElementSibling,
+    ).toBe(hitArea);
+
+    const planetAnchors = [...host.querySelectorAll("[data-planet-anchor]")];
+    expect(planetAnchors).toHaveLength(7);
+    expect(
+      planetAnchors.map((node) => node.getAttribute("data-planet-anchor")),
+    ).toEqual(groups.map((group) => group.id));
+    expect(
+      planetAnchors.every(
+        (node) => node.getAttribute("aria-hidden") === "true",
+      ),
+    ).toBe(true);
+
+    const moonAnchors = [...host.querySelectorAll("[data-moon-anchor]")];
+    expect(
+      moonAnchors.map((node) => node.getAttribute("data-moon-anchor")),
+    ).toEqual(active.moons.map((moon) => moon.slug));
+    expect(
+      moonAnchors.every((node) => node.getAttribute("aria-hidden") === "true"),
+    ).toBe(true);
 
     const groupMarkers = [
       ...host.querySelectorAll('[data-marker-anchor^="group:"]'),
     ];
     expect(groupMarkers).toHaveLength(7);
     const dimmed = groupMarkers.filter(
-      (node) => node.getAttribute("data-marker-dimmed") === "true"
+      (node) => node.getAttribute("data-marker-dimmed") === "true",
     );
     expect(dimmed).toHaveLength(6);
     const visible = groupMarkers.find(
-      (node) => node.getAttribute("data-marker-dimmed") !== "true"
+      (node) => node.getAttribute("data-marker-dimmed") !== "true",
     );
-    expect(visible?.querySelector("[data-orbit-group]")?.getAttribute("data-orbit-group")).toBe(
-      active.id
-    );
+    expect(
+      visible
+        ?.querySelector("[data-orbit-group]")
+        ?.getAttribute("data-orbit-group"),
+    ).toBe(active.id);
     expect(host.querySelectorAll("[data-orbit-moon]")).toHaveLength(2);
     expect(
-      host.querySelector('[data-marker-anchor^="repository:"]')?.getAttribute("data-marker-dimmed")
+      host
+        .querySelector('[data-marker-anchor^="repository:"]')
+        ?.getAttribute("data-marker-dimmed"),
     ).toBeNull();
   });
 
@@ -270,7 +307,7 @@ describe("CapabilityScene", () => {
     const { host } = renderScene({ motionPaused: true });
     expect(sceneMocks.frameRegistrations).toBe(1);
     const speeds = [...host.querySelectorAll("[data-rotation-speed]")].map(
-      (node) => Number(node.getAttribute("data-rotation-speed"))
+      (node) => Number(node.getAttribute("data-rotation-speed")),
     );
     expect(speeds).toHaveLength(7);
     expect(speeds.every((speed) => speed === 0)).toBe(true);
@@ -279,7 +316,7 @@ describe("CapabilityScene", () => {
   it("composes U4 primitives and DTO moons without the legacy scene", () => {
     const source = readFileSync(
       "src/components/capability-orbit/CapabilityScene.tsx",
-      "utf8"
+      "utf8",
     )
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/.*$/gm, "");
@@ -297,7 +334,7 @@ describe("CapabilityScene", () => {
     expect(ringBulge(1, 0.1, 0.1)).toBeGreaterThan(1);
     expect(ringBulge(1, Math.PI + 0.1, 0.1)).toBeLessThan(1);
     expect(repositoryMoonSlugs(groups[2])).toEqual(
-      groups[2].moons.map((moon) => moon.slug)
+      groups[2].moons.map((moon) => moon.slug),
     );
     expect(repositoryMoonSlugs(undefined)).toEqual([]);
   });
@@ -310,7 +347,7 @@ describe("CapabilityScene", () => {
       groups.map((group) => ({ ...group, moons: [] })),
       12,
       6,
-      1440
+      1440,
     );
 
     expect(first).toEqual(second);
@@ -322,15 +359,45 @@ describe("CapabilityScene", () => {
 
   it("resolves measured 320px clusters and active moons into clear lanes", () => {
     const boxes: MarkerLaneBox[] = [
-      { key: "group:evals-routing", top: 392, left: 130, width: 65, height: 44 },
-      { key: "group:retrieval-memory", top: 400, left: 184, width: 82, height: 44 },
-      { key: "group:agents-computer-use", top: 480, left: 170, width: 75, height: 44 },
-      { key: "group:desktop-devtools", top: 488, left: 129, width: 89, height: 44 },
+      {
+        key: "group:evals-routing",
+        top: 392,
+        left: 130,
+        width: 65,
+        height: 44,
+      },
+      {
+        key: "group:retrieval-memory",
+        top: 400,
+        left: 184,
+        width: 82,
+        height: 44,
+      },
+      {
+        key: "group:agents-computer-use",
+        top: 480,
+        left: 170,
+        width: 75,
+        height: 44,
+      },
+      {
+        key: "group:desktop-devtools",
+        top: 488,
+        left: 129,
+        width: 89,
+        height: 44,
+      },
       { key: "group:platforms-web", top: 489, left: 96, width: 90, height: 44 },
       { key: "group:mobile-apps", top: 480, left: 46, width: 74, height: 44 },
       { key: "group:hardware-sim", top: 410, left: 91, width: 90, height: 44 },
       { key: "repository:argus", top: 398, left: 141, width: 128, height: 44 },
-      { key: "repository:orchestral", top: 474, left: 155, width: 157, height: 44 },
+      {
+        key: "repository:orchestral",
+        top: 474,
+        left: 155,
+        width: 157,
+        height: 44,
+      },
     ];
     const offsets = markerCollisionLanes(boxes, 704);
     const rects = boxes.map((box) => ({
@@ -361,10 +428,28 @@ describe("CapabilityScene", () => {
 
   it("locks the pointed group label while placing new moon labels around it", () => {
     const boxes: MarkerLaneBox[] = [
-      { key: "group:evals-routing", top: 200, left: 120, width: 126, height: 44 },
-      { key: "group:retrieval-memory", top: 200, left: 120, width: 150, height: 44 },
+      {
+        key: "group:evals-routing",
+        top: 200,
+        left: 120,
+        width: 126,
+        height: 44,
+      },
+      {
+        key: "group:retrieval-memory",
+        top: 200,
+        left: 120,
+        width: 150,
+        height: 44,
+      },
       { key: "repository:argus", top: 200, left: 120, width: 133, height: 44 },
-      { key: "repository:orchestral", top: 196, left: 120, width: 163, height: 44 },
+      {
+        key: "repository:orchestral",
+        top: 196,
+        left: 120,
+        width: 163,
+        height: 44,
+      },
     ];
     const offsets = markerCollisionLanes(boxes, 640, 4, {
       locked: { "group:evals-routing": -36 },
@@ -447,23 +532,170 @@ describe("CapabilityScene", () => {
     }
     const sorted = [...rects].sort((a, b) => a.top - b.top);
     for (let index = 1; index < sorted.length; index += 1) {
-      expect(sorted[index].top).toBeGreaterThanOrEqual(sorted[index - 1].bottom);
+      expect(sorted[index].top).toBeGreaterThanOrEqual(
+        sorted[index - 1].bottom,
+      );
+    }
+  });
+
+  it("keeps the seven idle landscape labels inside a short stage", () => {
+    const boxes: MarkerLaneBox[] = [
+      {
+        key: "group:evals-routing",
+        top: 45.7,
+        left: 388.5,
+        width: 72.7,
+        height: 45,
+      },
+      {
+        key: "group:retrieval-memory",
+        top: 58.9,
+        left: 499.9,
+        width: 92.7,
+        height: 45,
+      },
+      {
+        key: "group:agents-computer-use",
+        top: 158.6,
+        left: 536.3,
+        width: 85,
+        height: 45,
+      },
+      {
+        key: "group:desktop-devtools",
+        top: 194.5,
+        left: 443.2,
+        width: 100.5,
+        height: 45,
+      },
+      {
+        key: "group:platforms-web",
+        top: 196.5,
+        left: 289.4,
+        width: 103.1,
+        height: 45,
+      },
+      {
+        key: "group:mobile-apps",
+        top: 156.3,
+        left: 225.8,
+        width: 82.6,
+        height: 45,
+      },
+      {
+        key: "group:hardware-sim",
+        top: 58.7,
+        left: 253.8,
+        width: 103,
+        height: 45,
+      },
+    ];
+    const offsets = markerCollisionLanes(boxes, 281, 4);
+    const rects = boxes.map((box) => ({
+      key: box.key,
+      left: box.left,
+      right: box.left + box.width,
+      top: box.top + (offsets.get(box.key) ?? 0),
+      bottom: box.top + (offsets.get(box.key) ?? 0) + box.height,
+    }));
+
+    for (const rect of rects) {
+      expect(rect.top, rect.key).toBeGreaterThanOrEqual(8);
+      expect(rect.bottom, rect.key).toBeLessThanOrEqual(281 - 8);
+    }
+    for (let index = 0; index < rects.length; index += 1) {
+      for (let other = index + 1; other < rects.length; other += 1) {
+        const a = rects[index];
+        const b = rects[other];
+        const intersects =
+          a.left < b.right &&
+          a.right > b.left &&
+          a.top < b.bottom &&
+          a.bottom > b.top;
+        expect(intersects, `${a.key} overlaps ${b.key}`).toBe(false);
+      }
     }
   });
 
   it("keeps the measured 390px Escape cluster inside the stage", () => {
     const boxes: MarkerLaneBox[] = [
-      { key: "group:evals-routing", top: 303.5, left: 129.4, width: 65.3, height: 44 },
-      { key: "group:retrieval-memory", top: 333.0, left: 186.2, width: 82, height: 44 },
-      { key: "group:agents-computer-use", top: 420.5, left: 147.4, width: 75.4, height: 44 },
-      { key: "group:desktop-devtools", top: 423.3, left: 102.3, width: 89, height: 44 },
-      { key: "group:platforms-web", top: 424.0, left: 81.7, width: 90.2, height: 44 },
-      { key: "group:mobile-apps", top: 412.4, left: 29.5, width: 73.8, height: 44 },
-      { key: "group:hardware-sim", top: 334.9, left: 75, width: 90.2, height: 44 },
-      { key: "repository:orchestral", top: 306.8, left: 65.6, width: 157.4, height: 44 },
-      { key: "repository:argus", top: 297.0, left: 84, width: 127.8, height: 44 },
-      { key: "repository:openrouter", top: 304.1, left: 117.2, width: 147.9, height: 44 },
-      { key: "repository:openrouter-usage", top: 306.7, left: 67.7, width: 143.8, height: 44 },
+      {
+        key: "group:evals-routing",
+        top: 303.5,
+        left: 129.4,
+        width: 65.3,
+        height: 44,
+      },
+      {
+        key: "group:retrieval-memory",
+        top: 333.0,
+        left: 186.2,
+        width: 82,
+        height: 44,
+      },
+      {
+        key: "group:agents-computer-use",
+        top: 420.5,
+        left: 147.4,
+        width: 75.4,
+        height: 44,
+      },
+      {
+        key: "group:desktop-devtools",
+        top: 423.3,
+        left: 102.3,
+        width: 89,
+        height: 44,
+      },
+      {
+        key: "group:platforms-web",
+        top: 424.0,
+        left: 81.7,
+        width: 90.2,
+        height: 44,
+      },
+      {
+        key: "group:mobile-apps",
+        top: 412.4,
+        left: 29.5,
+        width: 73.8,
+        height: 44,
+      },
+      {
+        key: "group:hardware-sim",
+        top: 334.9,
+        left: 75,
+        width: 90.2,
+        height: 44,
+      },
+      {
+        key: "repository:orchestral",
+        top: 306.8,
+        left: 65.6,
+        width: 157.4,
+        height: 44,
+      },
+      {
+        key: "repository:argus",
+        top: 297.0,
+        left: 84,
+        width: 127.8,
+        height: 44,
+      },
+      {
+        key: "repository:openrouter",
+        top: 304.1,
+        left: 117.2,
+        width: 147.9,
+        height: 44,
+      },
+      {
+        key: "repository:openrouter-usage",
+        top: 306.7,
+        left: 67.7,
+        width: 143.8,
+        height: 44,
+      },
     ];
     const offsets = markerCollisionLanes(boxes, 704);
     for (const box of boxes) {
@@ -471,5 +703,27 @@ describe("CapabilityScene", () => {
       expect(top, box.key).toBeGreaterThanOrEqual(8);
       expect(top + box.height, box.key).toBeLessThanOrEqual(704 - 8);
     }
+  });
+});
+describe("CapabilityScene renderer policy", () => {
+  beforeEach(() => {
+    sceneMocks.portals = [];
+    sceneMocks.frameRegistrations = 0;
+  });
+
+  it("gives the lite tier a 1x buffer, no readback copy, and low-power GPU", () => {
+    const { host } = renderScene({ quality: "lite" });
+    const frame = host.querySelector("[data-scene-frame]");
+    expect(frame?.getAttribute("data-dpr")).toBe("1,1");
+    expect(frame?.getAttribute("data-preserve-drawing-buffer")).toBe("false");
+    expect(frame?.getAttribute("data-power-preference")).toBe("low-power");
+  });
+
+  it("gives the full tier a capped supersample and default GPU choice", () => {
+    const { host } = renderScene({ quality: "full" });
+    const frame = host.querySelector("[data-scene-frame]");
+    expect(frame?.getAttribute("data-dpr")).toBe("1,1.25");
+    expect(frame?.getAttribute("data-preserve-drawing-buffer")).toBe("false");
+    expect(frame?.getAttribute("data-power-preference")).toBe("default");
   });
 });

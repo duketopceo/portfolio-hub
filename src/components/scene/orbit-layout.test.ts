@@ -8,6 +8,10 @@ import {
   moonOffset,
   orbitLayout,
   orbitRadiiRem,
+  ringSegmentsFor,
+  settleRingFlex,
+  shouldRewriteRing,
+  shouldRewriteRingGeometry,
   slotsOverlap,
 } from "./orbit-layout";
 
@@ -135,5 +139,50 @@ describe("damped targets", () => {
     expect(next[0]).toBeLessThan(10);
     expect(next[1]).toBeLessThan(4);
     expect(next[2]).toBeLessThan(2);
+  });
+});
+
+describe("ring geometry updates", () => {
+  it("settles the focus tail to exactly zero", () => {
+    expect(settleRingFlex(0.0004)).toBe(0);
+    expect(settleRingFlex(-0.0004)).toBe(0);
+    expect(settleRingFlex(0.01)).toBe(0.01);
+  });
+
+  it("rewrites only when shape, radius, or a flexed angle changes", () => {
+    const rest = { flex: 0, activeAngle: 0, radiusX: 12, radiusZ: 8 };
+    expect(shouldRewriteRing(null, rest)).toBe(true);
+    expect(shouldRewriteRing(rest, { ...rest })).toBe(false);
+    expect(
+      shouldRewriteRing(rest, { ...rest, activeAngle: 1.2 })
+    ).toBe(false);
+    expect(shouldRewriteRing(rest, { ...rest, radiusX: 13 })).toBe(true);
+    expect(shouldRewriteRing(rest, { ...rest, flex: 0.2 })).toBe(true);
+    const flexed = { flex: 0.2, activeAngle: 1.2, radiusX: 12, radiusZ: 8 };
+    expect(
+      shouldRewriteRing(flexed, { ...flexed, activeAngle: 2.1 })
+    ).toBe(true);
+    expect(shouldRewriteRing(flexed, { ...flexed })).toBe(false);
+    expect(shouldRewriteRing(flexed, rest)).toBe(true);
+  });
+
+  it("rewrites the same ring shape when its geometry buffer is replaced", () => {
+    const rest = { flex: 0, activeAngle: 0, radiusX: 12, radiusZ: 8 };
+    const firstGeometry = { id: "full" };
+    const replacementGeometry = { id: "lite" };
+    const cached = { geometry: firstGeometry, shape: rest };
+
+    expect(shouldRewriteRingGeometry(null, firstGeometry, rest)).toBe(true);
+    expect(shouldRewriteRingGeometry(cached, firstGeometry, { ...rest })).toBe(
+      false
+    );
+    expect(
+      shouldRewriteRingGeometry(cached, replacementGeometry, { ...rest })
+    ).toBe(true);
+  });
+
+  it("uses fewer ring segments for the lite tier", () => {
+    expect(ringSegmentsFor("full")).toBe(160);
+    expect(ringSegmentsFor("lite")).toBe(96);
   });
 });

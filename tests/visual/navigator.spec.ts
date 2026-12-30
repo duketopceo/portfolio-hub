@@ -62,6 +62,123 @@ async function expectLiveScene(page: Page) {
   await expect(page.locator("[data-orbit-group]")).toHaveCount(7);
 }
 
+interface CanvasContributionSample {
+  width: number;
+  height: number;
+  changed: number;
+  lit: number;
+  distinct: number;
+}
+
+/**
+ * Compare the canvas clip with and without the canvas composited. DOM labels
+ * and page background cancel out; only visible WebGL output remains. Keeping
+ * the canvas hidden for both captures is the negative control and must fail.
+ */
+async function sampleCanvasContribution(
+  page: Page,
+  canvas: Locator,
+  keepHidden = false,
+): Promise<CanvasContributionSample> {
+  const previousOpacity = await canvas.evaluate(
+    (node) => (node as HTMLElement).style.opacity,
+  );
+  // Freeze the moving page behind the canvas so only WebGL output differs.
+  const isolation = await page.addStyleTag({
+    content: `
+      .cosmic-bg,
+      [data-capability-orbit] .scene-overlay {
+        visibility: hidden !important;
+      }
+      html,
+      body {
+        background: #000 !important;
+      }
+    `,
+  });
+  try {
+    await canvas.evaluate((node) => {
+      (node as HTMLElement).style.opacity = "0";
+    });
+    const baseline = (await canvas.screenshot()).toString("base64");
+    if (!keepHidden) {
+      await canvas.evaluate((node, value) => {
+        (node as HTMLElement).style.opacity = value;
+      }, previousOpacity);
+    }
+    const current = (await canvas.screenshot()).toString("base64");
+    return await page.evaluate(
+      async ({ baseline, current }) => {
+        const decode = async (encoded: string) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${encoded}`;
+          await image.decode();
+          const surface = document.createElement("canvas");
+          surface.width = image.naturalWidth;
+          surface.height = image.naturalHeight;
+          const context = surface.getContext("2d");
+          if (!context) return null;
+          context.drawImage(image, 0, 0);
+          return {
+            width: surface.width,
+            height: surface.height,
+            pixels: context.getImageData(0, 0, surface.width, surface.height)
+              .data,
+          };
+        };
+        const [hidden, visible] = await Promise.all([
+          decode(baseline),
+          decode(current),
+        ]);
+        if (
+          !hidden ||
+          !visible ||
+          hidden.width !== visible.width ||
+          hidden.height !== visible.height
+        ) {
+          return { width: 0, height: 0, changed: 0, lit: 0, distinct: 0 };
+        }
+        let changed = 0;
+        let lit = 0;
+        const colors = new Set<number>();
+        for (let index = 0; index < hidden.pixels.length; index += 4 * 97) {
+          const red = hidden.pixels[index];
+          const green = hidden.pixels[index + 1];
+          const blue = hidden.pixels[index + 2];
+          const visibleRed = visible.pixels[index];
+          const visibleGreen = visible.pixels[index + 1];
+          const visibleBlue = visible.pixels[index + 2];
+          const delta =
+            Math.abs(visibleRed - red) +
+            Math.abs(visibleGreen - green) +
+            Math.abs(visibleBlue - blue);
+          if (delta <= 12) continue;
+          changed += 1;
+          if (visibleRed + visibleGreen + visibleBlue > 30) lit += 1;
+          colors.add(
+            ((visibleRed >> 3) << 10) |
+              ((visibleGreen >> 3) << 5) |
+              (visibleBlue >> 3),
+          );
+        }
+        return {
+          width: hidden.width,
+          height: hidden.height,
+          changed,
+          lit,
+          distinct: colors.size,
+        };
+      },
+      { baseline, current },
+    );
+  } finally {
+    await canvas.evaluate((node, value) => {
+      (node as HTMLElement).style.opacity = value;
+    }, previousOpacity);
+    await isolation.evaluate((node) => (node as HTMLElement).remove());
+  }
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(
     () =>
@@ -109,7 +226,7 @@ async function expectTargetSize(locator: Locator) {
   expect(box.height).toBeGreaterThanOrEqual(44);
 }
 
-async function expectSettledMarker(locator: Locator) {
+async function expectSettledBox(locator: Locator) {
   let previous = await locator.boundingBox();
   await expect
     .poll(
@@ -126,14 +243,37 @@ async function expectSettledMarker(locator: Locator) {
     .toBeLessThan(0.5);
 }
 
+async function anchorCenter(page: Page, selector: string) {
+  const anchor = page.locator(selector);
+  await expect(anchor).toHaveCount(1);
+  const box = await anchor.boundingBox();
+  if (!box) throw new Error(`missing anchor bounds for ${selector}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 /**
- * Software GL updates Drei markers at 10 fps, so a sampled coordinate can go
- * stale while the pointer is in flight. Re-target until the preview appears.
+ * Software GL updates Three.js bodies at 10 fps, so a sampled coordinate can
+ * go stale between frames. Re-target the rendered surface until the state
+ * driven by its raycast hit settles.
  */
-async function hoverUntilPreview(page: Page, moon: Locator) {
+async function hoverPlanet(page: Page, groupId: string) {
+  const group = page.locator(`[data-orbit-group="${groupId}"]`);
+  await expect(async () => {
+    const point = await anchorCenter(page, `[data-planet-anchor="${groupId}"]`);
+    await page.mouse.move(point.x, point.y);
+    await expect(group).toHaveAttribute("aria-expanded", "true", {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
+  return group;
+}
+
+async function hoverUntilPreview(page: Page, slug: string) {
   const preview = page.locator("[data-repository-preview]");
   await expect(async () => {
-    await moon.hover({ force: true });
+    const point = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
+    await page.mouse.move(point.x - 1, point.y);
+    await page.mouse.move(point.x, point.y);
     await expect(preview).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   return preview;
@@ -364,95 +504,67 @@ test.describe("Capability navigator acceptance", () => {
       .toBe(true);
   });
 
-  test("renders nonblank WebGL pixels from the real navigator canvas", async ({
+  test("renders nonblank WebGL pixels without preserving the drawing buffer", async ({
     page,
   }) => {
     await openNavigator(page);
     await expectLiveScene(page);
     const canvas = page.locator("[data-capability-orbit] canvas");
 
-    await expect
-      .poll(
-        async () =>
-          canvas.evaluate((node: HTMLCanvasElement) => {
-            const gl =
-              node.getContext("webgl2") ??
-              (node.getContext("webgl") as WebGLRenderingContext | null);
-            if (!gl) {
-              return {
-                supported: false,
-                width: 0,
-                height: 0,
-                nonTransparent: 0,
-                distinct: 0,
-              };
-            }
-            const width = gl.drawingBufferWidth;
-            const height = gl.drawingBufferHeight;
-            const pixels = new Uint8Array(width * height * 4);
-            gl.readPixels(
-              0,
-              0,
-              width,
-              height,
-              gl.RGBA,
-              gl.UNSIGNED_BYTE,
-              pixels,
-            );
-            let nonTransparent = 0;
-            const colors = new Set<number>();
-            for (let index = 0; index < pixels.length; index += 4 * 97) {
-              const red = pixels[index];
-              const green = pixels[index + 1];
-              const blue = pixels[index + 2];
-              const alpha = pixels[index + 3];
-              if (alpha > 0) nonTransparent += 1;
-              colors.add((red << 16) | (green << 8) | blue | (alpha << 24));
-            }
-            return {
-              supported: true,
-              width,
-              height,
-              nonTransparent,
-              distinct: colors.size,
-            };
-          }),
-        { timeout: 20_000 },
-      )
-      .toMatchObject({
-        supported: true,
-        width: expect.any(Number),
-        height: expect.any(Number),
-        nonTransparent: expect.any(Number),
-        distinct: expect.any(Number),
-      });
-
-    const sample = await canvas.evaluate((node: HTMLCanvasElement) => {
+    const context = await canvas.evaluate((node: HTMLCanvasElement) => {
       const gl =
         node.getContext("webgl2") ??
         (node.getContext("webgl") as WebGLRenderingContext | null);
-      if (!gl) return { width: 0, height: 0, nonTransparent: 0, distinct: 0 };
-      const width = gl.drawingBufferWidth;
-      const height = gl.drawingBufferHeight;
-      const pixels = new Uint8Array(width * height * 4);
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      let nonTransparent = 0;
-      const colors = new Set<number>();
-      for (let index = 0; index < pixels.length; index += 4 * 97) {
-        if (pixels[index + 3] > 0) nonTransparent += 1;
-        colors.add(
-          (pixels[index] << 16) |
-            (pixels[index + 1] << 8) |
-            pixels[index + 2] |
-            (pixels[index + 3] << 24),
-        );
-      }
-      return { width, height, nonTransparent, distinct: colors.size };
+      if (!gl) return null;
+      return {
+        width: gl.drawingBufferWidth,
+        height: gl.drawingBufferHeight,
+        preserveDrawingBuffer: gl.getContextAttributes()?.preserveDrawingBuffer,
+      };
     });
+    expect(context).not.toBeNull();
+    expect(context?.width).toBeGreaterThan(0);
+    expect(context?.height).toBeGreaterThan(0);
+    expect(context?.preserveDrawingBuffer).toBe(false);
+
+    // With preserveDrawingBuffer off, readPixels after compositing is empty.
+    // Compare the composited canvas against a hidden-canvas control instead:
+    // DOM labels and page background cancel out, leaving only WebGL output.
+    let sample: CanvasContributionSample = {
+      width: 0,
+      height: 0,
+      changed: 0,
+      lit: 0,
+      distinct: 0,
+    };
+    await expect
+      .poll(
+        async () => {
+          sample = await sampleCanvasContribution(page, canvas);
+          return (
+            sample.width > 0 &&
+            sample.height > 0 &&
+            sample.changed > 0 &&
+            sample.lit > 0 &&
+            sample.distinct > 1
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+
     expect(sample.width).toBeGreaterThan(0);
     expect(sample.height).toBeGreaterThan(0);
-    expect(sample.nonTransparent).toBeGreaterThan(0);
+    expect(sample.changed).toBeGreaterThan(0);
+    expect(sample.lit).toBeGreaterThan(0);
     expect(sample.distinct).toBeGreaterThan(1);
+
+    const hiddenControl = await sampleCanvasContribution(page, canvas, true);
+    expect(hiddenControl).toMatchObject({
+      width: sample.width,
+      height: sample.height,
+      changed: 0,
+    });
   });
 
   test("keeps keyboard focus when the lazy scene takes over", async ({
@@ -465,8 +577,7 @@ test.describe("Capability navigator acceptance", () => {
     for (let index = 0; index < 40; index += 1) {
       await page.keyboard.press("Tab");
       focusKey = await page.evaluate(
-        () =>
-          document.activeElement?.getAttribute("data-focus-key") ?? null,
+        () => document.activeElement?.getAttribute("data-focus-key") ?? null,
       );
       if (focusKey?.startsWith("group:")) break;
     }
@@ -536,52 +647,25 @@ test.describe("Capability navigator acceptance", () => {
     // to stop before capturing the pointer target.
     await page.waitForTimeout(1_000);
 
-    const group = page.locator('[data-orbit-group="evals-routing"]');
-    await expect(group).toBeVisible();
-    await expectSettledMarker(group);
-    const before = await group.boundingBox();
-    expect(before).not.toBeNull();
-    if (!before) return;
-
-    await group.hover({ force: true });
+    await expect(page.locator("[data-planet-hotspot]")).toHaveCount(0);
+    const group = await hoverPlanet(page, "evals-routing");
     await expect(group).toHaveAttribute("aria-expanded", "true");
     await page.waitForTimeout(800);
-    await expectSettledMarker(group);
-
-    const after = await group.boundingBox();
-    expect(after).not.toBeNull();
-    if (!after) return;
+    await expectSettledBox(
+      page.locator(`[data-planet-anchor="evals-routing"]`),
+    );
 
     await page.waitForTimeout(500);
     await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
 
-    // The pointer stayed at the group's resting center while focus zoomed in.
-    // It must still resolve to the same planet, not a revealed moon underneath.
-    const centerX = before.x + before.width / 2;
-    const centerY = before.y + before.height / 2;
-    const target = await page.evaluate(
-      ({ x, y }) => {
-        const element = document.elementFromPoint(x, y);
-        return (
-          element
-            ?.closest("[data-orbit-group]")
-            ?.getAttribute("data-orbit-group") ??
-          element
-            ?.closest("[data-planet-hotspot]")
-            ?.getAttribute("data-planet-hotspot") ??
-          element
-            ?.closest("[data-orbit-moon]")
-            ?.getAttribute("data-orbit-moon") ??
-          null
-        );
-      },
-      { x: centerX, y: centerY },
-    );
-    expect(target).toBe("evals-routing");
-
+    // The pointer stayed on the planet center while focus zoomed in. A
+    // stationary pointer must not trigger a revealed moon underneath it.
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await hoverUntilPreview(page, moon);
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
+    await hoverUntilPreview(page, slug);
     await expectPreviewContainedInStage(page, "1300px group hover preview");
   });
 
@@ -592,54 +676,99 @@ test.describe("Capability navigator acceptance", () => {
     await expectLiveScene(page);
 
     await page.getByRole("button", { name: "Pause motion" }).click();
-    const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
-    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await hoverPlanet(page, "evals-routing");
 
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
 
     // Camera/rig damping keeps moving markers briefly after activation. Wait
     // for the moon's path to settle before sampling its center.
-    await expectSettledMarker(moon);
+    await expectSettledBox(moon);
 
-    const groupBox = await group.boundingBox();
-    const moonBox = await moon.boundingBox();
-    expect(groupBox).not.toBeNull();
-    expect(moonBox).not.toBeNull();
-    if (!groupBox || !moonBox) return;
+    const planetPoint = await anchorCenter(
+      page,
+      `[data-planet-anchor="evals-routing"]`,
+    );
+    const moonPoint = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
 
     // The moon's orbit can sit far from its planet. Travel through the empty
     // stage between them; the moon must stay mounted until the pointer arrives.
-    await page.mouse.move(
-      groupBox.x + groupBox.width / 2,
-      groupBox.y + groupBox.height / 2,
-    );
-    await page.mouse.move(
-      moonBox.x + moonBox.width / 2,
-      moonBox.y + moonBox.height / 2,
-      { steps: 30 },
-    );
+    await page.mouse.move(planetPoint.x, planetPoint.y);
+    await page.mouse.move(moonPoint.x, moonPoint.y, { steps: 30 });
 
     await expect(moon).toBeVisible();
-    await hoverUntilPreview(page, moon);
+    await hoverUntilPreview(page, slug);
   });
 
-  test("pins a hovered moon without the preview intercepting the click", async ({
+  test("hovering marker labels does not replace the rendered body targets", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+    await page.getByRole("button", { name: "Pause motion" }).click();
+
+    const groupId = "hardware-sim";
+    const group = page.locator(`[data-orbit-group="${groupId}"]`);
+    await expectSettledBox(group);
+    const labelBox = await group.boundingBox();
+    expect(labelBox).not.toBeNull();
+    if (!labelBox) return;
+
+    await page.mouse.move(
+      labelBox.x + labelBox.width / 2,
+      labelBox.y + labelBox.height / 2,
+    );
+    await page.waitForTimeout(300);
+    await expect(group).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
+
+    await hoverPlanet(page, groupId);
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
+    await expectSettledBox(moon);
+    const moonLabelBox = await moon.boundingBox();
+    expect(moonLabelBox).not.toBeNull();
+    if (!moonLabelBox) return;
+
+    await page.mouse.move(
+      moonLabelBox.x + moonLabelBox.width / 2,
+      moonLabelBox.y + moonLabelBox.height / 2,
+    );
+    await page.waitForTimeout(300);
+    await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
+
+    await hoverUntilPreview(page, slug);
+    await expect(page.locator("[data-repository-preview]")).toBeVisible();
+  });
+
+  test("pins a hovered moon by clicking its rendered body", async ({
     page,
   }) => {
     await openNavigator(page);
     await expectLiveScene(page);
 
-    const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
+    await hoverPlanet(page, "evals-routing");
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await expectSettledMarker(moon);
-    const preview = await hoverUntilPreview(page, moon);
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
+    await expectSettledBox(moon);
+    const preview = await hoverUntilPreview(page, slug);
 
     await expect(async () => {
-      await moon.click({ force: true });
+      const point = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
+      await page.mouse.move(point.x - 1, point.y);
+      await page.mouse.move(point.x, point.y);
+      await expect(preview).toBeVisible({ timeout: 1_000 });
+      await page.mouse.click(point.x, point.y);
       await expect(preview).toHaveAttribute("data-preview-pinned", "true", {
         timeout: 1_000,
       });
@@ -653,24 +782,22 @@ test.describe("Capability navigator acceptance", () => {
     await expectLiveScene(page);
 
     await page.getByRole("button", { name: "Pause motion" }).click();
-    const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
+    await hoverPlanet(page, "evals-routing");
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await expectSettledMarker(moon);
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
+    await expectSettledBox(moon);
 
-    const preview = await hoverUntilPreview(page, moon);
+    const preview = await hoverUntilPreview(page, slug);
     await expectPreviewContainedInStage(page, "relocated preview");
-    const moonBox = await moon.boundingBox();
+    const moonPoint = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
     const previewBox = await preview.boundingBox();
-    expect(moonBox).not.toBeNull();
     expect(previewBox).not.toBeNull();
-    if (!moonBox || !previewBox) return;
+    if (!previewBox) return;
 
-    await page.mouse.move(
-      moonBox.x + moonBox.width / 2,
-      moonBox.y + moonBox.height / 2,
-    );
+    await page.mouse.move(moonPoint.x, moonPoint.y);
     await page.mouse.move(
       previewBox.x + previewBox.width / 2,
       previewBox.y + previewBox.height / 2,
@@ -697,6 +824,7 @@ test.describe("Capability navigator acceptance", () => {
     const preview = page.locator("[data-repository-preview]");
     await expect(preview).toBeVisible();
     await expectPreviewContainedInStage(page, "focused moon preview");
+    await expectSettledBox(preview);
     const previewBox = await preview.boundingBox();
     const stageBox = await page.locator("[data-orbit-ring]").boundingBox();
     expect(previewBox).not.toBeNull();
@@ -764,7 +892,11 @@ test.describe("Capability navigator acceptance", () => {
       document.activeElement?.getAttribute("data-focus-key"),
     );
 
-    await page.locator("[data-orbit-group]").nth(3).hover({ force: true });
+    const anotherPlanet = await anchorCenter(
+      page,
+      `[data-planet-anchor="desktop-devtools"]`,
+    );
+    await page.mouse.move(anotherPlanet.x, anotherPlanet.y);
     await page.mouse.move(4, 4);
     await expect(preview).toBeVisible();
     await expect(preview).toHaveAttribute("data-preview-pinned", "true");
@@ -787,22 +919,71 @@ test.describe("Capability navigator acceptance", () => {
     }) => {
       await openNavigator(page, { width: 390, height: 844 }, false);
       await expectLiveScene(page);
+      await page.getByRole("button", { name: "Pause motion" }).click();
+      await page.waitForTimeout(1_000);
 
       const group = page.locator("[data-orbit-group]").first();
       await expect(group).toBeVisible();
       await group.scrollIntoViewIfNeeded();
-      await expectSettledMarker(group);
+      await expectSettledBox(group);
       await group.tap({ force: true });
 
       const moon = page.locator("[data-orbit-moon]").first();
       await expect(moon).toBeVisible();
       await moon.scrollIntoViewIfNeeded();
-      await expectSettledMarker(moon);
+      await expectSettledBox(moon);
       await moon.tap({ force: true });
 
       const preview = page.locator("[data-repository-preview]");
       await expect(preview).toBeVisible();
       await expect(preview).toHaveAttribute("data-preview-pinned", "true");
+
+      await page.getByRole("button", { name: "Close", exact: true }).tap();
+      await expect(preview).toHaveCount(0);
+    });
+
+    test("touch taps on rendered planets and moons pin the preview", async ({
+      page,
+    }) => {
+      await openNavigator(page, { width: 390, height: 844 }, false);
+      await expectLiveScene(page);
+      await page.getByRole("button", { name: "Pause motion" }).click();
+      await page.waitForTimeout(1_000);
+
+      const group = page.locator('[data-orbit-group="evals-routing"]');
+      await expect(group).toBeVisible();
+      await page
+        .locator('[data-planet-anchor="evals-routing"]')
+        .scrollIntoViewIfNeeded();
+      await expect(async () => {
+        const point = await anchorCenter(
+          page,
+          '[data-planet-anchor="evals-routing"]',
+        );
+        await page.touchscreen.tap(point.x, point.y);
+        await expect(group).toHaveAttribute("aria-expanded", "true", {
+          timeout: 1_000,
+        });
+      }).toPass({ timeout: 15_000 });
+
+      const moon = page.locator("[data-orbit-moon]").first();
+      await expect(moon).toBeVisible();
+      await expectSettledBox(moon);
+      const slug = await moon.getAttribute("data-orbit-moon");
+      expect(slug).toBeTruthy();
+      if (!slug) return;
+      await page
+        .locator(`[data-moon-anchor="${slug}"]`)
+        .scrollIntoViewIfNeeded();
+
+      const preview = page.locator("[data-repository-preview]");
+      await expect(async () => {
+        const point = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
+        await page.touchscreen.tap(point.x, point.y);
+        await expect(preview).toHaveAttribute("data-preview-pinned", "true", {
+          timeout: 1_000,
+        });
+      }).toPass({ timeout: 15_000 });
 
       await page.getByRole("button", { name: "Close", exact: true }).tap();
       await expect(preview).toHaveCount(0);
@@ -852,6 +1033,177 @@ test.describe("Capability navigator acceptance", () => {
         .toBe(false);
     });
   }
+
+  for (const responsive of [
+    {
+      name: "small phone",
+      width: 320,
+      height: 700,
+      minStage: 416,
+      maxStage: 416,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "phone",
+      width: 390,
+      height: 844,
+      minStage: 438,
+      maxStage: 438,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "tablet",
+      width: 768,
+      height: 1024,
+      minStage: 576,
+      maxStage: 576,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "desktop",
+      width: 1440,
+      height: 1000,
+      minStage: 576,
+      maxStage: 736,
+      shortGuide: false,
+      singleActionRow: true,
+    },
+    {
+      name: "landscape phone",
+      width: 844,
+      height: 390,
+      minStage: 272,
+      maxStage: 320,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "small landscape phone",
+      width: 667,
+      height: 375,
+      minStage: 272,
+      maxStage: 272,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+  ]) {
+    test(`scales the orbit for ${responsive.name}`, async ({ page }) => {
+      await openNavigator(
+        page,
+        { width: responsive.width, height: responsive.height },
+        false,
+      );
+      await expectLiveScene(page);
+      await expectNoHorizontalOverflow(page);
+
+      const stage = await page.locator("[data-orbit-ring]").boundingBox();
+      expect(stage).not.toBeNull();
+      if (!stage) return;
+      expect(stage.height).toBeGreaterThanOrEqual(responsive.minStage);
+      expect(stage.height).toBeLessThanOrEqual(responsive.maxStage);
+      expect(stage.y).toBeLessThan(responsive.height * 0.75);
+
+      const guide = page.locator("[data-capability-orbit] p").first();
+      const guideText = await guide.innerText();
+      if (responsive.shortGuide) {
+        expect(guideText).toContain("Tap a planet");
+      } else {
+        expect(guideText).toContain("Seven capability groups");
+      }
+
+      const actions = page.locator(".home-hero__actions .detail-cta");
+      await expect(actions).toHaveCount(3);
+      const actionBoxes = await actions.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { top: rect.top, height: rect.height };
+        }),
+      );
+      for (const box of actionBoxes) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+      if (responsive.singleActionRow) {
+        const tops = actionBoxes.map((box) => box.top);
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+      }
+
+      const markerBounds = await page.evaluate(() => {
+        const stageRect = document
+          .querySelector("[data-orbit-ring]")!
+          .getBoundingClientRect();
+        const markers = [
+          ...document.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
+        ]
+          .filter(
+            (marker) =>
+              !marker.hidden &&
+              marker.dataset.markerDimmed !== "true" &&
+              marker.getClientRects().length > 0,
+          )
+          .map((marker) => {
+            const rect = marker.getBoundingClientRect();
+            return {
+              key: marker.dataset.markerAnchor ?? "",
+              top: rect.top,
+              right: rect.right,
+              bottom: rect.bottom,
+              left: rect.left,
+            };
+          });
+        return {
+          stage: {
+            top: stageRect.top,
+            right: stageRect.right,
+            bottom: stageRect.bottom,
+            left: stageRect.left,
+          },
+          markers,
+        };
+      });
+      expect(markerBounds.markers).toHaveLength(7);
+      for (const marker of markerBounds.markers) {
+        expect(marker.top, marker.key).toBeGreaterThanOrEqual(
+          markerBounds.stage.top - 1,
+        );
+        expect(marker.bottom, marker.key).toBeLessThanOrEqual(
+          markerBounds.stage.bottom + 1,
+        );
+        expect(marker.left, marker.key).toBeGreaterThanOrEqual(-1);
+        expect(marker.right, marker.key).toBeLessThanOrEqual(
+          responsive.width + 1,
+        );
+      }
+    });
+  }
+
+  test("anchors the preview as a bottom sheet on short landscape screens wider than 48rem", async ({
+    page,
+  }) => {
+    const viewport = { width: 844, height: 390 };
+    await openNavigator(page, viewport);
+    await expectLiveScene(page);
+    await focusFirstGroupAndMoon(page);
+
+    const preview = page.locator("[data-repository-preview]");
+    const layout = await preview.evaluate((node) => ({
+      position: getComputedStyle(node).position,
+      inlineTransform: (node as HTMLElement).style.transform,
+    }));
+    expect(layout.position).toBe("fixed");
+    expect(layout.inlineTransform).toBe("");
+
+    const box = await preview.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    expect(Math.abs(box.y + box.height - viewport.height)).toBeLessThanOrEqual(
+      1,
+    );
+    await expectInsideViewport(page, preview);
+    await expectNoHorizontalOverflow(page);
+  });
 
   for (const viewport of viewports) {
     test(`reflows markers and preview at ${viewport.name}`, async ({
