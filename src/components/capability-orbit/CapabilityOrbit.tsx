@@ -119,6 +119,7 @@ export default function CapabilityOrbit({
   const pointerGraceTimerRef = useRef<number | null>(null);
   const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
   const suppressedPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressedMoonPointerRef = useRef<{ x: number; y: number } | null>(null);
   const touchStartRef = useRef<{
     x: number;
     y: number;
@@ -390,6 +391,23 @@ export default function CapabilityOrbit({
     window.clearTimeout(pointerGraceTimerRef.current);
     pointerGraceTimerRef.current = null;
   }, []);
+  const shouldIgnoreStationaryMoonEnter = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const suppressed = suppressedMoonPointerRef.current;
+      if (!suppressed) return false;
+      if (
+        Math.hypot(
+          event.clientX - suppressed.x,
+          event.clientY - suppressed.y,
+        ) < 2
+      ) {
+        return true;
+      }
+      suppressedMoonPointerRef.current = null;
+      return false;
+    },
+    [],
+  );
   const shouldIgnoreStationaryPointerEnter = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
       const suppressed = suppressedPointerRef.current;
@@ -413,6 +431,16 @@ export default function CapabilityOrbit({
         x: event.clientX,
         y: event.clientY,
       };
+      const suppressedMoon = suppressedMoonPointerRef.current;
+      if (
+        suppressedMoon &&
+        Math.hypot(
+          event.clientX - suppressedMoon.x,
+          event.clientY - suppressedMoon.y,
+        ) >= 2
+      ) {
+        suppressedMoonPointerRef.current = null;
+      }
     };
     document.addEventListener("pointermove", trackPointer, { passive: true });
     document.addEventListener("pointerdown", trackPointer, { passive: true });
@@ -558,7 +586,10 @@ export default function CapabilityOrbit({
   );
 
   const onGroupActivate = useCallback(
-    (groupId: CapabilityId, _source: OrbitPinSource) => {
+    (groupId: CapabilityId, source: OrbitPinSource) => {
+      if (source === "pointer") {
+        suppressedMoonPointerRef.current = lastPointerPositionRef.current;
+      }
       setLastGroup(groupId);
       setSuppressedPreview(false);
       revealStage();
@@ -599,6 +630,12 @@ export default function CapabilityOrbit({
     (groupId: CapabilityId, event: ReactPointerEvent<HTMLElement>) => {
       if (suppressSyntheticMouse(event)) return;
       if (shouldIgnoreStationaryPointerEnter(event)) return;
+      // Hovering a planet reveals its moons where the pointer already sits.
+      // Hold moon previews until the pointer actually moves away from here.
+      suppressedMoonPointerRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+      };
       cancelPointerGrace();
       setSuppressedPreview(false);
       dispatch({ type: "modality/set", modality: "pointer" });
@@ -619,6 +656,7 @@ export default function CapabilityOrbit({
     ) => {
       if (suppressSyntheticMouse(event)) return;
       if (shouldIgnoreStationaryPointerEnter(event)) return;
+      if (shouldIgnoreStationaryMoonEnter(event)) return;
       cancelPointerGrace();
       setSuppressedPreview(false);
       dispatch({ type: "modality/set", modality: "pointer" });
@@ -626,6 +664,7 @@ export default function CapabilityOrbit({
     },
     [
       cancelPointerGrace,
+      shouldIgnoreStationaryMoonEnter,
       shouldIgnoreStationaryPointerEnter,
       suppressSyntheticMouse,
     ]

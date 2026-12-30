@@ -841,6 +841,30 @@ describe("CapabilityOrbit", () => {
     expect(moonMarker(firstGroup.moons[0].slug)).toBeNull();
   });
 
+  it("ignores a moon revealed under a stationary pointer until the pointer moves", async () => {
+    await mount();
+    const group = groupMarker(firstGroup.id);
+    const slug = firstGroup.moons[0].slug;
+    await pointer(group, "pointerover", { clientX: 120, clientY: 80 });
+    expect(group?.getAttribute("aria-expanded")).toBe("true");
+
+    await pointer(moonMarker(slug), "pointerover", {
+      clientX: 120,
+      clientY: 80,
+    });
+    expect(preview()).toBeNull();
+
+    await pointer(document.body, "pointermove", {
+      clientX: 130,
+      clientY: 80,
+    });
+    await pointer(moonMarker(slug), "pointerover", {
+      clientX: 130,
+      clientY: 80,
+    });
+    expect(preview()).not.toBeNull();
+  });
+
   it("keeps pointer and focus independent and never dismisses a pin on leave", async () => {
     await mount();
     await focus(groupMarker(firstGroup.id));
