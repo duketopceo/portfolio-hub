@@ -25,6 +25,46 @@ export function ringScale(ring: number): number {
   return 1 - ring * RING_STEP;
 }
 
+/** Below this focus damping residual the orbit ring is visually at rest. */
+export const RING_FLEX_EPSILON = 0.0005;
+
+export interface RingShapeState {
+  flex: number;
+  activeAngle: number;
+  radiusX: number;
+  radiusZ: number;
+}
+
+/** Snap the exponential focus tail to zero so the ring can stop uploading. */
+export function settleRingFlex(flex: number): number {
+  return Math.abs(flex) < RING_FLEX_EPSILON ? 0 : flex;
+}
+
+/**
+ * The ring geometry only needs a rewrite when its shape changes. Rotation is
+ * applied to the mesh, so an idle ring (flex 0, same radii) stays untouched
+ * instead of rewriting and uploading 160 vertices every frame.
+ */
+export function shouldRewriteRing(
+  previous: RingShapeState | null,
+  next: RingShapeState
+): boolean {
+  if (!previous) return true;
+  if (
+    previous.radiusX !== next.radiusX ||
+    previous.radiusZ !== next.radiusZ ||
+    previous.flex !== next.flex
+  ) {
+    return true;
+  }
+  return next.flex !== 0 && previous.activeAngle !== next.activeAngle;
+}
+
+/** Segment count for the orbit ring, scaled to the scene detail tier. */
+export function ringSegmentsFor(quality: "lite" | "full"): number {
+  return quality === "full" ? 160 : 96;
+}
+
 function boxes(s: OrbitSlot) {
   const sy = s.z * FORESHORTEN;
   const ly = sy + (s.labelAbove ? -LABEL_DY : LABEL_DY);

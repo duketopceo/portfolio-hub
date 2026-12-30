@@ -54,8 +54,9 @@ export function Planet({
         palette: visual.palette,
         seed: visual.seed,
         atmosphere: visual.atmosphere,
-        // Quality "lite" skips the ring shadow on the planet.
+        // Quality "lite" skips the ring shadow and screen-space bump.
         ring: quality === "full" ? visual.rings[0] : undefined,
+        detail: quality,
       }),
     [visual, quality]
   );

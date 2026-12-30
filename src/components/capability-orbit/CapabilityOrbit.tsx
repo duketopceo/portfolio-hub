@@ -878,8 +878,13 @@ export default function CapabilityOrbit({
     >
       <div className={styles.toolbar}>
         <p className={styles.toolbarNote}>
-          Seven capability groups. Hover a planet to expand its moons; click a
-          repository to pin its preview.
+          <span className={styles.toolbarNoteFull}>
+            Seven capability groups. Hover a planet to expand its moons; click
+            a repository to pin its preview.
+          </span>
+          <span className={styles.toolbarNoteShort}>
+            Tap a planet, then a moon, for its preview.
+          </span>
         </p>
         {mode !== null && mode !== "static" ? (
           <button

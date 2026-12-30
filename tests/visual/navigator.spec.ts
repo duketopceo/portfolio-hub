@@ -364,94 +364,86 @@ test.describe("Capability navigator acceptance", () => {
       .toBe(true);
   });
 
-  test("renders nonblank WebGL pixels from the real navigator canvas", async ({
+  test("renders nonblank WebGL pixels without preserving the drawing buffer", async ({
     page,
   }) => {
     await openNavigator(page);
     await expectLiveScene(page);
     const canvas = page.locator("[data-capability-orbit] canvas");
 
+    const context = await canvas.evaluate((node: HTMLCanvasElement) => {
+      const gl =
+        node.getContext("webgl2") ??
+        (node.getContext("webgl") as WebGLRenderingContext | null);
+      if (!gl) return null;
+      return {
+        width: gl.drawingBufferWidth,
+        height: gl.drawingBufferHeight,
+        preserveDrawingBuffer: gl.getContextAttributes()?.preserveDrawingBuffer,
+      };
+    });
+    expect(context).not.toBeNull();
+    expect(context?.width).toBeGreaterThan(0);
+    expect(context?.height).toBeGreaterThan(0);
+    expect(context?.preserveDrawingBuffer).toBe(false);
+
+    // With preserveDrawingBuffer off, gl.readPixels after compositing is empty.
+    // Capture the presented frame instead and sample its colors.
+    let sample = { width: 0, height: 0, lit: 0, distinct: 0 };
     await expect
       .poll(
-        async () =>
-          canvas.evaluate((node: HTMLCanvasElement) => {
-            const gl =
-              node.getContext("webgl2") ??
-              (node.getContext("webgl") as WebGLRenderingContext | null);
-            if (!gl) {
-              return {
-                supported: false,
-                width: 0,
-                height: 0,
-                nonTransparent: 0,
-                distinct: 0,
-              };
+        async () => {
+          const encoded = (await canvas.screenshot()).toString("base64");
+          sample = await page.evaluate(async (png) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${png}`;
+            await image.decode();
+            const surface = document.createElement("canvas");
+            surface.width = image.naturalWidth;
+            surface.height = image.naturalHeight;
+            const context2d = surface.getContext("2d");
+            if (!context2d) {
+              return { width: 0, height: 0, lit: 0, distinct: 0 };
             }
-            const width = gl.drawingBufferWidth;
-            const height = gl.drawingBufferHeight;
-            const pixels = new Uint8Array(width * height * 4);
-            gl.readPixels(
+            context2d.drawImage(image, 0, 0);
+            const pixels = context2d.getImageData(
               0,
               0,
-              width,
-              height,
-              gl.RGBA,
-              gl.UNSIGNED_BYTE,
-              pixels,
-            );
-            let nonTransparent = 0;
+              surface.width,
+              surface.height,
+            ).data;
+            let lit = 0;
             const colors = new Set<number>();
             for (let index = 0; index < pixels.length; index += 4 * 97) {
               const red = pixels[index];
               const green = pixels[index + 1];
               const blue = pixels[index + 2];
-              const alpha = pixels[index + 3];
-              if (alpha > 0) nonTransparent += 1;
-              colors.add((red << 16) | (green << 8) | blue | (alpha << 24));
+              if (red + green + blue > 30) lit += 1;
+              colors.add(
+                ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3),
+              );
             }
             return {
-              supported: true,
-              width,
-              height,
-              nonTransparent,
+              width: surface.width,
+              height: surface.height,
+              lit,
               distinct: colors.size,
             };
-          }),
+          }, encoded);
+          return (
+            sample.width > 0 &&
+            sample.height > 0 &&
+            sample.lit > 0 &&
+            sample.distinct > 1
+          );
+        },
         { timeout: 20_000 },
       )
-      .toMatchObject({
-        supported: true,
-        width: expect.any(Number),
-        height: expect.any(Number),
-        nonTransparent: expect.any(Number),
-        distinct: expect.any(Number),
-      });
+      .toBe(true);
 
-    const sample = await canvas.evaluate((node: HTMLCanvasElement) => {
-      const gl =
-        node.getContext("webgl2") ??
-        (node.getContext("webgl") as WebGLRenderingContext | null);
-      if (!gl) return { width: 0, height: 0, nonTransparent: 0, distinct: 0 };
-      const width = gl.drawingBufferWidth;
-      const height = gl.drawingBufferHeight;
-      const pixels = new Uint8Array(width * height * 4);
-      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      let nonTransparent = 0;
-      const colors = new Set<number>();
-      for (let index = 0; index < pixels.length; index += 4 * 97) {
-        if (pixels[index + 3] > 0) nonTransparent += 1;
-        colors.add(
-          (pixels[index] << 16) |
-            (pixels[index + 1] << 8) |
-            pixels[index + 2] |
-            (pixels[index + 3] << 24),
-        );
-      }
-      return { width, height, nonTransparent, distinct: colors.size };
-    });
     expect(sample.width).toBeGreaterThan(0);
     expect(sample.height).toBeGreaterThan(0);
-    expect(sample.nonTransparent).toBeGreaterThan(0);
+    expect(sample.lit).toBeGreaterThan(0);
     expect(sample.distinct).toBeGreaterThan(1);
   });
 
@@ -465,8 +457,7 @@ test.describe("Capability navigator acceptance", () => {
     for (let index = 0; index < 40; index += 1) {
       await page.keyboard.press("Tab");
       focusKey = await page.evaluate(
-        () =>
-          document.activeElement?.getAttribute("data-focus-key") ?? null,
+        () => document.activeElement?.getAttribute("data-focus-key") ?? null,
       );
       if (focusKey?.startsWith("group:")) break;
     }
@@ -850,6 +841,151 @@ test.describe("Capability navigator acceptance", () => {
           );
         })
         .toBe(false);
+    });
+  }
+
+  for (const responsive of [
+    {
+      name: "small phone",
+      width: 320,
+      height: 700,
+      minStage: 416,
+      maxStage: 416,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "phone",
+      width: 390,
+      height: 844,
+      minStage: 438,
+      maxStage: 438,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "tablet",
+      width: 768,
+      height: 1024,
+      minStage: 576,
+      maxStage: 576,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "desktop",
+      width: 1440,
+      height: 1000,
+      minStage: 576,
+      maxStage: 736,
+      shortGuide: false,
+      singleActionRow: true,
+    },
+    {
+      name: "landscape phone",
+      width: 844,
+      height: 390,
+      minStage: 272,
+      maxStage: 320,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+    {
+      name: "small landscape phone",
+      width: 667,
+      height: 375,
+      minStage: 272,
+      maxStage: 272,
+      shortGuide: true,
+      singleActionRow: true,
+    },
+  ]) {
+    test(`scales the orbit for ${responsive.name}`, async ({ page }) => {
+      await openNavigator(
+        page,
+        { width: responsive.width, height: responsive.height },
+        false,
+      );
+      await expectLiveScene(page);
+      await expectNoHorizontalOverflow(page);
+
+      const stage = await page.locator("[data-orbit-ring]").boundingBox();
+      expect(stage).not.toBeNull();
+      if (!stage) return;
+      expect(stage.height).toBeGreaterThanOrEqual(responsive.minStage);
+      expect(stage.height).toBeLessThanOrEqual(responsive.maxStage);
+      expect(stage.y).toBeLessThan(responsive.height * 0.75);
+
+      const guide = page.locator("[data-capability-orbit] p").first();
+      const guideText = await guide.innerText();
+      if (responsive.shortGuide) {
+        expect(guideText).toContain("Tap a planet");
+      } else {
+        expect(guideText).toContain("Seven capability groups");
+      }
+
+      const actions = page.locator(".home-hero__actions .detail-cta");
+      await expect(actions).toHaveCount(3);
+      const actionBoxes = await actions.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { top: rect.top, height: rect.height };
+        }),
+      );
+      for (const box of actionBoxes) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+      if (responsive.singleActionRow) {
+        const tops = actionBoxes.map((box) => box.top);
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+      }
+
+      const markerBounds = await page.evaluate(() => {
+        const stageRect = document
+          .querySelector("[data-orbit-ring]")!
+          .getBoundingClientRect();
+        const markers = [
+          ...document.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
+        ]
+          .filter(
+            (marker) =>
+              !marker.hidden &&
+              marker.dataset.markerDimmed !== "true" &&
+              marker.getClientRects().length > 0,
+          )
+          .map((marker) => {
+            const rect = marker.getBoundingClientRect();
+            return {
+              key: marker.dataset.markerAnchor ?? "",
+              top: rect.top,
+              right: rect.right,
+              bottom: rect.bottom,
+              left: rect.left,
+            };
+          });
+        return {
+          stage: {
+            top: stageRect.top,
+            right: stageRect.right,
+            bottom: stageRect.bottom,
+            left: stageRect.left,
+          },
+          markers,
+        };
+      });
+      expect(markerBounds.markers).toHaveLength(7);
+      for (const marker of markerBounds.markers) {
+        expect(marker.top, marker.key).toBeGreaterThanOrEqual(
+          markerBounds.stage.top - 1,
+        );
+        expect(marker.bottom, marker.key).toBeLessThanOrEqual(
+          markerBounds.stage.bottom + 1,
+        );
+        expect(marker.left, marker.key).toBeGreaterThanOrEqual(-1);
+        expect(marker.right, marker.key).toBeLessThanOrEqual(
+          responsive.width + 1,
+        );
+      }
     });
   }
 

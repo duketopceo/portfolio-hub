@@ -77,6 +77,16 @@ export function framePolicy(opts: {
 export type PlanetQualityTier = "lite" | "full";
 
 /**
+ * Maximum canvas pixel density per detail tier. The stage is the largest
+ * persistent canvas on the page, so cap its drawing buffer rather than letting
+ * a 3x phone or 2x desktop multiply fragment work by 4-9x. Lite stops at CSS
+ * resolution; full keeps a small supersample for hairlines on desktop screens.
+ */
+export function sceneDprCap(quality: PlanetQualityTier): [number, number] {
+  return quality === "full" ? [1, 1.25] : [1, 1];
+}
+
+/**
  * Detail tier for the lit planet bodies. Phones and low-memory devices get
  * "lite": coarser sphere meshes, no ring shadow on the planet, a lower DPR
  * cap. Unknown memory is treated conservatively as lite; only a known

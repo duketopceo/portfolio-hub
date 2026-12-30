@@ -55,6 +55,8 @@ interface SceneFrameProps {
    * turns it off.
    */
   preserveDrawingBuffer?: boolean;
+  /** GPU selection hint; lite/mobile scenes stay on the integrated GPU. */
+  powerPreference?: "default" | "high-performance" | "low-power";
   /**
    * Host-provided WebGL tier when the host already probed (and decided whether
    * to mount a canvas at all). When omitted, the cached probe is used.
@@ -205,6 +207,7 @@ export default function SceneFrame({
   camera,
   dpr = [1, 1.5],
   preserveDrawingBuffer = true,
+  powerPreference = "low-power",
   webgl: webglProp,
   onReadyChange,
   onStatusChange,
@@ -411,7 +414,7 @@ export default function SceneFrame({
               gl={{
                 antialias: policy.antialias,
                 alpha: true,
-                powerPreference: "low-power",
+                powerPreference,
                 preserveDrawingBuffer,
               }}
               style={{ pointerEvents: "none" }}

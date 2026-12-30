@@ -18,10 +18,17 @@ vi.mock("@react-three/fiber", async () => {
       children,
       onCreated,
       frameloop,
+      dpr,
+      gl,
     }: {
       children?: React.ReactNode;
       onCreated?: (state: unknown) => void;
       frameloop?: string;
+      dpr?: number | [number, number];
+      gl?: {
+        powerPreference?: string;
+        preserveDrawingBuffer?: boolean;
+      };
     }) => {
       React.useEffect(() => {
         onCreated?.({
@@ -30,7 +37,13 @@ vi.mock("@react-three/fiber", async () => {
       }, [onCreated]);
       return React.createElement(
         "div",
-        { "data-r3f-canvas": "", "data-frameloop": frameloop },
+        {
+          "data-r3f-canvas": "",
+          "data-frameloop": frameloop,
+          "data-dpr": String(dpr),
+          "data-power": gl?.powerPreference,
+          "data-preserve-drawing-buffer": String(gl?.preserveDrawingBuffer),
+        },
         children
       );
     },
@@ -151,6 +164,22 @@ describe("SceneFrame", () => {
   function host(): HTMLDivElement {
     return container.firstElementChild as HTMLDivElement;
   }
+
+  it("forwards dpr, buffer, and GPU preference to the renderer", async () => {
+    await render(
+      <SceneFrame
+        dpr={[1, 1]}
+        preserveDrawingBuffer={false}
+        powerPreference="default"
+      >
+        <mesh />
+      </SceneFrame>
+    );
+    const canvas = container.querySelector("[data-r3f-canvas]");
+    expect(canvas?.getAttribute("data-dpr")).toBe("1,1");
+    expect(canvas?.getAttribute("data-power")).toBe("default");
+    expect(canvas?.getAttribute("data-preserve-drawing-buffer")).toBe("false");
+  });
 
   it("reports loading, then ready only after the first real frame", async () => {
     await render(frame());
