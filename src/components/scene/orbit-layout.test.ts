@@ -47,7 +47,15 @@ describe("moonOffset", () => {
     const period = (Math.PI * 2) / (0.25 + 0.07 * 1);
     const c = moonOffset(1, 3, period, 2);
     expect(c[0]).toBeCloseTo(a[0], 6);
+    expect(c[1]).toBeCloseTo(a[1], 6);
     expect(c[2]).toBeCloseTo(a[2], 6);
+  });
+
+  it("tilts the moon orbit vertically rather than mainly in depth", () => {
+    const top = moonOffset(0, 4, Math.PI * 2, 2);
+    expect(Math.abs(top[1])).toBeCloseTo(1.1, 6);
+    expect(Math.abs(top[2])).toBeCloseTo(0.4, 6);
+    expect(Math.abs(top[1]) / Math.abs(top[2])).toBeCloseTo(2.75, 6);
   });
 
   it("spreads moons around the planet and keeps them near the radius", () => {
@@ -65,13 +73,13 @@ describe("moonOffset", () => {
 describe("orbitRadiiRem", () => {
   it("follows the stage width and caps at 25rem", () => {
     expect(orbitRadiiRem(900).rx).toBeCloseTo(900 / 32 - 4.5, 6);
-    expect(orbitRadiiRem(900).ry).toBeCloseTo(orbitRadiiRem(900).rx / 2, 6);
+    expect(orbitRadiiRem(900).ry).toBeCloseTo(orbitRadiiRem(900).rx * 0.62, 6);
     expect(orbitRadiiRem(2000).rx).toBe(25);
   });
 
   it("switches to the rounder orbit at exactly 34rem", () => {
     expect(orbitRadiiRem(544).ry / orbitRadiiRem(544).rx).toBeCloseTo(0.8, 6);
-    expect(orbitRadiiRem(545).ry / orbitRadiiRem(545).rx).toBeCloseTo(0.5, 6);
+    expect(orbitRadiiRem(545).ry / orbitRadiiRem(545).rx).toBeCloseTo(0.62, 6);
   });
 
   it("rounds the orbit and floors the radius on narrow stages", () => {

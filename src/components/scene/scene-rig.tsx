@@ -213,7 +213,11 @@ export function FitScale({
   if (radiusY !== undefined && radiusY > 0) {
     const safeHeight = Math.max(size.height, 1);
     const worldPerPixelY = viewport.height / safeHeight;
-    const verticalMargin = marginYPx ?? Math.max(fallbackPx, markerHalfYPx);
+    // A zero-height marker has no measurable label footprint; fall back to
+    // the stage default. Real markers reserve their measured half-height so
+    // short pills do not inherit the larger desktop fallback.
+    const measuredHalfY = markerHalfYPx > 8 ? markerHalfYPx : 0;
+    const verticalMargin = marginYPx ?? (measuredHalfY || fallbackPx);
     const availableY = viewport.height / 2 - verticalMargin * worldPerPixelY;
     const scaleY = availableY / Math.max(radiusY, 0.0001);
     scale = Math.min(scale, Math.min(1, Math.max(0.2, scaleY)));

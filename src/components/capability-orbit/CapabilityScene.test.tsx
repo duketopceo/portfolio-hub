@@ -224,10 +224,46 @@ describe("CapabilityScene", () => {
       rovingGroupId: groups[1].id,
     });
 
-    expect(sceneMocks.portals).toHaveLength(9);
+    expect(sceneMocks.portals).toHaveLength(16);
     for (const portal of sceneMocks.portals) {
       expect(portal?.current).toBe(sceneMocks.overlay);
     }
+  });
+
+  it("gives every planet a hotspot and dims only inactive group labels", () => {
+    const groups = makeGroups();
+    const active = groups[2];
+    const { host } = renderScene({
+      groups,
+      activeGroupId: active.id,
+      rovingGroupId: active.id,
+    });
+
+    const hotspots = [...host.querySelectorAll("[data-planet-hotspot]")];
+    expect(hotspots).toHaveLength(7);
+    expect(hotspots.map((node) => node.getAttribute("data-planet-hotspot"))).toEqual(
+      groups.map((group) => group.id)
+    );
+    expect(hotspots.every((node) => node.getAttribute("aria-hidden") === "true")).toBe(true);
+
+    const groupMarkers = [
+      ...host.querySelectorAll('[data-marker-anchor^="group:"]'),
+    ];
+    expect(groupMarkers).toHaveLength(7);
+    const dimmed = groupMarkers.filter(
+      (node) => node.getAttribute("data-marker-dimmed") === "true"
+    );
+    expect(dimmed).toHaveLength(6);
+    const visible = groupMarkers.find(
+      (node) => node.getAttribute("data-marker-dimmed") !== "true"
+    );
+    expect(visible?.querySelector("[data-orbit-group]")?.getAttribute("data-orbit-group")).toBe(
+      active.id
+    );
+    expect(host.querySelectorAll("[data-orbit-moon]")).toHaveLength(2);
+    expect(
+      host.querySelector('[data-marker-anchor^="repository:"]')?.getAttribute("data-marker-dimmed")
+    ).toBeNull();
   });
 
   it("uses one shared frame rig and pauses only autonomous spin", () => {
@@ -266,14 +302,21 @@ describe("CapabilityScene", () => {
     expect(repositoryMoonSlugs(undefined)).toEqual([]);
   });
 
-  it("fits one constant radial envelope for groups and active moons", () => {
+  it("fits the resting ring and group labels without reserving hidden moon orbits", () => {
     const groups = makeGroups();
     const first = capabilityFitRadii(groups, 12, 6, 1440);
     const second = capabilityFitRadii(groups, 12, 6, 1440);
+    const withoutMoons = capabilityFitRadii(
+      groups.map((group) => ({ ...group, moons: [] })),
+      12,
+      6,
+      1440
+    );
 
     expect(first).toEqual(second);
+    expect(first).toEqual(withoutMoons);
     expect(first.rx).toBeGreaterThan(12 * 1.07 + 1);
-    expect(first.ry).toBeGreaterThan(6 * 1.07 + 1);
+    expect(first.ry).toBeGreaterThan(6 * 1.07);
     expect(first.rx).toBeGreaterThan(first.ry);
   });
 

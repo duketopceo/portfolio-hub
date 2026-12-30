@@ -5659,7 +5659,7 @@
 }
 
 .solar-plate {
-  --orbit-ratio: 0.5;
+  --orbit-ratio: 0.62;
   --orbit-rx: clamp(7rem, calc(50cqw - 4.5rem), 25rem);
   --orbit-ry: calc(var(--orbit-rx) * var(--orbit-ratio));
   position: absolute;

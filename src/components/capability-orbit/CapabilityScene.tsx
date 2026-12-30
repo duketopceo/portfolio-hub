@@ -36,6 +36,7 @@ import {
 import {
   CapabilityGroupMarker,
   CapabilityMoonMarker,
+  CapabilityPlanetHotspot,
   type CapabilityMarkerHandlers,
 } from "./CapabilityMarkers";
 import { moonListId } from "./RepositoryPreview";
@@ -60,6 +61,26 @@ const ORIGIN_SLOT: OrbitSlot = {
   labelAbove: true,
 };
 
+/**
+ * A long lens keeps every planet close to the same apparent size across the
+ * tilted ring. The far camera preserves the stage framing while removing the
+ * near-side distortion that forced FitScale to shrink the whole orbit.
+ */
+const CAMERA_ZOOM = 2.4;
+const CAMERA_BASE_POSITION = { x: 0, y: 14, z: 26 } as const;
+export const CAPABILITY_CAMERA_POSITION = [
+  CAMERA_BASE_POSITION.x,
+  CAMERA_BASE_POSITION.y * CAMERA_ZOOM,
+  CAMERA_BASE_POSITION.z * CAMERA_ZOOM,
+] as const;
+export const CAPABILITY_CAMERA_FOV = 20;
+const CAMERA_PITCH_SIN =
+  CAMERA_BASE_POSITION.y /
+  Math.hypot(CAMERA_BASE_POSITION.y, CAMERA_BASE_POSITION.z);
+const CAMERA_PITCH_COS =
+  CAMERA_BASE_POSITION.z /
+  Math.hypot(CAMERA_BASE_POSITION.y, CAMERA_BASE_POSITION.z);
+
 const BODY_RADIUS_REM = 1.75;
 const SIZE_SCALE: Record<SceneBodyVisual["size"], number> = {
   xs: 0.62,
@@ -70,17 +91,18 @@ const SIZE_SCALE: Record<SceneBodyVisual["size"], number> = {
 };
 const RING_SEGMENTS = 160;
 const Z_INDEX_RANGE: [number, number] = [12, 4];
+const PLANET_HOTSPOT_Z_INDEX_RANGE: [number, number] = [9, 2];
 const COMPACT_RING_OUTER_CAP = 1.55;
 const WIDE_RING_OUTER_CAP = 2;
 const MIN_RING_INNER = 1.1;
-const MARKER_ANCHOR_CLEARANCE = 0.2;
+const MARKER_ANCHOR_CLEARANCE = 0.4;
 
 function bodyRadius(visual: SceneBodyVisual): number {
   return BODY_RADIUS_REM * SIZE_SCALE[visual.size];
 }
 
 function moonRadius(visual: SceneBodyVisual): number {
-  return 0.34 + SIZE_SCALE[visual.size] * 0.16;
+  return 0.4 + SIZE_SCALE[visual.size] * 0.18;
 }
 
 /**
@@ -121,12 +143,12 @@ export function capabilityGroupGeometry(
   };
 }
 
-const ACTIVE_GROUP_SCALE = 1.42;
+const ACTIVE_GROUP_SCALE = 1.5;
 const INACTIVE_GROUP_SCALE = 0.88;
 const STAGE_EDGE_MARGIN = 10;
 const RING_BULGE_ALLOWANCE = 1.09;
 const FIT_EDGE_CLEARANCE = 0.35;
-const MOON_ORBIT_CLEARANCE = 1.4;
+const MOON_ORBIT_CLEARANCE = 3.2;
 const MOON_ORBIT_VARIATION = 0.7;
 
 /** Radial slack inside FitScale: room for the ring horizon, not a full pill. */
@@ -138,12 +160,15 @@ const SPIN_DAMPING = 2.2;
 const FOCUS_DAMPING = 4.5;
 const CAMERA_DAMPING = 4;
 const PARALLAX_DAMPING = 3;
+const PARALLAX_X = 2.2;
+const PARALLAX_Y = 1.4;
 
 /**
- * Effective orbit extents for FitScale. Radial labels sit beyond the ring,
- * and the active group/moons scale up with focus, so the legacy body-only
- * radius cannot keep their DOM anchors inside the stage. Each group carries
- * its own bespoke planet visual; moons never define the landmark.
+ * Effective orbit extents for FitScale. The resting composition reserves
+ * space for the planets and their visible group labels only. Active moons
+ * orbit inside the stage while the collision solver keeps their labels in
+ * lanes, so reserving their full orbit here would shrink the idle ring into
+ * a small island with empty stage around it.
  */
 export function capabilityFitRadii(
   groups: readonly CapabilityOrbitGroup[],
@@ -152,27 +177,23 @@ export function capabilityFitRadii(
   stageWidth: number
 ): { rx: number; ry: number } {
   let markerRadius = 0;
+  let bodyRadiusMax = 0;
   for (const group of groups) {
     const geometry = capabilityGroupGeometry(group.visual, stageWidth);
-    const moonRadiusMax = group.moons.reduce(
-      (largest, moon) => Math.max(largest, moonRadius(moon.visual)),
-      0
-    );
-    const activeMoonRadius =
-      geometry.ringExtent +
-      MOON_ORBIT_CLEARANCE * geometry.bodyScale +
-      MOON_ORBIT_VARIATION +
-      moonRadiusMax;
-    markerRadius = Math.max(
-      markerRadius,
-      geometry.markerY,
-      activeMoonRadius
-    );
+    markerRadius = Math.max(markerRadius, geometry.markerY);
+    bodyRadiusMax = Math.max(bodyRadiusMax, geometry.radius);
   }
-  const radialMarkerExtent = markerRadius * ACTIVE_GROUP_SCALE;
+  const radialMarkerExtent = markerRadius * INACTIVE_GROUP_SCALE;
+  const planeRadius =
+    rz * RING_BULGE_ALLOWANCE + radialMarkerExtent + FIT_EDGE_CLEARANCE;
+  // The ring lies in XZ. Only its depth axis projects vertically, and a
+  // planet's crown adds its height along the camera's up vector.
+  const projectedPlaneRadius = planeRadius * CAMERA_PITCH_SIN;
+  const projectedBodyLift =
+    bodyRadiusMax * INACTIVE_GROUP_SCALE * CAMERA_PITCH_COS;
   return {
     rx: rx * RING_BULGE_ALLOWANCE + radialMarkerExtent + FIT_EDGE_CLEARANCE,
-    ry: rz * RING_BULGE_ALLOWANCE + radialMarkerExtent + FIT_EDGE_CLEARANCE,
+    ry: projectedPlaneRadius + projectedBodyLift,
   };
 }
 
@@ -365,7 +386,16 @@ export default function CapabilityScene({
     <div className={styles.sceneWrap}>
       <SceneFrame
         className={styles.sceneFrame}
-        camera={{ position: [0, 14, 26], fov: 45, near: 0.1, far: 200 }}
+        camera={{
+          position: [
+            CAPABILITY_CAMERA_POSITION[0],
+            CAPABILITY_CAMERA_POSITION[1],
+            CAPABILITY_CAMERA_POSITION[2],
+          ],
+          fov: CAPABILITY_CAMERA_FOV,
+          near: 0.1,
+          far: 400,
+        }}
         dpr={quality === "full" ? [1, 1.5] : [1, 1.25]}
         preserveDrawingBuffer
         onStatusChange={onStatusChange}
@@ -432,6 +462,9 @@ function CapabilityRig({
   const groupRefs = useRef<(THREE.Group | null)[]>([]);
   const labelRefs = useRef<(THREE.Group | null)[]>([]);
   const groupMarkerElements = useRef(new Map<string, HTMLDivElement>());
+  const lastCollisionActiveRef = useRef<
+    CapabilityId | null | undefined
+  >(undefined);
   const moonRefs = useRef<(THREE.Group | null)[]>([]);
   const ringRef = useRef<THREE.LineLoop | null>(null);
   const rig = useRef({
@@ -467,11 +500,29 @@ function CapabilityRig({
   useEffect(() => {
     if (!overlay || !interactive) return;
     const solve = () => {
+      const previousActive = lastCollisionActiveRef.current;
+      if (previousActive !== activeGroupId) {
+        // A dimmed label's old lane offset is stale. Preserve the very first
+        // label hover from idle (null -> group), but reset when switching from
+        // another focused group or releasing focus so labels return to their
+        // real radial anchors.
+        if (previousActive !== undefined && previousActive !== null) {
+          for (const marker of overlay.querySelectorAll<HTMLElement>(
+            '[data-marker-anchor^="group:"]'
+          )) {
+            marker.style.setProperty("--marker-collision-y", "0px");
+          }
+        }
+        lastCollisionActiveRef.current = activeGroupId;
+      }
       const overlayRect = overlay.getBoundingClientRect();
       const elements = [
         ...overlay.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
       ].filter(
-        (element) => !element.hidden && element.getClientRects().length > 0
+        (element) =>
+          !element.hidden &&
+          element.dataset.markerDimmed !== "true" &&
+          element.getClientRects().length > 0
       );
       const boxes: MarkerLaneBox[] = elements.map((element) => {
         const rect = element.getBoundingClientRect();
@@ -563,13 +614,13 @@ function CapabilityRig({
     const activeBaseAngle = activeSlot?.angle ?? 0;
     current.parallaxX = dampValue(
       current.parallaxX,
-      frame.pointer.x * 0.9,
+      frame.pointer.x * PARALLAX_X,
       PARALLAX_DAMPING,
       dt
     );
     current.parallaxY = dampValue(
       current.parallaxY,
-      frame.pointer.y * 0.6,
+      frame.pointer.y * PARALLAX_Y,
       PARALLAX_DAMPING,
       dt
     );
@@ -578,8 +629,10 @@ function CapabilityRig({
     // FitScale's envelope. The active body's scale and ring flex carry the zoom.
     cameraTarget.set(
       current.parallaxX,
-      14 + current.focus * 0.8 + current.parallaxY,
-      26 - current.focus * 2.4
+      CAPABILITY_CAMERA_POSITION[1] +
+        current.focus * 0.8 * CAMERA_ZOOM +
+        current.parallaxY,
+      CAPABILITY_CAMERA_POSITION[2] - current.focus * 2.4 * CAMERA_ZOOM
     );
     frame.camera.position.x = dampValue(
       frame.camera.position.x,
@@ -653,7 +706,8 @@ function CapabilityRig({
     if (activeGroup && activeGeometry) {
       const count = activeGroup.moons.length;
       const orbitRadius =
-        activeGeometry.ringExtent + 1.4 * activeGeometry.bodyScale;
+        activeGeometry.ringExtent +
+        MOON_ORBIT_CLEARANCE * activeGeometry.bodyScale;
       activeGroup.moons.forEach((moon, index) => {
         const object = moonRefs.current[index];
         if (!object) return;
@@ -661,7 +715,7 @@ function CapabilityRig({
           index,
           count,
           current.orbitTime,
-          orbitRadius + (index % 3) * 0.35
+          orbitRadius + (index % 3) * (MOON_ORBIT_VARIATION / 2)
         );
         object.position.set(x, y, z);
         object.rotation.y = current.orbitTime * 0.2;
@@ -705,6 +759,17 @@ function CapabilityRig({
                 sphere={sphere}
                 quality={quality}
               />
+              <Html
+                position={[0, 0, 0]}
+                center
+                portal={portal}
+                zIndexRange={PLANET_HOTSPOT_Z_INDEX_RANGE}
+              >
+                <CapabilityPlanetHotspot
+                  groupId={group.id}
+                  handlers={handlers}
+                />
+              </Html>
               <group
                 ref={(object) => {
                   labelRefs.current[index] = object;
@@ -721,6 +786,7 @@ function CapabilityRig({
                     interactive={interactive}
                     expanded={isActive}
                     roving={rovingGroupId === group.id}
+                    dimmed={activeGroupId !== null && !isActive}
                     below={slots[index]?.labelAbove === false}
                     moonListId={moonListId(group.id)}
                     registerMarker={(element) => {
