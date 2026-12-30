@@ -92,19 +92,19 @@ export function moonOffset(
     t * (0.25 + 0.07 * moonIndex);
   return [
     radius * Math.cos(a),
-    radius * 0.2 * Math.sin(a),
     radius * 0.55 * Math.sin(a),
+    radius * 0.2 * Math.sin(a),
   ];
 }
 
 /** Orbit radii (rem) follow the stage width, mirroring the plate's CSS:
- *  `--orbit-rx: clamp(7rem, 50cqw - 4.5rem, 25rem)` and ry = rx / 2, with a
+ *  `--orbit-rx: clamp(7rem, 50cqw - 4.5rem, 25rem)` and ry = 0.62 rx, with a
  *  rounder orbit (ry = 0.8 rx, 3.5rem margin) at 34rem and below. Keep the two
  *  in sync (see `.solar-plate` in globals.css). */
 export function orbitRadiiRem(stageWidthPx: number): { rx: number; ry: number } {
   const narrow = stageWidthPx / 16 <= 34;
   const rx = Math.min(25, Math.max(7, stageWidthPx / 32 - (narrow ? 3.5 : 4.5)));
-  return { rx, ry: rx * (narrow ? 0.8 : 0.5) };
+  return { rx, ry: rx * (narrow ? 0.8 : 0.62) };
 }
 
 

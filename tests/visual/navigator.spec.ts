@@ -145,7 +145,12 @@ async function measureMarkerLanes(page: Page) {
     const markers = [
       ...document.querySelectorAll<HTMLElement>("[data-marker-anchor]"),
     ]
-      .filter((node) => !node.hidden && node.getClientRects().length > 0)
+      .filter(
+        (node) =>
+          !node.hidden &&
+          node.dataset.markerDimmed !== "true" &&
+          node.getClientRects().length > 0,
+      )
       .map((node) => {
         const rect = node.getBoundingClientRect();
         return {
@@ -217,6 +222,7 @@ async function expectHorizontalMarkers(page: Page) {
         .filter(
           (node) =>
             !(node as HTMLElement).hidden &&
+            (node as HTMLElement).dataset.markerDimmed !== "true" &&
             (node as HTMLElement).getClientRects().length > 0,
         )
         .map((node) => {
@@ -812,7 +818,16 @@ test.describe("Capability navigator acceptance", () => {
       const preview = page.locator("[data-repository-preview]");
       const close = page.getByRole("button", { name: "Close", exact: true });
 
-      for (const marker of await page.locator("[data-orbit-group]").all()) {
+      const groupMarkers = page.locator("[data-orbit-group]");
+      await expect(groupMarkers).toHaveCount(7);
+      for (const marker of await groupMarkers.all()) {
+        const dimmed = await marker.evaluate(
+          (node) =>
+            node
+              .closest("[data-marker-anchor]")
+              ?.getAttribute("data-marker-dimmed") === "true",
+        );
+        if (dimmed) continue;
         await expect(marker).toBeVisible();
         await expectInsideViewport(page, marker);
         await expectTargetSize(marker);

@@ -146,11 +146,41 @@ function useMarkerActivation(onActivate: (source: OrbitPinSource) => void) {
   return { onPointerDown, onPointerUp, onPointerCancel, onClick };
 }
 
+/**
+ * Invisible pointer target over each canvas planet. Group labels fade while
+ * another group is active, so the planets themselves remain the way to move
+ * around the ring. The matching DOM button stays in the accessibility tree
+ * for keyboard and screen-reader users.
+ */
+export function CapabilityPlanetHotspot({
+  groupId,
+  handlers,
+}: {
+  groupId: CapabilityId;
+  handlers: CapabilityMarkerHandlers;
+}) {
+  const activation = useMarkerActivation((source) =>
+    handlers.onGroupActivate(groupId, source),
+  );
+  return (
+    <div
+      className={styles.planetHotspot}
+      data-planet-hotspot={groupId}
+      aria-hidden="true"
+      {...activation}
+      onPointerEnter={(event) =>
+        handlers.onGroupPointerEnter(groupId, event)
+      }
+    />
+  );
+}
+
 export function CapabilityGroupMarker({
   group,
   interactive,
   expanded,
   roving,
+  dimmed = false,
   below = false,
   moonListId,
   registerMarker,
@@ -160,6 +190,7 @@ export function CapabilityGroupMarker({
   interactive: boolean;
   expanded: boolean;
   roving: boolean;
+  dimmed?: boolean;
   below?: boolean;
   moonListId: string;
   registerMarker?: (element: HTMLDivElement | null) => void;
@@ -190,13 +221,20 @@ export function CapabilityGroupMarker({
     }
   };
 
+  const markerClassName = [
+    styles.marker,
+    below ? styles.markerBelow : null,
+    dimmed ? styles.markerDimmed : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div
       ref={registerMarker}
-      className={
-        below ? `${styles.marker} ${styles.markerBelow}` : styles.marker
-      }
+      className={markerClassName}
       data-marker-anchor={groupFocusKey(group.id)}
+      data-marker-dimmed={dimmed ? "true" : undefined}
       hidden={!interactive}
       inert={!interactive}
       {...activation}
@@ -286,10 +324,12 @@ export function CapabilityMoonMarker({
           }
         }}
       >
-        <span className={styles.moonName}>{moon.displayName}</span>
-        {moon.pinned ? (
-          <span className={styles.moonPinned}>Flagship</span>
-        ) : null}
+        <span className={styles.moonPill}>
+          <span className={styles.moonName}>{moon.displayName}</span>
+          {moon.pinned ? (
+            <span className={styles.moonPinned}>Flagship</span>
+          ) : null}
+        </span>
       </button>
     </div>
   );

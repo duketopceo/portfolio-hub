@@ -125,6 +125,7 @@
     calc(-50% - 0.375rem + var(--marker-collision-y, 0px))
   );
   pointer-events: auto;
+  transition: opacity var(--transition);
 }
 
 .markerBelow {
@@ -133,8 +134,22 @@
   );
 }
 
+.markerDimmed {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .marker[hidden] {
   display: none;
+}
+
+.planetHotspot {
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .groupMarker,
@@ -142,7 +157,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
   box-sizing: border-box;
   width: max-content;
   /* FitScale can leave a sub-pixel scale below 1; the small overshoot
@@ -151,10 +165,6 @@
   min-width: 45px;
   max-width: min(12rem, 72vw);
   white-space: normal;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -162,22 +172,61 @@
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
-  box-shadow: 0 0 0 1px var(--color-bg);
   transition:
     border-color var(--transition),
     background var(--transition),
     color var(--transition);
 }
 
-.groupMarker:hover,
-.moonMarker:hover {
+.groupMarker {
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-surface-2) 84%, transparent);
+}
+
+.moonMarker {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+}
+
+.groupMarker:hover {
   border-color: var(--glass-border-hover);
   background: var(--color-surface-3);
 }
 
-.groupMarker[aria-expanded="true"],
-.moonMarker[aria-expanded="true"] {
+.groupMarker[aria-expanded="true"] {
   border-color: var(--color-heat);
+  color: var(--color-heat);
+}
+
+.moonPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.34rem 0.62rem;
+  border: 1px solid color-mix(in srgb, var(--color-border-strong) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface-2) 78%, transparent);
+  transition:
+    border-color var(--transition),
+    background var(--transition),
+    color var(--transition);
+}
+
+.moonMarker:hover .moonPill {
+  border-color: var(--glass-border-hover);
+  background: var(--color-surface-3);
+}
+
+.moonMarker[aria-expanded="true"] .moonPill {
+  border-color: var(--color-heat);
+  background: color-mix(in srgb, var(--color-surface-2) 92%, transparent);
   color: var(--color-heat);
 }
 
@@ -203,10 +252,6 @@
 
 .moonMarker {
   max-width: min(13rem, 68vw);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  padding-inline: 0.85rem;
-  text-align: left;
 }
 
 .moonName {
@@ -564,6 +609,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .marker,
   .pauseButton,
   .closeButton,
   .groupMarker,

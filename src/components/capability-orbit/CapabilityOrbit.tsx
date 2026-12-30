@@ -365,7 +365,9 @@ export default function CapabilityOrbit({
       const element = target instanceof Element ? target : null;
       if (element?.closest("[data-repository-preview]")) return;
       if (
-        element?.closest("[data-orbit-group], [data-orbit-moon]")
+        element?.closest(
+          "[data-orbit-group], [data-orbit-moon], [data-planet-hotspot]"
+        )
       ) {
         return;
       }

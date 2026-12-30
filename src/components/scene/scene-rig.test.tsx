@@ -49,7 +49,7 @@ class ResizeObserverMock {
   }
 }
 
-function Marker({ width }: { width: number }) {
+function Marker({ width, height = 0 }: { width: number; height?: number }) {
   const ref = useRef<HTMLDivElement | null>(null);
   useFitScaleMarker(ref);
   return (
@@ -61,6 +61,10 @@ function Marker({ width }: { width: number }) {
           Object.defineProperty(element, "offsetWidth", {
             configurable: true,
             value: width,
+          });
+          Object.defineProperty(element, "offsetHeight", {
+            configurable: true,
+            value: height,
           });
         }
       }}
@@ -198,6 +202,20 @@ describe("FitScale", () => {
     // margin is the 72px desktop fallback: (50 - 9) / 100 = 0.41.
     expect(scale()).toBeCloseTo(0.41, 5);
     expect(scale()).toBeLessThan(legacyScale);
+  });
+
+  it("uses measured marker height when vertical fitting has real markers", async () => {
+    await act(async () => {
+      root.render(
+        <FitScale rx={40} radiusY={100}>
+          <Marker width={100} height={45} />
+        </FitScale>
+      );
+    });
+    // 800px stage over 100 world units => 8 px/unit. A 45px marker has a
+    // 30.5px half-height including the 8px inset. Horizontal fit allows 1.04;
+    // vertical fit wins at (50 - 30.5 * 0.125) / 100 = 0.461875.
+    expect(scale()).toBeCloseTo(0.461875, 6);
   });
 
   it("accepts the legacy optional overlay prop and no-ops outside a provider", async () => {
