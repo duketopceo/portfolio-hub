@@ -128,6 +128,23 @@ describe("placePreview", () => {
     expect(placed.bottom).toBeLessThanOrEqual(bounds.bottom);
   });
 
+  it("keeps the invoking moon visible even when every candidate overlaps", () => {
+    const input: PreviewPlacementInput = {
+      anchor: rect(450, 190, 500, 235),
+      obstacles: [rect(0, 112, 450, 312)],
+      bounds: rect(0, 0, 500, 400),
+      width: 400,
+      height: 200,
+    };
+
+    const result = placePreview(input);
+    const placed = placedRect(input);
+
+    expect(result.overlap).toBeGreaterThan(0);
+    expect(rectIntersects(placed, input.anchor)).toBe(false);
+    expect(result.placement).toBe("left");
+  });
+
   it("returns the least-overlapping position when no free space exists", () => {
     const result = placePreview({
       anchor,

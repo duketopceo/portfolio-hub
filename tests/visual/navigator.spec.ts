@@ -567,6 +567,9 @@ test.describe("Capability navigator acceptance", () => {
             ?.closest("[data-orbit-group]")
             ?.getAttribute("data-orbit-group") ??
           element
+            ?.closest("[data-planet-hotspot]")
+            ?.getAttribute("data-planet-hotspot") ??
+          element
             ?.closest("[data-orbit-moon]")
             ?.getAttribute("data-orbit-moon") ??
           null
@@ -805,6 +808,50 @@ test.describe("Capability navigator acceptance", () => {
       await expect(preview).toHaveCount(0);
     });
   });
+
+  for (const viewport of [
+    { name: "wide desktop", width: 1623, height: 981 },
+    { name: "short laptop", width: 1328, height: 784 },
+  ]) {
+    test(`fills the stage and keeps the focused moon visible at ${viewport.name}`, async ({
+      page,
+    }) => {
+      await openNavigator(page, viewport);
+      await expectLiveScene(page);
+
+      const stage = await page.locator("[data-orbit-ring]").boundingBox();
+      expect(stage).not.toBeNull();
+      if (!stage) return;
+      expect(stage.x).toBeLessThanOrEqual(1);
+      expect(stage.width).toBeGreaterThanOrEqual(viewport.width - 1);
+      expect(stage.height).toBeGreaterThanOrEqual(576);
+
+      const group = page.locator('[data-orbit-group="hardware-sim"]');
+      await group.focus();
+      const moon = page
+        .locator("[data-orbit-moon]")
+        .filter({ hasText: "RTS-Skyrim" })
+        .first();
+      await moon.focus();
+      const preview = page.locator("[data-repository-preview]");
+      await expect(preview).toBeVisible();
+      await expectPreviewContainedInStage(page, "focused moon preview");
+
+      await expect
+        .poll(async () => {
+          const previewBox = await preview.boundingBox();
+          const moonBox = await moon.boundingBox();
+          if (!previewBox || !moonBox) return true;
+          return (
+            previewBox.x < moonBox.x + moonBox.width &&
+            previewBox.x + previewBox.width > moonBox.x &&
+            previewBox.y < moonBox.y + moonBox.height &&
+            previewBox.y + previewBox.height > moonBox.y
+          );
+        })
+        .toBe(false);
+    });
+  }
 
   for (const viewport of viewports) {
     test(`reflows markers and preview at ${viewport.name}`, async ({

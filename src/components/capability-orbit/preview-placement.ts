@@ -169,10 +169,24 @@ export function placePreview(
   ];
 
   let best: PreviewPlacementResult | null = null;
+  let bestWithoutAnchor: PreviewPlacementResult | null = null;
   for (const candidate of candidates) {
     const overlap = score(candidate.left, candidate.top, input);
+    const result = { ...candidate, overlap };
     if (!best || overlap < best.overlap) {
-      best = { ...candidate, overlap };
+      best = result;
+    }
+    const candidateRect = toRect(
+      candidate.left,
+      candidate.top,
+      input.width,
+      input.height,
+    );
+    if (
+      !rectIntersects(candidateRect, input.anchor) &&
+      (!bestWithoutAnchor || overlap < bestWithoutAnchor.overlap)
+    ) {
+      bestWithoutAnchor = result;
     }
     if (overlap === 0) break;
   }
@@ -226,5 +240,9 @@ export function placePreview(
     }
   }
 
-  return nearest ?? best ?? { left: minLeft, top: minTop, overlap: 0, placement: "grid" };
+  return (
+    nearest ??
+    bestWithoutAnchor ??
+    best ?? { left: minLeft, top: minTop, overlap: 0, placement: "grid" }
+  );
 }

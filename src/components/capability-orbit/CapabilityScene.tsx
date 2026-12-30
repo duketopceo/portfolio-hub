@@ -102,7 +102,7 @@ function bodyRadius(visual: SceneBodyVisual): number {
 }
 
 function moonRadius(visual: SceneBodyVisual): number {
-  return 0.4 + SIZE_SCALE[visual.size] * 0.18;
+  return 0.48 + SIZE_SCALE[visual.size] * 0.22;
 }
 
 /**
@@ -147,12 +147,12 @@ const ACTIVE_GROUP_SCALE = 1.5;
 const INACTIVE_GROUP_SCALE = 0.88;
 const STAGE_EDGE_MARGIN = 10;
 const RING_BULGE_ALLOWANCE = 1.09;
-const FIT_EDGE_CLEARANCE = 0.35;
+const FIT_EDGE_CLEARANCE = 0.2;
 const MOON_ORBIT_CLEARANCE = 3.2;
 const MOON_ORBIT_VARIATION = 0.7;
 
 /** Radial slack inside FitScale: room for the ring horizon, not a full pill. */
-const FIT_PADDING_X = 0.9;
+const FIT_PADDING_X = 0.65;
 
 /** Idle orbit speed (radians/second) and its easing constants. */
 const IDLE_SPIN_RATE = 0.025;
