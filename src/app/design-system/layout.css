@@ -158,11 +158,21 @@
   }
 
   .home-hero__actions {
+    flex-wrap: nowrap;
     gap: var(--space-micro-1);
   }
 
   .home-hero .detail-cta {
     padding: 0.65rem calc(var(--space-micro-2) - var(--space-micro-1) / 4);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 32rem) and (max-width: 48rem) {
+  /* At 667px the 1.15/0.85 split leaves the three actions a few pixels short
+   * on wider Linux fonts. Let the action column size to its single row so the
+   * buttons never wrap while the title keeps the remaining width. */
+  .home-hero__masthead {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
