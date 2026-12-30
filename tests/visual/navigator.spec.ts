@@ -126,14 +126,37 @@ async function expectSettledMarker(locator: Locator) {
     .toBeLessThan(0.5);
 }
 
+async function anchorCenter(page: Page, selector: string) {
+  const anchor = page.locator(selector);
+  await expect(anchor).toHaveCount(1);
+  const box = await anchor.boundingBox();
+  if (!box) throw new Error(`missing anchor bounds for ${selector}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 /**
- * Software GL updates Drei markers at 10 fps, so a sampled coordinate can go
- * stale while the pointer is in flight. Re-target until the preview appears.
+ * Software GL updates Three.js bodies at 10 fps, so a sampled coordinate can
+ * go stale between frames. Re-target the rendered surface until the state
+ * driven by its raycast hit settles.
  */
-async function hoverUntilPreview(page: Page, moon: Locator) {
+async function hoverPlanet(page: Page, groupId: string) {
+  const group = page.locator(`[data-orbit-group="${groupId}"]`);
+  await expect(async () => {
+    const point = await anchorCenter(page, `[data-planet-anchor="${groupId}"]`);
+    await page.mouse.move(point.x, point.y);
+    await expect(group).toHaveAttribute("aria-expanded", "true", {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
+  return group;
+}
+
+async function hoverUntilPreview(page: Page, slug: string) {
   const preview = page.locator("[data-repository-preview]");
   await expect(async () => {
-    await moon.hover({ force: true });
+    const point = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
+    await page.mouse.move(point.x - 1, point.y);
+    await page.mouse.move(point.x, point.y);
     await expect(preview).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   return preview;
@@ -527,52 +550,25 @@ test.describe("Capability navigator acceptance", () => {
     // to stop before capturing the pointer target.
     await page.waitForTimeout(1_000);
 
-    const group = page.locator('[data-orbit-group="evals-routing"]');
-    await expect(group).toBeVisible();
-    await expectSettledMarker(group);
-    const before = await group.boundingBox();
-    expect(before).not.toBeNull();
-    if (!before) return;
-
-    await group.hover({ force: true });
+    await expect(page.locator("[data-planet-hotspot]")).toHaveCount(0);
+    const group = await hoverPlanet(page, "evals-routing");
     await expect(group).toHaveAttribute("aria-expanded", "true");
     await page.waitForTimeout(800);
-    await expectSettledMarker(group);
-
-    const after = await group.boundingBox();
-    expect(after).not.toBeNull();
-    if (!after) return;
+    await expectSettledMarker(
+      page.locator(`[data-planet-anchor="evals-routing"]`),
+    );
 
     await page.waitForTimeout(500);
     await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
 
-    // The pointer stayed at the group's resting center while focus zoomed in.
-    // It must still resolve to the same planet, not a revealed moon underneath.
-    const centerX = before.x + before.width / 2;
-    const centerY = before.y + before.height / 2;
-    const target = await page.evaluate(
-      ({ x, y }) => {
-        const element = document.elementFromPoint(x, y);
-        return (
-          element
-            ?.closest("[data-orbit-group]")
-            ?.getAttribute("data-orbit-group") ??
-          element
-            ?.closest("[data-planet-hotspot]")
-            ?.getAttribute("data-planet-hotspot") ??
-          element
-            ?.closest("[data-orbit-moon]")
-            ?.getAttribute("data-orbit-moon") ??
-          null
-        );
-      },
-      { x: centerX, y: centerY },
-    );
-    expect(target).toBe("evals-routing");
-
+    // The pointer stayed on the planet center while focus zoomed in. A
+    // stationary pointer must not trigger a revealed moon underneath it.
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
-    await hoverUntilPreview(page, moon);
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
+    await hoverUntilPreview(page, slug);
     await expectPreviewContainedInStage(page, "1300px group hover preview");
   });
 
@@ -583,54 +579,99 @@ test.describe("Capability navigator acceptance", () => {
     await expectLiveScene(page);
 
     await page.getByRole("button", { name: "Pause motion" }).click();
-    const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
-    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await hoverPlanet(page, "evals-routing");
 
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
 
     // Camera/rig damping keeps moving markers briefly after activation. Wait
     // for the moon's path to settle before sampling its center.
     await expectSettledMarker(moon);
 
-    const groupBox = await group.boundingBox();
-    const moonBox = await moon.boundingBox();
-    expect(groupBox).not.toBeNull();
-    expect(moonBox).not.toBeNull();
-    if (!groupBox || !moonBox) return;
+    const planetPoint = await anchorCenter(
+      page,
+      `[data-planet-anchor="evals-routing"]`,
+    );
+    const moonPoint = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
 
     // The moon's orbit can sit far from its planet. Travel through the empty
     // stage between them; the moon must stay mounted until the pointer arrives.
-    await page.mouse.move(
-      groupBox.x + groupBox.width / 2,
-      groupBox.y + groupBox.height / 2,
-    );
-    await page.mouse.move(
-      moonBox.x + moonBox.width / 2,
-      moonBox.y + moonBox.height / 2,
-      { steps: 30 },
-    );
+    await page.mouse.move(planetPoint.x, planetPoint.y);
+    await page.mouse.move(moonPoint.x, moonPoint.y, { steps: 30 });
 
     await expect(moon).toBeVisible();
-    await hoverUntilPreview(page, moon);
+    await hoverUntilPreview(page, slug);
   });
 
-  test("pins a hovered moon without the preview intercepting the click", async ({
+  test("hovering marker labels does not replace the rendered body targets", async ({
+    page,
+  }) => {
+    await openNavigator(page);
+    await expectLiveScene(page);
+    await page.getByRole("button", { name: "Pause motion" }).click();
+
+    const groupId = "hardware-sim";
+    const group = page.locator(`[data-orbit-group="${groupId}"]`);
+    await expectSettledMarker(group);
+    const labelBox = await group.boundingBox();
+    expect(labelBox).not.toBeNull();
+    if (!labelBox) return;
+
+    await page.mouse.move(
+      labelBox.x + labelBox.width / 2,
+      labelBox.y + labelBox.height / 2,
+    );
+    await page.waitForTimeout(300);
+    await expect(group).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
+
+    await hoverPlanet(page, groupId);
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    const moon = page.locator("[data-orbit-moon]").first();
+    await expect(moon).toBeVisible();
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
+    await expectSettledMarker(moon);
+    const moonLabelBox = await moon.boundingBox();
+    expect(moonLabelBox).not.toBeNull();
+    if (!moonLabelBox) return;
+
+    await page.mouse.move(
+      moonLabelBox.x + moonLabelBox.width / 2,
+      moonLabelBox.y + moonLabelBox.height / 2,
+    );
+    await page.waitForTimeout(300);
+    await expect(page.locator("[data-repository-preview]")).toHaveCount(0);
+
+    await hoverUntilPreview(page, slug);
+    await expect(page.locator("[data-repository-preview]")).toBeVisible();
+  });
+
+  test("pins a hovered moon by clicking its rendered body", async ({
     page,
   }) => {
     await openNavigator(page);
     await expectLiveScene(page);
 
-    const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
+    await hoverPlanet(page, "evals-routing");
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
     await expectSettledMarker(moon);
-    const preview = await hoverUntilPreview(page, moon);
+    const preview = await hoverUntilPreview(page, slug);
 
     await expect(async () => {
-      await moon.click({ force: true });
+      const point = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
+      await page.mouse.move(point.x - 1, point.y);
+      await page.mouse.move(point.x, point.y);
+      await expect(preview).toBeVisible({ timeout: 1_000 });
+      await page.mouse.click(point.x, point.y);
       await expect(preview).toHaveAttribute("data-preview-pinned", "true", {
         timeout: 1_000,
       });
@@ -644,24 +685,22 @@ test.describe("Capability navigator acceptance", () => {
     await expectLiveScene(page);
 
     await page.getByRole("button", { name: "Pause motion" }).click();
-    const group = page.locator("[data-orbit-group]").first();
-    await group.hover({ force: true });
+    await hoverPlanet(page, "evals-routing");
     const moon = page.locator("[data-orbit-moon]").first();
     await expect(moon).toBeVisible();
+    const slug = await moon.getAttribute("data-orbit-moon");
+    expect(slug).toBeTruthy();
+    if (!slug) return;
     await expectSettledMarker(moon);
 
-    const preview = await hoverUntilPreview(page, moon);
+    const preview = await hoverUntilPreview(page, slug);
     await expectPreviewContainedInStage(page, "relocated preview");
-    const moonBox = await moon.boundingBox();
+    const moonPoint = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
     const previewBox = await preview.boundingBox();
-    expect(moonBox).not.toBeNull();
     expect(previewBox).not.toBeNull();
-    if (!moonBox || !previewBox) return;
+    if (!previewBox) return;
 
-    await page.mouse.move(
-      moonBox.x + moonBox.width / 2,
-      moonBox.y + moonBox.height / 2,
-    );
+    await page.mouse.move(moonPoint.x, moonPoint.y);
     await page.mouse.move(
       previewBox.x + previewBox.width / 2,
       previewBox.y + previewBox.height / 2,
@@ -755,7 +794,11 @@ test.describe("Capability navigator acceptance", () => {
       document.activeElement?.getAttribute("data-focus-key"),
     );
 
-    await page.locator("[data-orbit-group]").nth(3).hover({ force: true });
+    const anotherPlanet = await anchorCenter(
+      page,
+      `[data-planet-anchor="desktop-devtools"]`,
+    );
+    await page.mouse.move(anotherPlanet.x, anotherPlanet.y);
     await page.mouse.move(4, 4);
     await expect(preview).toBeVisible();
     await expect(preview).toHaveAttribute("data-preview-pinned", "true");
@@ -778,6 +821,8 @@ test.describe("Capability navigator acceptance", () => {
     }) => {
       await openNavigator(page, { width: 390, height: 844 }, false);
       await expectLiveScene(page);
+      await page.getByRole("button", { name: "Pause motion" }).click();
+      await page.waitForTimeout(1_000);
 
       const group = page.locator("[data-orbit-group]").first();
       await expect(group).toBeVisible();
@@ -794,6 +839,53 @@ test.describe("Capability navigator acceptance", () => {
       const preview = page.locator("[data-repository-preview]");
       await expect(preview).toBeVisible();
       await expect(preview).toHaveAttribute("data-preview-pinned", "true");
+
+      await page.getByRole("button", { name: "Close", exact: true }).tap();
+      await expect(preview).toHaveCount(0);
+    });
+
+    test("touch taps on rendered planets and moons pin the preview", async ({
+      page,
+    }) => {
+      await openNavigator(page, { width: 390, height: 844 }, false);
+      await expectLiveScene(page);
+      await page.getByRole("button", { name: "Pause motion" }).click();
+      await page.waitForTimeout(1_000);
+
+      const group = page.locator('[data-orbit-group="evals-routing"]');
+      await expect(group).toBeVisible();
+      await page
+        .locator('[data-planet-anchor="evals-routing"]')
+        .scrollIntoViewIfNeeded();
+      await expect(async () => {
+        const point = await anchorCenter(
+          page,
+          '[data-planet-anchor="evals-routing"]',
+        );
+        await page.touchscreen.tap(point.x, point.y);
+        await expect(group).toHaveAttribute("aria-expanded", "true", {
+          timeout: 1_000,
+        });
+      }).toPass({ timeout: 15_000 });
+
+      const moon = page.locator("[data-orbit-moon]").first();
+      await expect(moon).toBeVisible();
+      await expectSettledMarker(moon);
+      const slug = await moon.getAttribute("data-orbit-moon");
+      expect(slug).toBeTruthy();
+      if (!slug) return;
+      await page
+        .locator(`[data-moon-anchor="${slug}"]`)
+        .scrollIntoViewIfNeeded();
+
+      const preview = page.locator("[data-repository-preview]");
+      await expect(async () => {
+        const point = await anchorCenter(page, `[data-moon-anchor="${slug}"]`);
+        await page.touchscreen.tap(point.x, point.y);
+        await expect(preview).toHaveAttribute("data-preview-pinned", "true", {
+          timeout: 1_000,
+        });
+      }).toPass({ timeout: 15_000 });
 
       await page.getByRole("button", { name: "Close", exact: true }).tap();
       await expect(preview).toHaveCount(0);

@@ -14,19 +14,13 @@ import {
   type PointerEvent as ReactPointerEvent,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import {
-  CAPABILITY_IDS,
-  type CapabilityId,
-} from "@/data/capability-meta";
+import { CAPABILITY_IDS, type CapabilityId } from "@/data/capability-meta";
 import type {
   CapabilityOrbitDTO,
   CapabilityOrbitGroup,
 } from "@/lib/capability-orbit";
 import { parseCosmosOverride, pickNavigatorMode } from "@/lib/cosmos-mode";
-import {
-  planetQuality,
-  readDeviceMemory,
-} from "@/lib/render-capability";
+import { planetQuality, readDeviceMemory } from "@/lib/render-capability";
 import { probeWebGL } from "@/lib/webgl-probe";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useSaveData } from "@/lib/use-save-data";
@@ -37,7 +31,10 @@ import RepositoryPreview, {
   CAPABILITY_PREVIEW_ID,
   moonListId,
 } from "./RepositoryPreview";
-import type { CapabilityMarkerHandlers } from "./CapabilityMarkers";
+import type {
+  CapabilityMarkerHandlers,
+  CapabilityPointerSample,
+} from "./CapabilityMarkers";
 import {
   adjacentCapability,
   deriveOrbitView,
@@ -74,8 +71,9 @@ export interface CapabilityOrbitProps {
  *
  * The server render is the complete, usable fallback: seven groups and every
  * repository link, with no canvas. After hydration the host makes one
- * deterministic capability decision, mounts the decorative scene when allowed,
- * and hands interaction to DOM markers only after a real first frame. The same
+ * deterministic capability decision, mounts the scene when allowed, and hands
+ * pointer interaction to the rendered planets/moons after a real first frame.
+ * DOM labels remain keyboard/screen-reader/touch-accessible controls. The same
  * reducer channels and stable focus keys survive that swap and context loss.
  * The scene is requested when the navigator becomes substantially visible or
  * receives pointer, focus, or touch engagement. The complete static fallback
@@ -88,11 +86,11 @@ export default function CapabilityOrbit({
 }: CapabilityOrbitProps) {
   const groups = useMemo(
     () => data?.groups ?? groupsProp ?? [],
-    [data?.groups, groupsProp]
+    [data?.groups, groupsProp],
   );
   const [state, dispatch] = useReducer(
     orbitReducer,
-    initialOrbitInteractionState
+    initialOrbitInteractionState,
   );
   const [mode, setMode] = useState<"static" | "lite" | "full" | null>(null);
   const [sceneEpoch, setSceneEpoch] = useState(0);
@@ -108,7 +106,7 @@ export default function CapabilityOrbit({
   const modeRef = useRef<"static" | "lite" | "full" | null>(null);
   const everReadyKeyRef = useRef<string | null>(null);
   const [lastGroup, setLastGroup] = useState<CapabilityId>(
-    groups[0]?.id ?? CAPABILITY_IDS[0]
+    groups[0]?.id ?? CAPABILITY_IDS[0],
   );
   const lastFocusKeyRef = useRef<string | null>(null);
   const focusWithinRef = useRef(false);
@@ -119,17 +117,16 @@ export default function CapabilityOrbit({
   const pointerGraceTimerRef = useRef<number | null>(null);
   const lastPointerPositionRef = useRef<{ x: number; y: number } | null>(null);
   const suppressedPointerRef = useRef<{ x: number; y: number } | null>(null);
-  const suppressedMoonPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressedMoonPointerRef = useRef<{ x: number; y: number } | null>(
+    null,
+  );
   const touchStartRef = useRef<{
     x: number;
     y: number;
     identifier: number;
   } | null>(null);
 
-  const reducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)",
-    true
-  );
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", true);
   const saveData = useSaveData(true);
   const coarsePointer = useMediaQuery("(pointer: coarse)", false);
 
@@ -187,7 +184,7 @@ export default function CapabilityOrbit({
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) requestScene();
       },
-      { threshold: 0.25 }
+      { threshold: 0.25 },
     );
     observer.observe(root);
     return () => observer.disconnect();
@@ -206,15 +203,12 @@ export default function CapabilityOrbit({
       // A renderer error has no canvas to recover in this generation.
       if (next === "error") setWatchdogKey(sceneKey);
     },
-    [sceneKey]
+    [sceneKey],
   );
 
-  const handleSceneLifecycle = useCallback(
-    (lifecycle: SceneFrameLifecycle) => {
-      setScenePaused(lifecycle.paused);
-    },
-    []
-  );
+  const handleSceneLifecycle = useCallback((lifecycle: SceneFrameLifecycle) => {
+    setScenePaused(lifecycle.paused);
+  }, []);
   const handleSceneFailure = useCallback(() => {
     handleSceneStatus("error");
   }, [handleSceneStatus]);
@@ -251,7 +245,7 @@ export default function CapabilityOrbit({
   };
   const previewGroup = groups.find((group) => group.id === view.groupId);
   const previewMoon = previewGroup?.moons.find(
-    (moon) => moon.slug === view.previewSlug
+    (moon) => moon.slug === view.previewSlug,
   );
   const rovingGroupId = state.focusGroup ?? lastGroup;
 
@@ -259,10 +253,10 @@ export default function CapabilityOrbit({
     (key: string, tree: "scene" | "fallback"): boolean => {
       const root = rootRef.current;
       const container = root?.querySelector<HTMLElement>(
-        `[data-tree="${tree}"]`
+        `[data-tree="${tree}"]`,
       );
       const target = container?.querySelector<HTMLElement>(
-        `[data-focus-key="${key}"]`
+        `[data-focus-key="${key}"]`,
       );
       if (!target) return false;
       if (document.activeElement === target) return true;
@@ -274,7 +268,7 @@ export default function CapabilityOrbit({
       }
       return true;
     },
-    []
+    [],
   );
 
   // Focus restoration after the controlled tree swap. Inactive trees remain
@@ -367,7 +361,7 @@ export default function CapabilityOrbit({
       if (element?.closest("[data-repository-preview]")) return;
       if (
         element?.closest(
-          "[data-orbit-group], [data-orbit-moon], [data-planet-hotspot]"
+          "[data-orbit-group], [data-orbit-moon], [data-orbit-hit-area]",
         )
       ) {
         return;
@@ -384,7 +378,7 @@ export default function CapabilityOrbit({
 
   const recentTouch = useCallback(
     () => Date.now() - lastTouchRef.current < SYNTHETIC_MOUSE_WINDOW_MS,
-    []
+    [],
   );
   const cancelPointerGrace = useCallback(() => {
     if (pointerGraceTimerRef.current === null) return;
@@ -392,14 +386,12 @@ export default function CapabilityOrbit({
     pointerGraceTimerRef.current = null;
   }, []);
   const shouldIgnoreStationaryMoonEnter = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
+    (event: CapabilityPointerSample) => {
       const suppressed = suppressedMoonPointerRef.current;
       if (!suppressed) return false;
       if (
-        Math.hypot(
-          event.clientX - suppressed.x,
-          event.clientY - suppressed.y,
-        ) < 2
+        Math.hypot(event.clientX - suppressed.x, event.clientY - suppressed.y) <
+        2
       ) {
         return true;
       }
@@ -409,14 +401,12 @@ export default function CapabilityOrbit({
     [],
   );
   const shouldIgnoreStationaryPointerEnter = useCallback(
-    (event: ReactPointerEvent<HTMLElement>) => {
+    (event: CapabilityPointerSample) => {
       const suppressed = suppressedPointerRef.current;
       if (!suppressed) return false;
       if (
-        Math.hypot(
-          event.clientX - suppressed.x,
-          event.clientY - suppressed.y,
-        ) < 2
+        Math.hypot(event.clientX - suppressed.x, event.clientY - suppressed.y) <
+        2
       ) {
         return true;
       }
@@ -457,11 +447,11 @@ export default function CapabilityOrbit({
         dispatch(
           action === "moon"
             ? { type: "pointer/leave-moon", toPreview: false }
-            : { type: "pointer/leave-preview", toMoon: false }
+            : { type: "pointer/leave-preview", toMoon: false },
         );
       }, PREVIEW_POINTER_GRACE_MS);
     },
-    [cancelPointerGrace]
+    [cancelPointerGrace],
   );
   useEffect(() => cancelPointerGrace, [cancelPointerGrace]);
 
@@ -475,7 +465,7 @@ export default function CapabilityOrbit({
     let wasInside = false;
     const onPointerMove = (event: globalThis.PointerEvent) => {
       const preview = document.querySelector<HTMLElement>(
-        "[data-repository-preview]"
+        "[data-repository-preview]",
       );
       if (!preview) return;
       const rect = preview.getBoundingClientRect();
@@ -493,8 +483,7 @@ export default function CapabilityOrbit({
       wasInside = inside;
     };
     document.addEventListener("pointermove", onPointerMove, { passive: true });
-    return () =>
-      document.removeEventListener("pointermove", onPointerMove);
+    return () => document.removeEventListener("pointermove", onPointerMove);
   }, [
     cancelPointerGrace,
     previewGroup,
@@ -523,7 +512,7 @@ export default function CapabilityOrbit({
       if (event?.pointerType === "touch") return false;
       return recentTouch();
     },
-    [recentTouch]
+    [recentTouch],
   );
   const consumeSuppressedFocus = useCallback((key: string) => {
     if (suppressFocusKeyRef.current !== key) return false;
@@ -535,8 +524,7 @@ export default function CapabilityOrbit({
     const stage = stageRef.current;
     if (!stage) return;
     const rect = stage.getBoundingClientRect();
-    const viewportHeight =
-      window.visualViewport?.height ?? window.innerHeight;
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
     if (rect.top >= 0 && rect.bottom <= viewportHeight) return;
     // The navigator is embedded below the home hero on narrow screens. Bring
     // the complete marker field into view when focus or touch activation enters
@@ -571,7 +559,7 @@ export default function CapabilityOrbit({
       revealStageForFocus();
       dispatch({ type: "focus/group", groupId });
     },
-    [consumeSuppressedFocus, revealStageForFocus]
+    [consumeSuppressedFocus, revealStageForFocus],
   );
 
   const onMoonFocus = useCallback(
@@ -582,7 +570,7 @@ export default function CapabilityOrbit({
       revealStageForFocus();
       dispatch({ type: "focus/moon", groupId, slug });
     },
-    [consumeSuppressedFocus, revealStageForFocus]
+    [consumeSuppressedFocus, revealStageForFocus],
   );
 
   const onGroupActivate = useCallback(
@@ -598,8 +586,13 @@ export default function CapabilityOrbit({
       }
       dispatch({ type: "focus/group", groupId });
     },
-    [revealStage, state.pinned]
+    [revealStage, state.pinned],
   );
+
+  const onSceneMissed = useCallback(() => {
+    setSuppressedPreview(false);
+    dispatch({ type: "dismiss/outside" });
+  }, []);
 
   const onGroupKeyDown = useCallback(
     (groupId: CapabilityId, key: string) => {
@@ -623,11 +616,11 @@ export default function CapabilityOrbit({
       pendingFocusKeyRef.current = groupFocusKey(target);
       dispatch({ type: "focus/group", groupId: target });
     },
-    [groups]
+    [groups],
   );
 
   const onGroupPointerEnter = useCallback(
-    (groupId: CapabilityId, event: ReactPointerEvent<HTMLElement>) => {
+    (groupId: CapabilityId, event: CapabilityPointerSample) => {
       if (suppressSyntheticMouse(event)) return;
       if (shouldIgnoreStationaryPointerEnter(event)) return;
       // Hovering a planet reveals its moons where the pointer already sits.
@@ -645,15 +638,11 @@ export default function CapabilityOrbit({
       cancelPointerGrace,
       shouldIgnoreStationaryPointerEnter,
       suppressSyntheticMouse,
-    ]
+    ],
   );
 
   const onMoonPointerEnter = useCallback(
-    (
-      groupId: CapabilityId,
-      slug: string,
-      event: ReactPointerEvent<HTMLElement>
-    ) => {
+    (groupId: CapabilityId, slug: string, event: CapabilityPointerSample) => {
       if (suppressSyntheticMouse(event)) return;
       if (shouldIgnoreStationaryPointerEnter(event)) return;
       if (shouldIgnoreStationaryMoonEnter(event)) return;
@@ -667,7 +656,7 @@ export default function CapabilityOrbit({
       shouldIgnoreStationaryMoonEnter,
       shouldIgnoreStationaryPointerEnter,
       suppressSyntheticMouse,
-    ]
+    ],
   );
 
   const onMoonPointerLeave = useCallback(
@@ -683,7 +672,7 @@ export default function CapabilityOrbit({
       // that gap; entering the preview or another marker cancels the timer.
       schedulePointerLeave("moon");
     },
-    [cancelPointerGrace, recentTouch, schedulePointerLeave]
+    [cancelPointerGrace, recentTouch, schedulePointerLeave],
   );
 
   const onMoonActivate = useCallback(
@@ -704,7 +693,7 @@ export default function CapabilityOrbit({
       dispatch({ type: "pointer/enter-moon", groupId, slug });
       dispatch({ type: "pin", source: "pointer" });
     },
-    [state.pinned]
+    [state.pinned],
   );
 
   const onClosePreview = useCallback(
@@ -719,7 +708,7 @@ export default function CapabilityOrbit({
         dispatch({ type: "focus/moon", groupId, slug });
       }
     },
-    [previewGroup?.id, state.focusGroup, state.pinned]
+    [previewGroup?.id, state.focusGroup, state.pinned],
   );
 
   const onPreviewPointerEnter = useCallback(
@@ -733,7 +722,7 @@ export default function CapabilityOrbit({
         slug,
       });
     },
-    [cancelPointerGrace, recentTouch]
+    [cancelPointerGrace, recentTouch],
   );
 
   const onPreviewPointerLeave = useCallback(
@@ -746,7 +735,7 @@ export default function CapabilityOrbit({
       }
       schedulePointerLeave("preview");
     },
-    [cancelPointerGrace, recentTouch, schedulePointerLeave]
+    [cancelPointerGrace, recentTouch, schedulePointerLeave],
   );
 
   const onRootPointerDown = useCallback(
@@ -764,7 +753,7 @@ export default function CapabilityOrbit({
       }
       dispatch({ type: "modality/set", modality: "pointer" });
     },
-    []
+    [],
   );
 
   const onRootPointerUp = useCallback(
@@ -785,7 +774,7 @@ export default function CapabilityOrbit({
       pendingFocusKeyRef.current = groupFocusKey(target);
       dispatch({ type: "swipe", deltaX, deltaY });
     },
-    [state.focusGroup, state.pointerGroup]
+    [state.focusGroup, state.pointerGroup],
   );
 
   const onRootTouchStart = useCallback(
@@ -799,7 +788,7 @@ export default function CapabilityOrbit({
         identifier: touch.identifier,
       };
     },
-    []
+    [],
   );
 
   const onRootKeyDownCapture = useCallback(
@@ -834,7 +823,7 @@ export default function CapabilityOrbit({
         stageRef.current?.focus({ preventScroll: true });
       }
     },
-    [requestScene, state]
+    [requestScene, state],
   );
 
   const markerHandlers: CapabilityMarkerHandlers = {
@@ -848,11 +837,7 @@ export default function CapabilityOrbit({
     onMoonActivate,
   };
 
-  const rootClassName = [
-    "capability-orbit",
-    styles.navigator,
-    className ?? "",
-  ]
+  const rootClassName = ["capability-orbit", styles.navigator, className ?? ""]
     .filter(Boolean)
     .join(" ");
 
@@ -879,8 +864,8 @@ export default function CapabilityOrbit({
       <div className={styles.toolbar}>
         <p className={styles.toolbarNote}>
           <span className={styles.toolbarNoteFull}>
-            Seven capability groups. Hover a planet to expand its moons; click
-            a repository to pin its preview.
+            Seven capability groups. Hover a planet to expand its moons; click a
+            repository to pin its preview.
           </span>
           <span className={styles.toolbarNoteShort}>
             Tap a planet, then a moon, for its preview.
@@ -927,6 +912,7 @@ export default function CapabilityOrbit({
                   quality={quality}
                   onStatusChange={handleSceneStatus}
                   onLifecycleChange={handleSceneLifecycle}
+                  onSceneMissed={onSceneMissed}
                   {...markerHandlers}
                 />
               </Suspense>
@@ -955,10 +941,14 @@ export default function CapabilityOrbit({
           onClosePreview={onClosePreview}
         />
       </div>
-      <span className={styles.srOnly} data-moon-list-id={moonListId(rovingGroupId)}>
-        {`${groups.length} capability groups, ${
-          groups.reduce((total, group) => total + group.moons.length, 0)
-        } repositories.`}
+      <span
+        className={styles.srOnly}
+        data-moon-list-id={moonListId(rovingGroupId)}
+      >
+        {`${groups.length} capability groups, ${groups.reduce(
+          (total, group) => total + group.moons.length,
+          0,
+        )} repositories.`}
       </span>
     </section>
   );
@@ -966,7 +956,7 @@ export default function CapabilityOrbit({
 
 /** Exposed for isolated tests: the fallback is the complete DTO projection. */
 export function capabilityLinkCount(
-  groups: readonly CapabilityOrbitGroup[]
+  groups: readonly CapabilityOrbitGroup[],
 ): number {
   return groups.reduce((total, group) => total + group.moons.length, 0);
 }

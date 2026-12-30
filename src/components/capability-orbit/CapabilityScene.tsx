@@ -1,8 +1,8 @@
 "use client";
 
 import { Html } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { CapabilityId } from "@/data/capability-meta";
 import type {
@@ -38,8 +38,8 @@ import { Planet, type PlanetQuality } from "@/components/scene/planets/Planet";
 import {
   CapabilityGroupMarker,
   CapabilityMoonMarker,
-  CapabilityPlanetHotspot,
   type CapabilityMarkerHandlers,
+  type CapabilityPointerSample,
 } from "./CapabilityMarkers";
 import { moonListId } from "./RepositoryPreview";
 import styles from "./capability-orbit.module.css";
@@ -52,7 +52,8 @@ import styles from "./capability-orbit.module.css";
  *
  * One rig owns camera, ring flex, planet transforms, repository-moon orbits,
  * and the DOM anchors. All per-frame work writes Three refs; React state stays
- * in the host reducer.
+ * in the host reducer. R3F raycasting routes planet/moon surface hover and
+ * clicks into those same host handlers.
  */
 
 const ORIGIN_SLOT: OrbitSlot = {
@@ -92,7 +93,7 @@ const SIZE_SCALE: Record<SceneBodyVisual["size"], number> = {
   xl: 1.55,
 };
 const Z_INDEX_RANGE: [number, number] = [12, 4];
-const PLANET_HOTSPOT_Z_INDEX_RANGE: [number, number] = [9, 2];
+const BODY_ANCHOR_Z_INDEX_RANGE: [number, number] = [8, 1];
 const COMPACT_RING_OUTER_CAP = 1.55;
 const WIDE_RING_OUTER_CAP = 2;
 const MIN_RING_INNER = 1.1;
@@ -104,6 +105,23 @@ function bodyRadius(visual: SceneBodyVisual): number {
 
 function moonRadius(visual: SceneBodyVisual): number {
   return 0.48 + SIZE_SCALE[visual.size] * 0.22;
+}
+
+function pointerSample(event: {
+  nativeEvent: { clientX: number; clientY: number; pointerType?: string };
+}): CapabilityPointerSample {
+  return {
+    clientX: event.nativeEvent.clientX,
+    clientY: event.nativeEvent.clientY,
+    pointerType: event.nativeEvent.pointerType ?? "mouse",
+  };
+}
+
+function isMarkerTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest("[data-orbit-group], [data-orbit-moon]") !== null
+  );
 }
 
 /**
@@ -364,6 +382,8 @@ export interface CapabilitySceneProps extends CapabilityMarkerHandlers {
   quality: PlanetQuality;
   onStatusChange: (status: OrbitSceneStatus) => void;
   onLifecycleChange?: (lifecycle: SceneFrameLifecycle) => void;
+  /** A click on empty 3D stage space (no mesh hit). */
+  onSceneMissed?: () => void;
 }
 
 export default function CapabilityScene({
@@ -377,12 +397,26 @@ export default function CapabilityScene({
   quality,
   onStatusChange,
   onLifecycleChange,
+  onSceneMissed,
   ...handlers
 }: CapabilitySceneProps) {
+  const [stageSurface, setStageSurface] = useState<HTMLDivElement | null>(null);
   return (
-    <div className={styles.sceneWrap}>
+    <div ref={setStageSurface} className={styles.sceneWrap}>
+      <div
+        className={styles.sceneHitArea}
+        data-orbit-hit-area=""
+        aria-hidden="true"
+      />
       <SceneFrame
         className={styles.sceneFrame}
+        eventSource={stageSurface}
+        onPointerMissed={(event) => {
+          // Marker clicks are DOM controls. A label over empty stage has no
+          // mesh hit and must not dismiss the preview before its click runs.
+          if (isMarkerTarget(event.target)) return;
+          onSceneMissed?.();
+        }}
         camera={{
           position: [
             CAPABILITY_CAMERA_POSITION[0],
@@ -750,22 +784,46 @@ function CapabilityRig({
               }}
               userData={{ capabilityPlanet: group.id }}
             >
-              <Planet
-                slot={ORIGIN_SLOT}
-                visual={renderVisual}
-                radius={geometry.radius}
-                sphere={sphere}
-                quality={quality}
-              />
+              <group
+                onPointerOver={
+                  interactive
+                    ? (event: ThreeEvent<PointerEvent>) => {
+                        event.stopPropagation();
+                        handlers.onGroupPointerEnter(
+                          group.id,
+                          pointerSample(event),
+                        );
+                      }
+                    : undefined
+                }
+                onClick={
+                  interactive
+                    ? (event: ThreeEvent<MouseEvent>) => {
+                        if (isMarkerTarget(event.nativeEvent.target)) return;
+                        event.stopPropagation();
+                        handlers.onGroupActivate(group.id, "pointer");
+                      }
+                    : undefined
+                }
+              >
+                <Planet
+                  slot={ORIGIN_SLOT}
+                  visual={renderVisual}
+                  radius={geometry.radius}
+                  sphere={sphere}
+                  quality={quality}
+                />
+              </group>
               <Html
                 position={[0, 0, 0]}
                 center
                 portal={portal}
-                zIndexRange={PLANET_HOTSPOT_Z_INDEX_RANGE}
+                zIndexRange={BODY_ANCHOR_Z_INDEX_RANGE}
               >
-                <CapabilityPlanetHotspot
-                  groupId={group.id}
-                  handlers={handlers}
+                <span
+                  className={styles.bodyAnchor}
+                  data-planet-anchor={group.id}
+                  aria-hidden="true"
                 />
               </Html>
               <group
@@ -870,7 +928,43 @@ function RepositoryMoon({
         material={material}
         scale={radius}
         frustumCulled={false}
+        onPointerOver={
+          interactive
+            ? (event: ThreeEvent<PointerEvent>) => {
+                event.stopPropagation();
+                handlers.onMoonPointerEnter(
+                  groupId,
+                  moon.slug,
+                  pointerSample(event),
+                );
+              }
+            : undefined
+        }
+        onPointerOut={
+          interactive ? () => handlers.onMoonPointerLeave(false) : undefined
+        }
+        onClick={
+          interactive
+            ? (event: ThreeEvent<MouseEvent>) => {
+                if (isMarkerTarget(event.nativeEvent.target)) return;
+                event.stopPropagation();
+                handlers.onMoonActivate(groupId, moon.slug, "pointer");
+              }
+            : undefined
+        }
       />
+      <Html
+        position={[0, 0, 0]}
+        center
+        portal={portal}
+        zIndexRange={BODY_ANCHOR_Z_INDEX_RANGE}
+      >
+        <span
+          className={styles.bodyAnchor}
+          data-moon-anchor={moon.slug}
+          aria-hidden="true"
+        />
+      </Html>
       <Html
         position={[0, radius + 0.8, 0]}
         center

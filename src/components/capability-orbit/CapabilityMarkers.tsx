@@ -20,19 +20,27 @@ import { useFitScaleMarker } from "@/components/scene/scene-rig";
 import styles from "./capability-orbit.module.css";
 
 /**
- * DOM markers are the navigator's only interaction and accessibility
- * authority (KTD4). The canvas never dispatches reducer intents: every hover,
- * focus, tap, pin and keyboard transition starts on one of these controls.
+ * DOM markers keep keyboard, screen-reader, and touch control of the
+ * navigator (KTD4). Pointer hover and 3D body clicks start on the rendered
+ * planet/moon meshes; labels stay clickable and focusable as accessible
+ * fallbacks without acting as hover boxes.
  *
  * Markers live inside the same R3F anchor groups as their planet/moon, so the
- * decorative canvas and the interactive DOM share one damped transform. They
- * portal into SceneFrame's sibling overlay, outside the aria-hidden canvas.
+ * canvas and the interactive DOM share one damped transform. They portal into
+ * SceneFrame's sibling overlay, outside the aria-hidden canvas.
  */
+
+/** Pointer fields shared by R3F mesh events and DOM fallback controls. */
+export interface CapabilityPointerSample {
+  clientX: number;
+  clientY: number;
+  pointerType: string;
+}
 
 export interface CapabilityMarkerHandlers {
   onGroupPointerEnter: (
     groupId: CapabilityId,
-    event: PointerEvent<HTMLElement>,
+    event: CapabilityPointerSample,
   ) => void;
   onGroupFocus: (groupId: CapabilityId) => void;
   onGroupActivate: (groupId: CapabilityId, source: OrbitPinSource) => void;
@@ -40,7 +48,7 @@ export interface CapabilityMarkerHandlers {
   onMoonPointerEnter: (
     groupId: CapabilityId,
     slug: string,
-    event: PointerEvent<HTMLElement>,
+    event: CapabilityPointerSample,
   ) => void;
   onMoonPointerLeave: (toPreview: boolean) => void;
   onMoonFocus: (groupId: CapabilityId, slug: string) => void;
@@ -49,14 +57,6 @@ export interface CapabilityMarkerHandlers {
     slug: string,
     source: OrbitPinSource,
   ) => void;
-}
-
-function closestElement(target: EventTarget | null): Element | null {
-  return target instanceof Element ? target : null;
-}
-
-function isPreviewTarget(target: EventTarget | null): boolean {
-  return closestElement(target)?.closest("[data-repository-preview]") !== null;
 }
 
 const TOUCH_TAP_MAX_MS = 800;
@@ -146,35 +146,6 @@ function useMarkerActivation(onActivate: (source: OrbitPinSource) => void) {
   return { onPointerDown, onPointerUp, onPointerCancel, onClick };
 }
 
-/**
- * Invisible pointer target over each canvas planet. Group labels fade while
- * another group is active, so the planets themselves remain the way to move
- * around the ring. The matching DOM button stays in the accessibility tree
- * for keyboard and screen-reader users.
- */
-export function CapabilityPlanetHotspot({
-  groupId,
-  handlers,
-}: {
-  groupId: CapabilityId;
-  handlers: CapabilityMarkerHandlers;
-}) {
-  const activation = useMarkerActivation((source) =>
-    handlers.onGroupActivate(groupId, source),
-  );
-  return (
-    <div
-      className={styles.planetHotspot}
-      data-planet-hotspot={groupId}
-      aria-hidden="true"
-      {...activation}
-      onPointerEnter={(event) =>
-        handlers.onGroupPointerEnter(groupId, event)
-      }
-    />
-  );
-}
-
 export function CapabilityGroupMarker({
   group,
   interactive,
@@ -250,12 +221,8 @@ export function CapabilityGroupMarker({
         tabIndex={roving ? 0 : -1}
         aria-expanded={expanded}
         aria-controls={expanded ? moonListId : undefined}
-        // No marker-level pointerleave: the navigator root owns hover dismissal.
-        // Clearing here would unmount the moons while the pointer crosses the
-        // empty stage between a planet and its moon.
-        onPointerEnter={(event) =>
-          handlers.onGroupPointerEnter(group.id, event)
-        }
+        // Labels are click/keyboard fallbacks. Hover belongs to the rendered
+        // planet mesh, so the pill never acts as an invisible hover box.
         onFocus={() => handlers.onGroupFocus(group.id)}
         onKeyDown={onKeyDown}
       >
@@ -310,12 +277,8 @@ export function CapabilityMoonMarker({
         aria-haspopup="dialog"
         aria-expanded={expanded}
         aria-controls={expanded ? previewId : undefined}
-        onPointerEnter={(event) =>
-          handlers.onMoonPointerEnter(groupId, moon.slug, event)
-        }
-        onPointerLeave={(event) =>
-          handlers.onMoonPointerLeave(isPreviewTarget(event.relatedTarget))
-        }
+        // Hover/popups are driven by the moon mesh; the pill keeps click,
+        // touch, and keyboard activation.
         onFocus={() => handlers.onMoonFocus(groupId, moon.slug)}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {

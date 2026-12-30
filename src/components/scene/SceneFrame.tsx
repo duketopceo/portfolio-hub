@@ -14,10 +14,13 @@ import {
 } from "react";
 import {
   Canvas,
+  events as createPointerEvents,
   useFrame,
   useThree,
   type CameraProps,
+  type EventManager,
   type RootState,
+  type RootStore,
 } from "@react-three/fiber";
 import type { OrbitSceneStatus } from "@/components/capability-orbit/orbit-interaction";
 import type { Scene } from "three";
@@ -58,6 +61,12 @@ interface SceneFrameProps {
   /** GPU selection hint; lite/mobile scenes stay on the integrated GPU. */
   powerPreference?: "default" | "high-performance" | "low-power";
   /**
+   * Element that receives R3F pointer events. Coordinates are derived from
+   * client position against this element's rect, so events bubbling from
+   * overlaid DOM markers still raycast the body underneath the pointer.
+   */
+  eventSource?: HTMLElement | null;
+  /**
    * Host-provided WebGL tier when the host already probed (and decided whether
    * to mount a canvas at all). When omitted, the cached probe is used.
    */
@@ -72,6 +81,8 @@ interface SceneFrameProps {
   onStatusChange?: (status: SceneFrameStatus) => void;
   /** Rich lifecycle/pause reporting for the host's frame policy. */
   onLifecycleChange?: (lifecycle: SceneFrameLifecycle) => void;
+  /** A click on the event source that hits no interactive 3D object. */
+  onPointerMissed?: (event: MouseEvent) => void;
   /**
    * Change this value to retry after a renderer error without losing host
    * state. Context restoration also retries automatically.
@@ -141,6 +152,32 @@ class SceneBoundary extends Component<
   }
 }
 
+/**
+ * R3F's default event compute reads offsetX/offsetY, which are relative to the
+ * native event target. Marker buttons sit over the stage, so those offsets
+ * would raycast the wrong point. Measure against the connected event source
+ * instead; client coordinates stay correct no matter which child was hit.
+ */
+function createScenePointerEvents(store: RootStore): EventManager<HTMLElement> {
+  const manager = createPointerEvents(store);
+  return {
+    ...manager,
+    compute(event, state, previous) {
+      const source = state.events.connected;
+      const rect = source?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) {
+        manager.compute?.(event, state, previous);
+        return;
+      }
+      state.pointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      state.raycaster.setFromCamera(state.pointer, state.camera);
+    },
+  };
+}
+
 /** True when the scene contains something the renderer can actually draw. */
 function hasRenderableContent(scene: Scene): boolean {
   let found = false;
@@ -193,8 +230,9 @@ function hasSceneContent(children: ReactNode): boolean {
  * - aria-hidden scoped to the <canvas> element only — drei <Html> markers
  *   portal into the (visible) R3F container and must stay in the a11y tree
  * - pointer-events: none on the R3F container; markers re-enable themselves.
- *   eventSource points at the host so camera parallax observes the stage
- *   without the canvas taking hit-testing away from DOM links.
+ *   eventSource defaults to the host so camera parallax observes the stage
+ *   without the canvas taking hit-testing away from DOM links. Hosts with
+ *   interactive meshes can point it at a dedicated hit surface instead.
  * - context loss reports `context-lost`, keeps the host's logical state, and
  *   remounts the renderer when the browser restores the context
  * - render/context-creation errors report `error`; there is no local fallback
@@ -208,10 +246,12 @@ export default function SceneFrame({
   dpr = [1, 1.5],
   preserveDrawingBuffer = true,
   powerPreference = "low-power",
+  eventSource,
   webgl: webglProp,
   onReadyChange,
   onStatusChange,
   onLifecycleChange,
+  onPointerMissed,
   resetKey = 0,
 }: SceneFrameProps) {
   const [hostEl, setHostEl] = useState<HTMLDivElement | null>(null);
@@ -233,7 +273,7 @@ export default function SceneFrame({
     error: Error;
   } | null>(null);
   const [detectedWebgl] = useState<WebGLTier>(() =>
-    typeof window === "undefined" ? "none" : probeWebGL()
+    typeof window === "undefined" ? "none" : probeWebGL(),
   );
   // Host-supplied tier wins; otherwise use the one-time cached probe.
   const webgl = webglProp ?? detectedWebgl;
@@ -244,8 +284,7 @@ export default function SceneFrame({
   const generation = `${resetKey}:${contextEpoch}:${motionOK}:${webgl}:${hasContent}`;
   const firstFrame =
     firstFrameState.generation === generation && firstFrameState.ready;
-  const renderError =
-    failure?.generation === generation ? failure.error : null;
+  const renderError = failure?.generation === generation ? failure.error : null;
 
   // Hidden tab: stop the loop outright rather than lean on rAF throttling.
   useEffect(() => {
@@ -261,7 +300,7 @@ export default function SceneFrame({
     }
     const io = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { rootMargin: "10%" }
+      { rootMargin: "10%" },
     );
     io.observe(hostEl);
     return () => io.disconnect();
@@ -293,15 +332,19 @@ export default function SceneFrame({
     hostEl.addEventListener(
       "webglcontextcreationerror",
       onContextCreationError,
-      true
+      true,
     );
     return () => {
       hostEl.removeEventListener("webglcontextlost", onContextLost, true);
-      hostEl.removeEventListener("webglcontextrestored", onContextRestored, true);
+      hostEl.removeEventListener(
+        "webglcontextrestored",
+        onContextRestored,
+        true,
+      );
       hostEl.removeEventListener(
         "webglcontextcreationerror",
         onContextCreationError,
-        true
+        true,
       );
     };
   }, [hostEl, generation]);
@@ -314,14 +357,14 @@ export default function SceneFrame({
 
   const onFirstFrame = useCallback(
     () => setFirstFrameState({ generation, ready: true }),
-    [generation]
+    [generation],
   );
   const onSceneError = useCallback(
     (error: Error) => {
       setFailure({ generation, error });
       setFirstFrameState((current) => ({ ...current, ready: false }));
     },
-    [generation]
+    [generation],
   );
 
   const failed = renderError !== null;
@@ -360,15 +403,7 @@ export default function SceneFrame({
       webgl,
       error: renderError,
     }),
-    [
-      status,
-      reducedMotion,
-      visible,
-      ctxLost,
-      hasContent,
-      webgl,
-      renderError,
-    ]
+    [status, reducedMotion, visible, ctxLost, hasContent, webgl, renderError],
   );
 
   useEffect(() => {
@@ -418,7 +453,9 @@ export default function SceneFrame({
                 preserveDrawingBuffer,
               }}
               style={{ pointerEvents: "none" }}
-              eventSource={hostEl ?? undefined}
+              events={createScenePointerEvents}
+              eventSource={eventSource ?? hostEl ?? undefined}
+              onPointerMissed={onPointerMissed}
               onCreated={onCreated}
             >
               {overlayEl ? (

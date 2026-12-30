@@ -110,8 +110,25 @@
   display: none;
 }
 
+.sceneWrap {
+  /* Event source only. Children opt back in: the hit surface for empty stage
+     and markers for DOM controls. Bubbling still reaches the wrapper. */
+  pointer-events: none;
+}
+
+.sceneHitArea {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
 .sceneFrame {
   overflow: visible;
+  /* R3F listens on the wrapper and normalizes client coordinates, so the
+     frame stays pointer-inert while markers remain clickable and 3D bodies
+     receive hits under them. */
+  pointer-events: none;
 }
 
 .sceneFrame :global(.scene-overlay) {
@@ -149,13 +166,11 @@
   display: none;
 }
 
-.planetHotspot {
-  box-sizing: border-box;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  pointer-events: auto;
-  cursor: pointer;
+.bodyAnchor {
+  display: block;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 
 .groupMarker,

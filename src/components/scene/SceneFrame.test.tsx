@@ -9,7 +9,28 @@ const frameState = vi.hoisted(() => ({
 }));
 
 const mediaState = vi.hoisted(() => ({ reduced: false }));
-const probeState = vi.hoisted(() => ({ tier: "gpu" as "gpu" | "software" | "none" }));
+const probeState = vi.hoisted(() => ({
+  tier: "gpu" as "gpu" | "software" | "none",
+}));
+const canvasState = vi.hoisted(() => ({
+  eventSource: undefined as HTMLElement | undefined,
+  events: undefined as
+    | ((store: unknown) => {
+        compute?: (
+          event: MouseEvent,
+          state: {
+            pointer: { set: (x: number, y: number) => void };
+            raycaster: {
+              setFromCamera: (pointer: unknown, camera: unknown) => void;
+            };
+            camera: unknown;
+            events: { connected?: HTMLElement };
+          },
+          previous?: unknown,
+        ) => void;
+      })
+    | undefined,
+}));
 
 vi.mock("@react-three/fiber", async () => {
   const React = await import("react");
@@ -20,6 +41,8 @@ vi.mock("@react-three/fiber", async () => {
       frameloop,
       dpr,
       gl,
+      events,
+      eventSource,
     }: {
       children?: React.ReactNode;
       onCreated?: (state: unknown) => void;
@@ -29,7 +52,11 @@ vi.mock("@react-three/fiber", async () => {
         powerPreference?: string;
         preserveDrawingBuffer?: boolean;
       };
+      events?: typeof canvasState.events;
+      eventSource?: HTMLElement;
     }) => {
+      canvasState.eventSource = eventSource;
+      canvasState.events = events;
       React.useEffect(() => {
         onCreated?.({
           gl: { domElement: document.createElement("canvas") },
@@ -44,9 +71,10 @@ vi.mock("@react-three/fiber", async () => {
           "data-power": gl?.powerPreference,
           "data-preserve-drawing-buffer": String(gl?.preserveDrawingBuffer),
         },
-        children
+        children,
       );
     },
+    events: () => ({ compute: () => {} }),
     useFrame: (callback: (state: unknown, dt: number) => void) => {
       React.useEffect(() => {
         frameState.callbacks.add(callback);
@@ -91,12 +119,14 @@ class IntersectionObserverMock {
   setIntersecting(isIntersecting: boolean) {
     this.callback(
       [{ isIntersecting } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver
+      this as unknown as IntersectionObserver,
     );
   }
 }
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 function flushFrame(hasRenderable = true) {
   const scene = {
@@ -123,6 +153,8 @@ describe("SceneFrame", () => {
 
   beforeEach(() => {
     frameState.callbacks.clear();
+    canvasState.eventSource = undefined;
+    canvasState.events = undefined;
     mediaState.reduced = false;
     probeState.tier = "gpu";
     IntersectionObserverMock.instances = [];
@@ -173,12 +205,58 @@ describe("SceneFrame", () => {
         powerPreference="default"
       >
         <mesh />
-      </SceneFrame>
+      </SceneFrame>,
     );
     const canvas = container.querySelector("[data-r3f-canvas]");
     expect(canvas?.getAttribute("data-dpr")).toBe("1,1");
     expect(canvas?.getAttribute("data-power")).toBe("default");
     expect(canvas?.getAttribute("data-preserve-drawing-buffer")).toBe("false");
+  });
+
+  it("routes pointer events through an explicit hit surface", async () => {
+    const surface = document.createElement("div");
+    await render(
+      <SceneFrame eventSource={surface}>
+        <mesh />
+      </SceneFrame>,
+    );
+    expect(canvasState.eventSource).toBe(surface);
+  });
+
+  it("defaults pointer events to the scene host", async () => {
+    await render(frame());
+    expect(canvasState.eventSource).toBe(host());
+  });
+
+  it("raycasts from client coordinates against the event source rect", async () => {
+    const surface = document.createElement("div");
+    surface.getBoundingClientRect = () =>
+      ({
+        left: 100,
+        top: 50,
+        width: 400,
+        height: 200,
+      }) as DOMRect;
+    await render(
+      <SceneFrame eventSource={surface}>
+        <mesh />
+      </SceneFrame>,
+    );
+    const manager = canvasState.events?.({});
+    expect(manager?.compute).toBeTypeOf("function");
+    const setPointer = vi.fn();
+    const setFromCamera = vi.fn();
+    manager?.compute?.(
+      new MouseEvent("pointermove", { clientX: 300, clientY: 150 }),
+      {
+        pointer: { set: setPointer },
+        raycaster: { setFromCamera },
+        camera: {},
+        events: { connected: surface },
+      },
+    );
+    expect(setPointer).toHaveBeenCalledWith(0, 0);
+    expect(setFromCamera).toHaveBeenCalledWith({ set: setPointer }, {});
   });
 
   it("reports loading, then ready only after the first real frame", async () => {
@@ -223,7 +301,10 @@ describe("SceneFrame", () => {
     expect(container.querySelector("[data-r3f-canvas]")).toBeNull();
     expect(statuses).toEqual(["fallback"]);
     expect(ready).toEqual([false]);
-    expect(lifecycle.at(-1)).toMatchObject({ reducedMotion: true, paused: true });
+    expect(lifecycle.at(-1)).toMatchObject({
+      reducedMotion: true,
+      paused: true,
+    });
 
     await act(async () => root.unmount());
     container = document.createElement("div");
@@ -247,7 +328,7 @@ describe("SceneFrame", () => {
 
     await act(async () => {
       host().dispatchEvent(
-        new Event("webglcontextlost", { bubbles: true, cancelable: true })
+        new Event("webglcontextlost", { bubbles: true, cancelable: true }),
       );
     });
     expect(statuses).toContain("context-lost");
@@ -257,7 +338,9 @@ describe("SceneFrame", () => {
     expect(container.querySelector("[data-r3f-canvas]")).not.toBeNull();
 
     await act(async () => {
-      host().dispatchEvent(new Event("webglcontextrestored", { bubbles: true }));
+      host().dispatchEvent(
+        new Event("webglcontextrestored", { bubbles: true }),
+      );
     });
     await act(async () => flushFrame());
 
@@ -275,7 +358,9 @@ describe("SceneFrame", () => {
     });
     expect(lifecycle.at(-1)).toMatchObject({ status: "ready", paused: true });
     expect(
-      container.querySelector("[data-r3f-canvas]")?.getAttribute("data-frameloop")
+      container
+        .querySelector("[data-r3f-canvas]")
+        ?.getAttribute("data-frameloop"),
     ).toBe("never");
 
     await act(async () => {
@@ -290,7 +375,7 @@ describe("SceneFrame", () => {
       <>
         <div data-host-fallback="">host fallback</div>
         {frame(<Boom />)}
-      </>
+      </>,
     );
 
     expect(statuses).toContain("error");

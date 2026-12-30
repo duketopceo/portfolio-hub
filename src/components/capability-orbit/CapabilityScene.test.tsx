@@ -230,7 +230,7 @@ describe("CapabilityScene", () => {
     );
   });
 
-  it("anchors both group and moon markers in the sibling overlay portal", () => {
+  it("anchors labels and body centers in the sibling overlay portal", () => {
     const groups = makeGroups();
     renderScene({
       groups,
@@ -238,13 +238,13 @@ describe("CapabilityScene", () => {
       rovingGroupId: groups[1].id,
     });
 
-    expect(sceneMocks.portals).toHaveLength(16);
+    expect(sceneMocks.portals).toHaveLength(18);
     for (const portal of sceneMocks.portals) {
       expect(portal?.current).toBe(sceneMocks.overlay);
     }
   });
 
-  it("gives every planet a hotspot and dims only inactive group labels", () => {
+  it("anchors planet and moon bodies with no hotspot boxes and dims inactive labels", () => {
     const groups = makeGroups();
     const active = groups[2];
     const { host } = renderScene({
@@ -253,13 +253,30 @@ describe("CapabilityScene", () => {
       rovingGroupId: active.id,
     });
 
-    const hotspots = [...host.querySelectorAll("[data-planet-hotspot]")];
-    expect(hotspots).toHaveLength(7);
+    expect(host.querySelector("[data-planet-hotspot]")).toBeNull();
+    const hitArea = host.querySelector("[data-orbit-hit-area]");
+    expect(hitArea?.getAttribute("aria-hidden")).toBe("true");
     expect(
-      hotspots.map((node) => node.getAttribute("data-planet-hotspot")),
+      host.querySelector("[data-scene-frame]")?.previousElementSibling,
+    ).toBe(hitArea);
+
+    const planetAnchors = [...host.querySelectorAll("[data-planet-anchor]")];
+    expect(planetAnchors).toHaveLength(7);
+    expect(
+      planetAnchors.map((node) => node.getAttribute("data-planet-anchor")),
     ).toEqual(groups.map((group) => group.id));
     expect(
-      hotspots.every((node) => node.getAttribute("aria-hidden") === "true"),
+      planetAnchors.every(
+        (node) => node.getAttribute("aria-hidden") === "true",
+      ),
+    ).toBe(true);
+
+    const moonAnchors = [...host.querySelectorAll("[data-moon-anchor]")];
+    expect(
+      moonAnchors.map((node) => node.getAttribute("data-moon-anchor")),
+    ).toEqual(active.moons.map((moon) => moon.slug));
+    expect(
+      moonAnchors.every((node) => node.getAttribute("aria-hidden") === "true"),
     ).toBe(true);
 
     const groupMarkers = [
