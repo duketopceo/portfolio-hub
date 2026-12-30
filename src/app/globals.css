@@ -1388,10 +1388,46 @@
   min-width: 0;
 }
 
+.dossier-page__two-col.dossier-page__two-col--showcase {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "main"
+    "showcase"
+    "aside";
+}
+
+.dossier-page__two-col--showcase > .dossier-page__main-stack {
+  grid-area: main;
+}
+
+.dossier-page__two-col--showcase > .dossier-page__aside {
+  grid-area: aside;
+}
+
+.dossier-page__two-col--showcase > .dossier-page__showcase {
+  grid-area: showcase;
+}
+
 @media (min-width: 1024px) {
   .dossier-page__two-col {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
+  }
+
+  .dossier-page__two-col.dossier-page__two-col--showcase {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      "main aside"
+      "showcase showcase";
+  }
+
+  .dossier-page__two-col > .dossier-page__aside {
+    align-self: stretch;
+  }
+
+  .dossier-page__aside-inner {
+    position: sticky;
+    top: calc(var(--site-header-h) + var(--space-control-2));
   }
 }
 
@@ -5245,12 +5281,50 @@
 }
 
 .dossier-page__showcase {
-  margin-top: var(--space-component-1);
+  margin-top: 0;
+}
+
+.dossier-showcase__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+@media (min-width: 720px) {
+  .dossier-showcase__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dossier-showcase__field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-micro-2);
+  padding-block: var(--space-control-2);
+  border-top: 1px solid var(--color-divider);
+}
+
+.dossier-showcase__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.dossier-showcase__body {
+  margin: 0;
+  max-width: 56ch;
+  font-size: var(--text-base);
+  line-height: 1.65;
+  color: var(--color-text-muted);
 }
 
 .dossier-showcase__stack {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-micro-2);
   list-style: none;
   padding: 0;

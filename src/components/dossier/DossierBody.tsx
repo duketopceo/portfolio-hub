@@ -57,8 +57,16 @@ export function DossierBody({
     project.repoOwner,
   );
 
+  const showcase = hasShowcase && project.showcase ? project.showcase : null;
+
   return (
-    <div className="cosmic-page dossier-page__two-col">
+    <div
+      className={
+        showcase
+          ? "cosmic-page dossier-page__two-col dossier-page__two-col--showcase"
+          : "cosmic-page dossier-page__two-col"
+      }
+    >
       <div className="dossier-page__main-stack">
         <CaseStudy
           project={project}
@@ -102,10 +110,6 @@ export function DossierBody({
           >
             <p className="cosmic-readable">{project.finishLine}</p>
           </DossierSection>
-        )}
-
-        {hasShowcase && project.showcase && (
-          <ShowcaseCard showcase={project.showcase} />
         )}
 
         {project.private && !hasShowcase && (
@@ -207,41 +211,45 @@ export function DossierBody({
       </div>
 
       {hasAside && (
-        <aside className="dossier-page__aside ds-stack">
-          {!project.private && project.lastUpdated && (
-            <div className="ds-plate ds-plate__body">
-              <h2 className="detail-section-label">Last activity</h2>
-              <p className="detail-meta-value">
-                {formatDate(project.lastUpdated)}
-              </p>
-            </div>
-          )}
-
-          {relatedProjects.length > 0 && (
-            <div className="ds-plate ds-plate__body">
-              <h2 className="detail-section-label">Related projects</h2>
-              <div className="space-y-1.5">
-                {relatedProjects.map((rp) => (
-                  <Link
-                    key={rp.slug}
-                    href={`/projects/${rp.slug}`}
-                    className="dossier-related-link"
-                  >
-                    <span
-                      className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                      style={{ background: accentColor }}
-                    />
-                    <span>{rp.displayName}</span>
-                    {isProjectLive(rp) && (
-                      <span className="dossier-related-link__live">live</span>
-                    )}
-                  </Link>
-                ))}
+        <aside className="dossier-page__aside">
+          <div className="dossier-page__aside-inner ds-stack">
+            {!project.private && project.lastUpdated && (
+              <div className="ds-plate ds-plate__body">
+                <h2 className="detail-section-label">Last activity</h2>
+                <p className="detail-meta-value">
+                  {formatDate(project.lastUpdated)}
+                </p>
               </div>
-            </div>
-          )}
+            )}
+
+            {relatedProjects.length > 0 && (
+              <div className="ds-plate ds-plate__body">
+                <h2 className="detail-section-label">Related projects</h2>
+                <div className="space-y-1.5">
+                  {relatedProjects.map((rp) => (
+                    <Link
+                      key={rp.slug}
+                      href={`/projects/${rp.slug}`}
+                      className="dossier-related-link"
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                        style={{ background: accentColor }}
+                      />
+                      <span>{rp.displayName}</span>
+                      {isProjectLive(rp) && (
+                        <span className="dossier-related-link__live">live</span>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </aside>
       )}
+
+      {showcase && <ShowcaseCard showcase={showcase} />}
     </div>
   );
 }
