@@ -226,7 +226,7 @@ async function expectTargetSize(locator: Locator) {
   expect(box.height).toBeGreaterThanOrEqual(44);
 }
 
-async function expectSettledMarker(locator: Locator) {
+async function expectSettledBox(locator: Locator) {
   let previous = await locator.boundingBox();
   await expect
     .poll(
@@ -651,7 +651,7 @@ test.describe("Capability navigator acceptance", () => {
     const group = await hoverPlanet(page, "evals-routing");
     await expect(group).toHaveAttribute("aria-expanded", "true");
     await page.waitForTimeout(800);
-    await expectSettledMarker(
+    await expectSettledBox(
       page.locator(`[data-planet-anchor="evals-routing"]`),
     );
 
@@ -686,7 +686,7 @@ test.describe("Capability navigator acceptance", () => {
 
     // Camera/rig damping keeps moving markers briefly after activation. Wait
     // for the moon's path to settle before sampling its center.
-    await expectSettledMarker(moon);
+    await expectSettledBox(moon);
 
     const planetPoint = await anchorCenter(
       page,
@@ -712,7 +712,7 @@ test.describe("Capability navigator acceptance", () => {
 
     const groupId = "hardware-sim";
     const group = page.locator(`[data-orbit-group="${groupId}"]`);
-    await expectSettledMarker(group);
+    await expectSettledBox(group);
     const labelBox = await group.boundingBox();
     expect(labelBox).not.toBeNull();
     if (!labelBox) return;
@@ -732,7 +732,7 @@ test.describe("Capability navigator acceptance", () => {
     const slug = await moon.getAttribute("data-orbit-moon");
     expect(slug).toBeTruthy();
     if (!slug) return;
-    await expectSettledMarker(moon);
+    await expectSettledBox(moon);
     const moonLabelBox = await moon.boundingBox();
     expect(moonLabelBox).not.toBeNull();
     if (!moonLabelBox) return;
@@ -760,7 +760,7 @@ test.describe("Capability navigator acceptance", () => {
     const slug = await moon.getAttribute("data-orbit-moon");
     expect(slug).toBeTruthy();
     if (!slug) return;
-    await expectSettledMarker(moon);
+    await expectSettledBox(moon);
     const preview = await hoverUntilPreview(page, slug);
 
     await expect(async () => {
@@ -788,7 +788,7 @@ test.describe("Capability navigator acceptance", () => {
     const slug = await moon.getAttribute("data-orbit-moon");
     expect(slug).toBeTruthy();
     if (!slug) return;
-    await expectSettledMarker(moon);
+    await expectSettledBox(moon);
 
     const preview = await hoverUntilPreview(page, slug);
     await expectPreviewContainedInStage(page, "relocated preview");
@@ -824,6 +824,7 @@ test.describe("Capability navigator acceptance", () => {
     const preview = page.locator("[data-repository-preview]");
     await expect(preview).toBeVisible();
     await expectPreviewContainedInStage(page, "focused moon preview");
+    await expectSettledBox(preview);
     const previewBox = await preview.boundingBox();
     const stageBox = await page.locator("[data-orbit-ring]").boundingBox();
     expect(previewBox).not.toBeNull();
@@ -924,13 +925,13 @@ test.describe("Capability navigator acceptance", () => {
       const group = page.locator("[data-orbit-group]").first();
       await expect(group).toBeVisible();
       await group.scrollIntoViewIfNeeded();
-      await expectSettledMarker(group);
+      await expectSettledBox(group);
       await group.tap({ force: true });
 
       const moon = page.locator("[data-orbit-moon]").first();
       await expect(moon).toBeVisible();
       await moon.scrollIntoViewIfNeeded();
-      await expectSettledMarker(moon);
+      await expectSettledBox(moon);
       await moon.tap({ force: true });
 
       const preview = page.locator("[data-repository-preview]");
@@ -967,7 +968,7 @@ test.describe("Capability navigator acceptance", () => {
 
       const moon = page.locator("[data-orbit-moon]").first();
       await expect(moon).toBeVisible();
-      await expectSettledMarker(moon);
+      await expectSettledBox(moon);
       const slug = await moon.getAttribute("data-orbit-moon");
       expect(slug).toBeTruthy();
       if (!slug) return;
