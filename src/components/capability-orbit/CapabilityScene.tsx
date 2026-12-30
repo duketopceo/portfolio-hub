@@ -24,8 +24,9 @@ import {
   ringScale,
   ringSegmentsFor,
   settleRingFlex,
-  shouldRewriteRing,
+  shouldRewriteRingGeometry,
   type OrbitSlot,
+  type RingShapeCache,
   type RingShapeState,
 } from "@/components/scene/orbit-layout";
 import { sceneDprCap } from "@/lib/render-capability";
@@ -518,7 +519,7 @@ function CapabilityRig({
     return geometry;
   }, [ringSegments]);
   useEffect(() => () => ringGeometry.dispose(), [ringGeometry]);
-  const ringShape = useRef<RingShapeState | null>(null);
+  const ringShape = useRef<RingShapeCache | null>(null);
 
   const portal = useMemo(
     () => (overlay ? { current: overlay } : undefined),
@@ -718,7 +719,9 @@ function CapabilityRig({
         radiusX: rx,
         radiusZ: rz,
       };
-      if (shouldRewriteRing(ringShape.current, nextShape)) {
+      if (
+        shouldRewriteRingGeometry(ringShape.current, ring.geometry, nextShape)
+      ) {
         const positions = ring.geometry.attributes.position;
         for (let i = 0; i <= ringSegments; i += 1) {
           const theta = (i / ringSegments) * Math.PI * 2;
@@ -731,7 +734,7 @@ function CapabilityRig({
           );
         }
         positions.needsUpdate = true;
-        ringShape.current = nextShape;
+        ringShape.current = { geometry: ring.geometry, shape: nextShape };
       }
     }
 

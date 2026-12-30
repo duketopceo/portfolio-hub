@@ -11,6 +11,7 @@ import {
   ringSegmentsFor,
   settleRingFlex,
   shouldRewriteRing,
+  shouldRewriteRingGeometry,
   slotsOverlap,
 } from "./orbit-layout";
 
@@ -163,6 +164,21 @@ describe("ring geometry updates", () => {
     ).toBe(true);
     expect(shouldRewriteRing(flexed, { ...flexed })).toBe(false);
     expect(shouldRewriteRing(flexed, rest)).toBe(true);
+  });
+
+  it("rewrites the same ring shape when its geometry buffer is replaced", () => {
+    const rest = { flex: 0, activeAngle: 0, radiusX: 12, radiusZ: 8 };
+    const firstGeometry = { id: "full" };
+    const replacementGeometry = { id: "lite" };
+    const cached = { geometry: firstGeometry, shape: rest };
+
+    expect(shouldRewriteRingGeometry(null, firstGeometry, rest)).toBe(true);
+    expect(shouldRewriteRingGeometry(cached, firstGeometry, { ...rest })).toBe(
+      false
+    );
+    expect(
+      shouldRewriteRingGeometry(cached, replacementGeometry, { ...rest })
+    ).toBe(true);
   });
 
   it("uses fewer ring segments for the lite tier", () => {

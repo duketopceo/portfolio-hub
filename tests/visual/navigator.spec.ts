@@ -62,6 +62,123 @@ async function expectLiveScene(page: Page) {
   await expect(page.locator("[data-orbit-group]")).toHaveCount(7);
 }
 
+interface CanvasContributionSample {
+  width: number;
+  height: number;
+  changed: number;
+  lit: number;
+  distinct: number;
+}
+
+/**
+ * Compare the canvas clip with and without the canvas composited. DOM labels
+ * and page background cancel out; only visible WebGL output remains. Keeping
+ * the canvas hidden for both captures is the negative control and must fail.
+ */
+async function sampleCanvasContribution(
+  page: Page,
+  canvas: Locator,
+  keepHidden = false,
+): Promise<CanvasContributionSample> {
+  const previousOpacity = await canvas.evaluate(
+    (node) => (node as HTMLElement).style.opacity,
+  );
+  // Freeze the moving page behind the canvas so only WebGL output differs.
+  const isolation = await page.addStyleTag({
+    content: `
+      .cosmic-bg,
+      [data-capability-orbit] .scene-overlay {
+        visibility: hidden !important;
+      }
+      html,
+      body {
+        background: #000 !important;
+      }
+    `,
+  });
+  try {
+    await canvas.evaluate((node) => {
+      (node as HTMLElement).style.opacity = "0";
+    });
+    const baseline = (await canvas.screenshot()).toString("base64");
+    if (!keepHidden) {
+      await canvas.evaluate((node, value) => {
+        (node as HTMLElement).style.opacity = value;
+      }, previousOpacity);
+    }
+    const current = (await canvas.screenshot()).toString("base64");
+    return await page.evaluate(
+      async ({ baseline, current }) => {
+        const decode = async (encoded: string) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${encoded}`;
+          await image.decode();
+          const surface = document.createElement("canvas");
+          surface.width = image.naturalWidth;
+          surface.height = image.naturalHeight;
+          const context = surface.getContext("2d");
+          if (!context) return null;
+          context.drawImage(image, 0, 0);
+          return {
+            width: surface.width,
+            height: surface.height,
+            pixels: context.getImageData(0, 0, surface.width, surface.height)
+              .data,
+          };
+        };
+        const [hidden, visible] = await Promise.all([
+          decode(baseline),
+          decode(current),
+        ]);
+        if (
+          !hidden ||
+          !visible ||
+          hidden.width !== visible.width ||
+          hidden.height !== visible.height
+        ) {
+          return { width: 0, height: 0, changed: 0, lit: 0, distinct: 0 };
+        }
+        let changed = 0;
+        let lit = 0;
+        const colors = new Set<number>();
+        for (let index = 0; index < hidden.pixels.length; index += 4 * 97) {
+          const red = hidden.pixels[index];
+          const green = hidden.pixels[index + 1];
+          const blue = hidden.pixels[index + 2];
+          const visibleRed = visible.pixels[index];
+          const visibleGreen = visible.pixels[index + 1];
+          const visibleBlue = visible.pixels[index + 2];
+          const delta =
+            Math.abs(visibleRed - red) +
+            Math.abs(visibleGreen - green) +
+            Math.abs(visibleBlue - blue);
+          if (delta <= 12) continue;
+          changed += 1;
+          if (visibleRed + visibleGreen + visibleBlue > 30) lit += 1;
+          colors.add(
+            ((visibleRed >> 3) << 10) |
+              ((visibleGreen >> 3) << 5) |
+              (visibleBlue >> 3),
+          );
+        }
+        return {
+          width: hidden.width,
+          height: hidden.height,
+          changed,
+          lit,
+          distinct: colors.size,
+        };
+      },
+      { baseline, current },
+    );
+  } finally {
+    await canvas.evaluate((node, value) => {
+      (node as HTMLElement).style.opacity = value;
+    }, previousOpacity);
+    await isolation.evaluate((node) => (node as HTMLElement).remove());
+  }
+}
+
 async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(
     () =>
@@ -410,52 +527,24 @@ test.describe("Capability navigator acceptance", () => {
     expect(context?.height).toBeGreaterThan(0);
     expect(context?.preserveDrawingBuffer).toBe(false);
 
-    // With preserveDrawingBuffer off, gl.readPixels after compositing is empty.
-    // Capture the presented frame instead and sample its colors.
-    let sample = { width: 0, height: 0, lit: 0, distinct: 0 };
+    // With preserveDrawingBuffer off, readPixels after compositing is empty.
+    // Compare the composited canvas against a hidden-canvas control instead:
+    // DOM labels and page background cancel out, leaving only WebGL output.
+    let sample: CanvasContributionSample = {
+      width: 0,
+      height: 0,
+      changed: 0,
+      lit: 0,
+      distinct: 0,
+    };
     await expect
       .poll(
         async () => {
-          const encoded = (await canvas.screenshot()).toString("base64");
-          sample = await page.evaluate(async (png) => {
-            const image = new Image();
-            image.src = `data:image/png;base64,${png}`;
-            await image.decode();
-            const surface = document.createElement("canvas");
-            surface.width = image.naturalWidth;
-            surface.height = image.naturalHeight;
-            const context2d = surface.getContext("2d");
-            if (!context2d) {
-              return { width: 0, height: 0, lit: 0, distinct: 0 };
-            }
-            context2d.drawImage(image, 0, 0);
-            const pixels = context2d.getImageData(
-              0,
-              0,
-              surface.width,
-              surface.height,
-            ).data;
-            let lit = 0;
-            const colors = new Set<number>();
-            for (let index = 0; index < pixels.length; index += 4 * 97) {
-              const red = pixels[index];
-              const green = pixels[index + 1];
-              const blue = pixels[index + 2];
-              if (red + green + blue > 30) lit += 1;
-              colors.add(
-                ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3),
-              );
-            }
-            return {
-              width: surface.width,
-              height: surface.height,
-              lit,
-              distinct: colors.size,
-            };
-          }, encoded);
+          sample = await sampleCanvasContribution(page, canvas);
           return (
             sample.width > 0 &&
             sample.height > 0 &&
+            sample.changed > 0 &&
             sample.lit > 0 &&
             sample.distinct > 1
           );
@@ -466,8 +555,16 @@ test.describe("Capability navigator acceptance", () => {
 
     expect(sample.width).toBeGreaterThan(0);
     expect(sample.height).toBeGreaterThan(0);
+    expect(sample.changed).toBeGreaterThan(0);
     expect(sample.lit).toBeGreaterThan(0);
     expect(sample.distinct).toBeGreaterThan(1);
+
+    const hiddenControl = await sampleCanvasContribution(page, canvas, true);
+    expect(hiddenControl).toMatchObject({
+      width: sample.width,
+      height: sample.height,
+      changed: 0,
+    });
   });
 
   test("keeps keyboard focus when the lazy scene takes over", async ({
@@ -1080,6 +1177,32 @@ test.describe("Capability navigator acceptance", () => {
       }
     });
   }
+
+  test("anchors the preview as a bottom sheet on short landscape screens wider than 48rem", async ({
+    page,
+  }) => {
+    const viewport = { width: 844, height: 390 };
+    await openNavigator(page, viewport);
+    await expectLiveScene(page);
+    await focusFirstGroupAndMoon(page);
+
+    const preview = page.locator("[data-repository-preview]");
+    const layout = await preview.evaluate((node) => ({
+      position: getComputedStyle(node).position,
+      inlineTransform: (node as HTMLElement).style.transform,
+    }));
+    expect(layout.position).toBe("fixed");
+    expect(layout.inlineTransform).toBe("");
+
+    const box = await preview.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    expect(Math.abs(box.y + box.height - viewport.height)).toBeLessThanOrEqual(
+      1,
+    );
+    await expectInsideViewport(page, preview);
+    await expectNoHorizontalOverflow(page);
+  });
 
   for (const viewport of viewports) {
     test(`reflows markers and preview at ${viewport.name}`, async ({

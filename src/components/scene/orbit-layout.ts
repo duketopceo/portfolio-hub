@@ -45,6 +45,11 @@ export function settleRingFlex(flex: number): number {
  * applied to the mesh, so an idle ring (flex 0, same radii) stays untouched
  * instead of rewriting and uploading 160 vertices every frame.
  */
+export interface RingShapeCache {
+  geometry: object;
+  shape: RingShapeState;
+}
+
 export function shouldRewriteRing(
   previous: RingShapeState | null,
   next: RingShapeState
@@ -58,6 +63,16 @@ export function shouldRewriteRing(
     return true;
   }
   return next.flex !== 0 && previous.activeAngle !== next.activeAngle;
+}
+
+/** A replacement geometry starts empty, so its first update must always write. */
+export function shouldRewriteRingGeometry(
+  previous: RingShapeCache | null,
+  geometry: object,
+  next: RingShapeState
+): boolean {
+  if (!previous || previous.geometry !== geometry) return true;
+  return shouldRewriteRing(previous.shape, next);
 }
 
 /** Segment count for the orbit ring, scaled to the scene detail tier. */

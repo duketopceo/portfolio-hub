@@ -21,6 +21,10 @@ import styles from "./capability-orbit.module.css";
 
 const VIEWPORT_PAD = 8;
 
+/** Keep in sync with the compact preview breakpoint in capability-orbit.module.css. */
+const COMPACT_PREVIEW_QUERY =
+  "(max-width: 48rem), (orientation: landscape) and (max-height: 32rem) and (max-width: 60rem)";
+
 /**
  * Stage-anchored, nonmodal repository preview. On narrow screens CSS turns it
  * into a bottom sheet. On desktop a rAF loop writes only the wrapper transform
@@ -51,7 +55,7 @@ export default function RepositoryPreview({
   onPointerLeave?: (toMoon: boolean) => void;
 }) {
   const positionRef = useRef<HTMLDivElement | null>(null);
-  const narrow = useMediaQuery("(max-width: 48rem)");
+  const narrow = useMediaQuery(COMPACT_PREVIEW_QUERY);
 
   // Place before paint and immediately on mount. A preview left at the
   // positioner's default origin for one frame can cover the invoking moon and
