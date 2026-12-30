@@ -6,12 +6,18 @@
 }
 
 .toolbar {
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-control-2);
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
   margin-bottom: var(--space-control-2);
+  padding-left: max(var(--page-pad-x), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--page-pad-x), env(safe-area-inset-right, 0px));
 }
 
 .toolbarNote {
@@ -70,7 +76,7 @@
 
 .stage {
   position: relative;
-  height: clamp(22rem, 48svh, 34rem);
+  height: clamp(36rem, 60svh, 46rem);
   min-height: 0;
   overflow: hidden;
   touch-action: pan-y;
@@ -273,7 +279,7 @@
   left: 0;
   z-index: 20;
   width: max-content;
-  max-width: min(24rem, calc(100vw - 1rem));
+  max-width: min(31.5rem, calc(100vw - 1rem));
   padding: 0.75rem;
   pointer-events: auto;
   will-change: transform;
@@ -281,11 +287,11 @@
 
 .previewCard {
   box-sizing: border-box;
-  width: min(22rem, calc(100vw - 2.5rem));
+  width: min(30rem, calc(100vw - 2.5rem));
   max-height: min(32rem, calc(100vh - 2rem));
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--space-component-1);
+  padding: var(--space-control-2);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -328,17 +334,15 @@
 
 .previewOutcome,
 .privateNote {
-  margin: var(--space-control-2) 0 0;
+  margin: var(--space-control-1) 0 0;
   color: var(--color-tint);
   font-size: var(--text-base);
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .privateNote {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  margin-bottom: 0;
+  display: block;
+  margin-top: var(--space-micro-2);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -350,7 +354,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-micro-2);
-  margin-top: var(--space-control-2);
+  margin-top: var(--space-control-1);
 }
 
 .previewAction,
