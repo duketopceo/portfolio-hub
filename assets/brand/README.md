@@ -13,6 +13,7 @@ Logo proposal for Cosmic Intelligence. **Proposal only: the owner signs off logo
   `logo-16.png` shows the 16px favicon size.
 - Colours are the BRAND.md tokens: `#07090B`, `#E9ECEF`, `#7E8A96`, `#2DD4BF`. The
   light variant is for print/READMEs on white only; the site is dark-only.
-- Not done: raster favicons in `public/brand/` (`favicon-*.png`, `.ico`,
-  `apple-touch-icon.png`) still carry the older mark; regenerate them from `logo.svg`
-  once the logo is approved.
+- Raster favicons and the share image in `public/brand/` were regenerated on
+  2026-12-29 from the current header reticle geometry. `favicon.svg` ships for
+  modern browsers, with PNG and ICO fallbacks and a 1200x630 share image carrying
+  the Luke Kimball name and role.
