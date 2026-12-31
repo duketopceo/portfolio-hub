@@ -26,20 +26,22 @@ export function DossierBackendSection({
           </div>
         </div>
       )}
-      <div className="dossier-backend__stack">
-        <h3 className="dossier-backend__subhead">Stack</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {project.techStack.map((tech) => (
-            <span
-              key={tech}
-              className="detail-tech-chip"
-              style={{ borderColor: `${accentColor}33` }}
-            >
-              {tech}
-            </span>
-          ))}
+      {project.techStack.length > 0 && (
+        <div className="dossier-backend__stack">
+          <h3 className="dossier-backend__subhead">Stack</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {project.techStack.map((tech) => (
+              <span
+                key={tech}
+                className="detail-tech-chip"
+                style={{ borderColor: `${accentColor}33` }}
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { listedProjects } from "@/lib/catalog";
-import { HOMEPAGE_FEATURED_SLUGS } from "@/lib/project-completeness";
+import { projectConfigs } from "@/data/projects";
+import { featuredSlugs } from "@/lib/featured";
 import { scrubActivityText, scrubBranchRef } from "@/lib/activity-scrubber";
 import {
   ACTIVITY_DEFAULT_RANGE,
@@ -10,6 +11,7 @@ import {
 import {
   fixtureHomepageActivity,
   fixtureProjectActivity,
+  fixtureSignalContributions,
 } from "@/lib/github-activity-fixtures";
 import type {
   ActivityDayBucket,
@@ -21,7 +23,12 @@ import type {
   ProjectActivityPayload,
 } from "@/lib/github-activity-types";
 import { getGithubAccessToken } from "@/lib/github-app";
-import { GITHUB_ACCOUNT_LOGIN, GITHUB_API_BASE } from "@/lib/github-constants";
+import { getSignalContributions } from "@/lib/github-contributions";
+import type { SignalContribution } from "@/lib/signal-summary";
+import {
+  GITHUB_API_BASE,
+  resolveRepoOwner,
+} from "@/lib/github-constants";
 
 export const ACTIVITY_REVALIDATE_SECONDS = 3600;
 const MS_DAY = 86_400_000;
@@ -36,6 +43,57 @@ interface RepoTarget {
   repoName: string;
   repoOwner: string;
   private: boolean;
+}
+
+/**
+ * Private project identity comes from the catalog, not GitHub. Returning a
+ * fixed empty payload before fixture/live branches keeps repository activity
+ * and metadata out of every caller, including API routes.
+ */
+function privateProjectForSlug(
+  slug: string
+): { slug: string; displayName: string } | null {
+  const project = projectConfigs.find(
+    (candidate) => candidate.slug === slug && candidate.private
+  );
+  return project
+    ? { slug: project.slug, displayName: project.displayName }
+    : null;
+}
+
+function emptyPrivateActivity(
+  slug: string,
+  displayName: string
+): ProjectActivityPayload {
+  return {
+    slug,
+    displayName,
+    private: true,
+    headline: "Private source — activity withheld",
+    items: [],
+    days: [],
+    fetchedAt: new Date().toISOString(),
+    source: "empty",
+  };
+}
+
+function withoutPrivateHomepageActivity(
+  payload: HomepageActivityPayload
+): HomepageActivityPayload {
+  const privateSlugs = new Set(
+    projectConfigs
+      .filter((project) => project.private)
+      .map((project) => project.slug)
+  );
+  return {
+    ...payload,
+    repos: payload.repos.filter(
+      (repo) => !repo.private && !privateSlugs.has(repo.slug)
+    ),
+    lines: payload.lines.filter(
+      (line) => !line.private && !privateSlugs.has(line.slug)
+    ),
+  };
 }
 
 interface GhPull {
@@ -77,14 +135,14 @@ interface GhIssue {
 function featuredRepoTargets(): RepoTarget[] {
   const targets: RepoTarget[] = [];
   const listed = listedProjects();
-  for (const slug of HOMEPAGE_FEATURED_SLUGS) {
+  for (const slug of featuredSlugs()) {
     const cfg = listed.find((p) => p.slug === slug);
     if (!cfg || !cfg.repoName) continue;
     targets.push({
       slug,
       displayName: cfg.displayName,
       repoName: cfg.repoName,
-      repoOwner: cfg.repoOwner ?? GITHUB_ACCOUNT_LOGIN,
+      repoOwner: resolveRepoOwner(cfg),
       private: cfg.private,
     });
   }
@@ -98,15 +156,15 @@ function repoTargetForSlug(slug: string): RepoTarget | null {
     slug,
     displayName: cfg.displayName,
     repoName: cfg.repoName,
-    repoOwner: cfg.repoOwner ?? GITHUB_ACCOUNT_LOGIN,
+    repoOwner: resolveRepoOwner(cfg),
     private: cfg.private,
   };
 }
 
 async function ghGet<T>(path: string): Promise<T | null> {
-  const token = await getGithubAccessToken();
-  if (!token) return null;
   try {
+    const token = await getGithubAccessToken();
+    if (!token) return null;
     const res = await fetch(`${GITHUB_API_BASE}${path}`, {
       headers: {
         Accept: "application/vnd.github+json",
@@ -272,7 +330,7 @@ async function buildRepoActivity(
     !pulls.length &&
     !releases.length &&
     !issues.length &&
-    !(await getGithubAccessToken())
+    !(await getGithubAccessToken().catch(() => null))
   ) {
     return null;
   }
@@ -577,6 +635,14 @@ export async function getProjectActivityTimeline(
   slug: string,
   options?: { useFixtures?: boolean }
 ): Promise<ProjectActivityPayload> {
+  const privateProject = privateProjectForSlug(slug);
+  if (privateProject) {
+    return emptyPrivateActivity(
+      privateProject.slug,
+      privateProject.displayName
+    );
+  }
+
   if (options?.useFixtures || process.env.ACTIVITY_USE_FIXTURES === "1") {
     return fixtureProjectActivity(slug);
   }
@@ -615,20 +681,117 @@ export async function getProjectActivityTimeline(
   };
 }
 
+/** Listed catalog projects the signal can show (those with a repository). */
+function signalCatalogCount(): number {
+  return listedProjects().filter((p) => p.repoName).length;
+}
+
+/**
+ * Positive visibility from this revalidate: true only when GitHub's repo
+ * metadata says `private: false`. Any failure or missing field is false, so
+ * the signal conceals the project (fail closed).
+ */
+async function repoReportedPublic(target: RepoTarget): Promise<boolean> {
+  const meta = await ghGet<{ private?: boolean }>(
+    `/repos/${encodeURIComponent(target.repoOwner)}/${encodeURIComponent(target.repoName)}`
+  );
+  return meta?.private === false;
+}
+
+/**
+ * Server-only feed for the home signal glance: every featured project's full
+ * activity history, quiet ones included. Never serialised to the client.
+ */
+export async function getSignalActivity(): Promise<{
+  payloads: ProjectActivityPayload[];
+  /** Account-wide commit/PR/issue counts per catalog project (signal only). */
+  contributions: SignalContribution[];
+  /** Slugs GitHub positively reported public in data fetched this call. */
+  publicSlugs: string[];
+  /** Listed catalog projects the signal considers (the "of M" denominator). */
+  totalProjects: number;
+  fetchedAt: string;
+  source: HomepageActivityPayload["source"];
+}> {
+  const totalProjects = signalCatalogCount();
+  if (process.env.ACTIVITY_USE_FIXTURES === "1") {
+    const f = fixtureHomepageActivity();
+    return {
+      payloads: f.repos.map((r) => r.activity),
+      contributions: fixtureSignalContributions(),
+      publicSlugs: f.repos.filter((r) => !r.private).map((r) => r.slug),
+      totalProjects,
+      fetchedAt: f.fetchedAt,
+      source: f.source,
+    };
+  }
+
+  const sinceMs = Date.now() - HISTORY_MS;
+  const payloads: ProjectActivityPayload[] = [];
+  const targets = featuredRepoTargets();
+  // One extra GitHub call per revalidate; started first so it overlaps the
+  // per-repo fetches. It must never reject: failure resolves to [] and the
+  // signal renders without it.
+  const contributionsPromise = getSignalContributions(
+    sinceMs,
+    ACTIVITY_REVALIDATE_SECONDS
+  ).catch(() => [] as SignalContribution[]);
+  const visibilityPromise = Promise.all(
+    targets.map((t) =>
+      repoReportedPublic(t).catch(() => false)
+    )
+  );
+  for (const target of targets) {
+    const activity = await buildRepoActivity(target, sinceMs);
+    if (activity) payloads.push(activity);
+  }
+
+  const contributions = await contributionsPromise;
+  const visible = await visibilityPromise;
+  const publicSlugs = targets
+    .filter((_, i) => visible[i])
+    .map((t) => t.slug);
+
+  if (
+    payloads.length === 0 &&
+    contributions.length === 0 &&
+    process.env.NODE_ENV === "test"
+  ) {
+    const f = fixtureHomepageActivity();
+    return {
+      payloads: f.repos.map((r) => r.activity),
+      contributions: [],
+      publicSlugs: f.repos.filter((r) => !r.private).map((r) => r.slug),
+      totalProjects,
+      fetchedAt: f.fetchedAt,
+      source: f.source,
+    };
+  }
+
+  return {
+    payloads,
+    contributions,
+    publicSlugs,
+    totalProjects,
+    fetchedAt: new Date().toISOString(),
+    source: payloads.length > 0 || contributions.length > 0 ? "github" : "empty",
+  };
+}
+
 export async function getHomepageActivityShowcase(options?: {
   useFixtures?: boolean;
 }): Promise<HomepageActivityPayload> {
   if (options?.useFixtures || process.env.ACTIVITY_USE_FIXTURES === "1") {
-    return fixtureHomepageActivity();
+    return withoutPrivateHomepageActivity(fixtureHomepageActivity());
   }
 
   const sinceMs = Date.now() - HISTORY_MS;
-  const targets = featuredRepoTargets();
+  const targets = featuredRepoTargets().filter((target) => !target.private);
   const summaries: ProjectActivityPayload[] = [];
 
   for (const target of targets) {
     const activity = await buildRepoActivity(target, sinceMs);
-    if (activity && activity.items.length > 0) {
+    if (activity && !activity.private && activity.items.length > 0) {
       summaries.push(activity);
     }
   }
@@ -637,7 +800,7 @@ export async function getHomepageActivityShowcase(options?: {
     const token = await getGithubAccessToken();
     if (!token) {
       if (process.env.NODE_ENV === "test") {
-        return fixtureHomepageActivity();
+        return withoutPrivateHomepageActivity(fixtureHomepageActivity());
       }
       return {
         lines: [],

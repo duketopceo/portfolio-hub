@@ -25,6 +25,61 @@ export function ringScale(ring: number): number {
   return 1 - ring * RING_STEP;
 }
 
+/** Below this focus damping residual the orbit ring is visually at rest. */
+export const RING_FLEX_EPSILON = 0.0005;
+
+export interface RingShapeState {
+  flex: number;
+  activeAngle: number;
+  radiusX: number;
+  radiusZ: number;
+}
+
+/** Snap the exponential focus tail to zero so the ring can stop uploading. */
+export function settleRingFlex(flex: number): number {
+  return Math.abs(flex) < RING_FLEX_EPSILON ? 0 : flex;
+}
+
+/**
+ * The ring geometry only needs a rewrite when its shape changes. Rotation is
+ * applied to the mesh, so an idle ring (flex 0, same radii) stays untouched
+ * instead of rewriting and uploading 160 vertices every frame.
+ */
+export interface RingShapeCache {
+  geometry: object;
+  shape: RingShapeState;
+}
+
+export function shouldRewriteRing(
+  previous: RingShapeState | null,
+  next: RingShapeState
+): boolean {
+  if (!previous) return true;
+  if (
+    previous.radiusX !== next.radiusX ||
+    previous.radiusZ !== next.radiusZ ||
+    previous.flex !== next.flex
+  ) {
+    return true;
+  }
+  return next.flex !== 0 && previous.activeAngle !== next.activeAngle;
+}
+
+/** A replacement geometry starts empty, so its first update must always write. */
+export function shouldRewriteRingGeometry(
+  previous: RingShapeCache | null,
+  geometry: object,
+  next: RingShapeState
+): boolean {
+  if (!previous || previous.geometry !== geometry) return true;
+  return shouldRewriteRing(previous.shape, next);
+}
+
+/** Segment count for the orbit ring, scaled to the scene detail tier. */
+export function ringSegmentsFor(quality: "lite" | "full"): number {
+  return quality === "full" ? 160 : 96;
+}
+
 function boxes(s: OrbitSlot) {
   const sy = s.z * FORESHORTEN;
   const ly = sy + (s.labelAbove ? -LABEL_DY : LABEL_DY);
@@ -92,19 +147,19 @@ export function moonOffset(
     t * (0.25 + 0.07 * moonIndex);
   return [
     radius * Math.cos(a),
-    radius * 0.2 * Math.sin(a),
     radius * 0.55 * Math.sin(a),
+    radius * 0.2 * Math.sin(a),
   ];
 }
 
 /** Orbit radii (rem) follow the stage width, mirroring the plate's CSS:
- *  `--orbit-rx: clamp(7rem, 50cqw - 4.5rem, 25rem)` and ry = rx / 2, with a
+ *  `--orbit-rx: clamp(7rem, 50cqw - 4.5rem, 25rem)` and ry = 0.62 rx, with a
  *  rounder orbit (ry = 0.8 rx, 3.5rem margin) at 34rem and below. Keep the two
  *  in sync (see `.solar-plate` in globals.css). */
 export function orbitRadiiRem(stageWidthPx: number): { rx: number; ry: number } {
   const narrow = stageWidthPx / 16 <= 34;
   const rx = Math.min(25, Math.max(7, stageWidthPx / 32 - (narrow ? 3.5 : 4.5)));
-  return { rx, ry: rx * (narrow ? 0.8 : 0.5) };
+  return { rx, ry: rx * (narrow ? 0.8 : 0.62) };
 }
 
 
@@ -113,4 +168,68 @@ export function orbitRadiiRem(stageWidthPx: number): { rx: number; ry: number } 
  *  query in globals.css; keep the two in sync. */
 export function bodyScaleFor(stageWidthPx: number): number {
   return stageWidthPx / 16 <= 34 ? 0.6 : 1;
+}
+
+/**
+ * Horizontal fit for an orbit inside a measured stage. `marginPx` is the
+ * screen-space half-extent reserved for markers; the caller measures it via
+ * registered marker refs rather than polling selectors. The result is the
+ * same transform for the camera rig, rings, bodies, and DOM anchors.
+ */
+export function fitScaleForOrbit(opts: {
+  viewportWidth: number;
+  stageWidth: number;
+  radiusX: number;
+  marginPx?: number;
+  minScale?: number;
+  maxScale?: number;
+}): number {
+  const {
+    viewportWidth,
+    stageWidth,
+    radiusX,
+    marginPx = 0,
+    minScale = 0.2,
+    maxScale = 1,
+  } = opts;
+  const safeWidth = Math.max(stageWidth, 1);
+  const worldPerPixel = viewportWidth / safeWidth;
+  const available = viewportWidth / 2 - marginPx * worldPerPixel;
+  const scale = available / Math.max(radiusX, 0.0001);
+  return Math.min(maxScale, Math.max(minScale, scale));
+}
+
+/**
+ * Exponential damping factor for a frame delta. Kept as pure math so camera,
+ * ring flex, and body motion can all read the same targets without React
+ * state updates.
+ */
+export function dampFactor(lambda: number, dt: number): number {
+  if (dt <= 0) return 0;
+  return 1 - Math.exp(-lambda * dt);
+}
+
+/** Damp one scalar toward a target using the shared {@link dampFactor}. */
+export function dampValue(
+  current: number,
+  target: number,
+  lambda: number,
+  dt: number
+): number {
+  return current + (target - current) * dampFactor(lambda, dt);
+}
+
+/** Damp a 3-tuple toward a target; returns a new tuple for pure use. */
+export function dampTuple3(
+  current: readonly [number, number, number],
+  target: readonly [number, number, number],
+  lambda: number,
+  dt: number
+): [number, number, number] {
+  const k = dampFactor(lambda, dt);
+  return [
+    current[0] + (target[0] - current[0]) * k,
+    current[1] + (target[1] - current[1]) * k,
+    current[2] + (target[2] - current[2]) * k,
+  ];
 }

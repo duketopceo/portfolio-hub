@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { forbidden } from "./lib/privacy-patterns.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const scannedRoots = ["src", "public", "docs", "scripts", "tests", ".github"];
@@ -25,30 +26,10 @@ const skippedDirectories = new Set([
   ".artifacts",
   "test-results",
 ]);
-
-const forbidden = [
-  {
-    label: "personal Gmail mailbox",
-    pattern: /[a-z0-9._%+-]+@gmail\.com/i,
-  },
-  {
-    label: "employer mailbox",
-    pattern: /luke\.k@bartlettroofs\.com/i,
-  },
-  {
-    label: "telephone link",
-    pattern: /\bhref\s*=\s*["']\s*tel\s*:/i,
-  },
-  {
-    label: "phone number",
-    pattern: /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/,
-  },
-  {
-    label: "precise coordinates",
-    pattern:
-      /(?:\b-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}\b|\b-?\d{1,3}\.\d{3,}\s*°\s*[NSEW]\b)/i,
-  },
-];
+// Bloodshot encodes vector path control points as long decimals. Those numeric
+// arrays trip the coordinate heuristic, so projects.test.mjs scans every string
+// value in each project against the same forbidden patterns instead.
+const generatedVideoProjects = /^scripts\/media\/bloodshot\/.+\/[^/]+\.json$/;
 
 function lineOf(source, index) {
   return source.slice(0, index).split("\n").length;
@@ -57,6 +38,7 @@ function lineOf(source, index) {
 function shouldScan(path) {
   if (skippedNames.has(path.split("/").pop())) return false;
   if (/\.(?:test|spec)\.[tj]sx?$/.test(path)) return false;
+  if (generatedVideoProjects.test(relative(root, path))) return false;
   return extensions.has(extname(path));
 }
 

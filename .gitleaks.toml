@@ -1,0 +1,8 @@
+# Extends the default rules. .mcp.json carries only a ${AUTH_TOKEN} placeholder
+# that the MCP client expands from the environment; it never holds a secret.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "MCP config with env-var placeholders only"
+paths = ['''^\.mcp\.json$''']

@@ -31,7 +31,7 @@ void main() {
 }
 `;
 
-function planetFragment(surface: PlanetSurface): string {
+function planetFragment(surface: PlanetSurface, bump: boolean): string {
   return /* glsl */ `
 precision highp float;
 uniform vec3 uLow;
@@ -55,6 +55,7 @@ varying vec3 vWorldPos;
 ${NOISE_GLSL}
 ${RING_PROFILE_GLSL}
 ${SURFACE_GLSL[surface]}
+${bump ? "" : "#undef BUMP\n#define BUMP 0.0\n"}
 
 // Screen-space bump (Mikkelsen): perturb N by the screen derivatives of h.
 vec3 bumpNormal(vec3 N, vec3 P, float h, float strength) {
@@ -122,6 +123,8 @@ export interface PlanetMaterialInput {
   seed: number;
   atmosphere: { strength: number; color: string };
   ring?: RingShadowInput;
+  /** Lite skips the per-pixel derivative bump; colour noise is unchanged. */
+  detail?: "lite" | "full";
 }
 
 const AMBIENT = 0.075;
@@ -130,7 +133,7 @@ export function createPlanetMaterial(input: PlanetMaterialInput): THREE.ShaderMa
   const { palette, ring } = input;
   return new THREE.ShaderMaterial({
     vertexShader: PLANET_VERTEX,
-    fragmentShader: planetFragment(input.surface),
+    fragmentShader: planetFragment(input.surface, input.detail !== "lite"),
     uniforms: {
       uLow: { value: new THREE.Color(palette[0]) },
       uMid: { value: new THREE.Color(palette[1]) },

@@ -12,9 +12,49 @@ import {
   type Proposals,
 } from "./sync";
 import { NOW, makeEntry, makeNode } from "./sync-fixtures";
+import { catalogEntries } from "../data/catalog";
+import { catalogEntrySchema } from "../data/catalog/schema";
 
 const run = (nodes: ReturnType<typeof makeNode>[], entries: ReturnType<typeof makeEntry>[]) =>
   computeSync({ nodes, entries, now: NOW });
+
+const EARLIER_REPOS = [
+  { slug: "ai-debate-arena", repoName: "ai-debate-arena", nodeId: "R_kgDOSQZYug", createdAt: "2026-04-30" },
+  { slug: "chronicle-weaver", repoName: "rork-chronicle-weaver", nodeId: "R_kgDOOzhwQQ", createdAt: "2025-05-31" },
+  { slug: "collaborative-essay", repoName: "Collaborative-essay", nodeId: "R_kgDORE9joA", createdAt: "2026-01-30" },
+  { slug: "crucible", repoName: "crucible", nodeId: "R_kgDOUJHFcg", createdAt: "2026-08-30" },
+  { slug: "etl-pipeline", repoName: "ETL-Pipeline", nodeId: "R_kgDOPk7ztA", createdAt: "2025-08-27" },
+  { slug: "finance-frenzy", repoName: "FinanceFrenzy", nodeId: "R_kgDOQKcgwA", createdAt: "2025-10-28" },
+  { slug: "quiz-the-best", repoName: "QuizTheBest", nodeId: "R_kgDOQSduOQ", createdAt: "2025-11-09" },
+] as const;
+
+function earlierEntries() {
+  return EARLIER_REPOS.map(({ slug }) => {
+    const raw = (catalogEntries as unknown[]).find(
+      (entry) => (entry as { slug?: string }).slug === slug,
+    );
+    if (!raw) throw new Error(`missing catalog entry: ${slug}`);
+    return catalogEntrySchema.parse(raw);
+  });
+}
+
+function earlierNodes() {
+  return EARLIER_REPOS.map((repo) =>
+    makeNode(repo.repoName, {
+      id: repo.nodeId,
+      createdAt: `${repo.createdAt}T12:00:00Z`,
+    }),
+  );
+}
+
+function seedEarlierSync() {
+  const nodes = earlierNodes();
+  const first = computeSync({ nodes, entries: earlierEntries(), now: NOW });
+  const entries = earlierEntries().map((entry) =>
+    first.updates[entry.slug] ? { ...entry, github: first.updates[entry.slug] } : entry,
+  );
+  return { nodes, entries, first };
+}
 
 describe("computeSync", () => {
   it("proposes a new public repo above the bar and creates no catalog file", () => {
@@ -166,6 +206,47 @@ describe("computeSync", () => {
     const nodes = entries.map((e) => makeNode(e.slug));
     expect(run(nodes, entries).proposals.rangeWarning).toBeNull();
   });
+  it("normalizes a GraphQL createdAt timestamp to its UTC calendar date", () => {
+    const node = makeNode("boundary", { createdAt: "2026-01-01T00:30:00+02:00" });
+    expect(nodeToGithub(node, "duketopceo").createdAt).toBe("2025-12-31");
+  });
+
+  it("does not invent a creation date when the upstream value is missing", () => {
+    const node = makeNode("undated", { createdAt: null });
+    expect(nodeToGithub(node, "duketopceo").createdAt).toBeNull();
+  });
+
+  it("matches all seven earlier-work entries and preserves dates through an unchanged sync", () => {
+    const { nodes, entries, first } = seedEarlierSync();
+    const slugs = EARLIER_REPOS.map((repo) => repo.slug).sort();
+
+    expect(Object.keys(first.updates).sort()).toEqual(slugs);
+    expect(first.proposals.stale).toEqual([]);
+    expect(first.proposals.newCandidates).toEqual([]);
+
+    for (const repo of EARLIER_REPOS) {
+      expect(entries.find((entry) => entry.slug === repo.slug)?.github.createdAt).toBe(repo.createdAt);
+    }
+
+    const unchanged = computeSync({ nodes, entries, now: NOW });
+    expect(unchanged.updates).toEqual({});
+    expect(unchanged.proposals.stale).toEqual([]);
+    expect(unchanged.proposals.newCandidates).toEqual([]);
+    for (const repo of EARLIER_REPOS) {
+      expect(entries.find((entry) => entry.slug === repo.slug)?.github.createdAt).toBe(repo.createdAt);
+    }
+  });
+
+  it("updates a seeded creation date when the upstream date changes", () => {
+    const { nodes, entries } = seedEarlierSync();
+    const changed = nodes.map((node) =>
+      node.name === "crucible" ? { ...node, createdAt: "2027-02-03T12:00:00Z" } : node,
+    );
+    const result = computeSync({ nodes: changed, entries, now: NOW });
+
+    expect(Object.keys(result.updates)).toEqual(["crucible"]);
+    expect(result.updates.crucible.createdAt).toBe("2027-02-03");
+  });
 });
 
 describe("renderEntryWithGithub", () => {
@@ -183,6 +264,14 @@ describe("renderEntryWithGithub", () => {
     const entry = makeEntry("a");
     const raw = serialize(entry);
     expect(renderEntryWithGithub(raw, entry.github)).toBe(raw);
+  });
+
+  it("retains github.createdAt in the bot-owned render keys", () => {
+    const entry = makeEntry("a", { github: { createdAt: "2026-04-30" } });
+    const raw = serialize(entry);
+    const next = { ...entry.github, createdAt: "2025-05-31" };
+    const rendered = JSON.parse(renderEntryWithGithub(raw, next));
+    expect(rendered.github).toHaveProperty("createdAt", "2025-05-31");
   });
 
   it("throws when the result fails the schema", () => {

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Archivo, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import UmamiOutbound from "@/components/UmamiOutbound";
 import { SiteBackground, SiteFooter } from "@/components/SiteChrome";
 import Footer from "@/components/Footer";
+import CosmosPlate from "@/components/cosmos/CosmosPlate";
 
 /** Star Chart system: Archivo industrial grotesk (display + body), JetBrains Mono for all meta/labels */
 const archivo = Archivo({
@@ -23,11 +24,11 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://luke-the-duke.com"),
   title: {
-    default: "Cosmic Intelligence · Luke Kimball",
-    template: "%s · Cosmic Intelligence",
+    default: "Luke Kimball · Applied AI engineer",
+    template: "%s · Luke Kimball",
   },
   description:
-    "Cosmic Intelligence — Luke Kimball’s engineering portfolio. Deep space meets clean engineering: systems that compound across AI, trading, OSINT, and production infrastructure.",
+    "Luke Kimball, applied AI engineer. Evals, retrieval and agent runtimes in Python, TypeScript, Rust and Go, with measured results and live demos. Provo, Utah; open to remote.",
   icons: {
     icon: [
       { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -37,9 +38,9 @@ export const metadata: Metadata = {
     apple: "/brand/apple-touch-icon.png",
   },
   openGraph: {
-    title: "Cosmic Intelligence · Luke Kimball",
+    title: "Luke Kimball · Applied AI engineer",
     description:
-      "Engineering portfolio — systems that compound. Applied AI, OpenRouter demos, and production infrastructure on Railway.",
+      "Applied AI engineer: evals, retrieval and agent runtimes, each with measured results, live demos and source.",
     type: "website",
     images: [{ url: "/brand/og-image.png", width: 1200, height: 630 }],
   },
@@ -48,6 +49,14 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true },
   },
+};
+
+/** Edge to edge on iPhone (safe-area insets in CSS keep content clear of the notch); true-black browser chrome. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({
@@ -60,10 +69,10 @@ export default function RootLayout({
       <body
         className={`${archivo.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <SiteBackground />
+        <SiteBackground plate={<CosmosPlate />} />
 
         <Header />
-        <main className="flex-1 relative animate-page-in">{children}</main>
+        <main className="flex-1 relative">{children}</main>
         <SiteFooter>
           <Footer />
         </SiteFooter>
@@ -71,8 +80,7 @@ export default function RootLayout({
         <Script
           src="https://analytics.pacehq.io/script.js"
           data-website-id="85c70ffd-c5dc-4f8a-a18e-b13bbe101904"
-          strategy="beforeInteractive"
-          defer
+          strategy="afterInteractive"
         />
       </body>
     </html>

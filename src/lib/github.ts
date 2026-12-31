@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { GitHubRepo, EnrichedProject, LatestRelease } from "./types";
 import { listedProjects } from "@/lib/catalog";
 import { applyDeploymentOverlay } from "@/lib/deployments";
@@ -20,11 +22,42 @@ export { GITHUB_ACCOUNT_LOGIN, GITHUB_API_BASE } from "@/lib/github-constants";
 
 const GITHUB_USER = GITHUB_ACCOUNT_LOGIN;
 const GITHUB_API = GITHUB_API_BASE;
-const SHOWCASE_FILENAME = "SHOWCASE.md";
 
 /** Builds and visual tests set this so output never depends on live GitHub. */
 function fixturesEnabled(): boolean {
   return process.env.ACTIVITY_USE_FIXTURES === "1";
+}
+
+/**
+ * Deterministic public README for visual tests. The fixture is the real
+ * duketopceo/orchestral GitHub-rendered README captured on 2026-12-29; see
+ * tests/fixtures/orchestral-readme.meta.json. It is used only in fixture mode,
+ * only for that public repository, and only through the normal sanitizer.
+ */
+const ORCHESTRAL_README_FIXTURE = join(
+  process.cwd(),
+  "tests",
+  "fixtures",
+  "orchestral-readme.html",
+);
+
+function prepareDossierReadme(
+  html: string,
+  repoName: string,
+  owner: string,
+  branch: string,
+  readmePath: string,
+  projectNames: string[],
+): string {
+  return scrubEmails(
+    prepareReadmeHtml(html, {
+      owner,
+      repo: repoName,
+      branch,
+      readmePath,
+      projectNames: [repoName, ...projectNames],
+    }),
+  );
 }
 
 /**
@@ -180,7 +213,17 @@ export async function fetchReadme(
   owner: string = GITHUB_USER,
   projectNames: string[] = []
 ): Promise<string | null> {
-  if (fixturesEnabled()) return null;
+  if (fixturesEnabled()) {
+    if (repoName !== "orchestral" || owner !== GITHUB_USER) return null;
+    return prepareDossierReadme(
+      readFileSync(ORCHESTRAL_README_FIXTURE, "utf8"),
+      repoName,
+      owner,
+      "main",
+      "README.md",
+      projectNames,
+    );
+  }
   const url = `${GITHUB_API}/repos/${owner}/${repoName}/readme`;
 
   try {
@@ -206,54 +249,17 @@ export async function fetchReadme(
 
     const html = await res.text();
     const { branch, readmePath } = await fetchReadmeLocation(repoName, owner);
-    return scrubEmails(
-      prepareReadmeHtml(html, {
-        owner,
-        repo: repoName,
-        branch,
-        readmePath,
-        projectNames: [repoName, ...projectNames],
-      })
+    return prepareDossierReadme(
+      html,
+      repoName,
+      owner,
+      branch,
+      readmePath,
+      projectNames,
     );
   } catch (err) {
     const failure = failureFromUnknown(`fetchReadme ${repoName}`, err);
     logGithubFailure("fetchReadme", failure);
-    return null;
-  }
-}
-
-interface GhContentFile {
-  name: string;
-  content?: string;
-  encoding?: string;
-}
-
-/**
- * Fetch SHOWCASE.md at repo root for private dossiers (allowlisted filename only).
- */
-export async function fetchShowcaseMd(
-  repoName: string,
-  owner: string = GITHUB_USER
-): Promise<string | null> {
-  if (!repoName || fixturesEnabled()) return null;
-
-  const url = `${GITHUB_API}/repos/${owner}/${encodeURIComponent(repoName)}/contents/${SHOWCASE_FILENAME}`;
-
-  try {
-    const res = await fetch(url, {
-      headers: await githubAuthHeaders(),
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(10_000),
-    });
-
-    if (!res.ok) return null;
-
-    const data = (await res.json()) as GhContentFile;
-    if (data.name !== SHOWCASE_FILENAME) return null;
-    if (!data.content || data.encoding !== "base64") return null;
-
-    return scrubEmails(Buffer.from(data.content, "base64").toString("utf8"));
-  } catch {
     return null;
   }
 }
@@ -432,17 +438,27 @@ export async function enrichProjectActivity(
 
   const owner = project.repoOwner ?? GITHUB_USER;
   const languages = await fetchRepoLanguages(project.repoName, owner);
-  const repoRes = await fetch(
-    `${GITHUB_API}/repos/${owner}/${encodeURIComponent(project.repoName)}`,
-    {
-      headers: await githubAuthHeaders(),
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(10_000),
-    }
-  );
+  // A GitHub timeout or network error must degrade to the configured data, not
+  // throw: this runs at prerender, where a throw fails the whole build/ISR pass.
+  let repoRes: Response | null = null;
+  try {
+    repoRes = await fetch(
+      `${GITHUB_API}/repos/${owner}/${encodeURIComponent(project.repoName)}`,
+      {
+        headers: await githubAuthHeaders(),
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+  } catch (err) {
+    logGithubFailure(
+      "enrichProjectActivity",
+      failureFromUnknown(`enrichProjectActivity ${project.repoName}`, err)
+    );
+  }
 
   let ciStatus: EnrichedProject["ciStatus"] = null;
-  if (repoRes.ok) {
+  if (repoRes?.ok) {
     const repo = (await repoRes.json()) as GitHubRepo;
     const { ci } = await fetchLatestCiState(
       owner,

@@ -1,3 +1,4 @@
+import type { CapabilityId } from "@/data/capability-meta";
 import type { PlanetAtmosphereSpec, PlanetSurface } from "@/lib/planet-spec";
 export interface GitHubRepo {
   name: string;
@@ -130,17 +131,71 @@ export interface ProjectShowcase {
   outcomes?: string;
 }
 
+/** Readiness tier: A full video, B short video of at least 15 s, C GIF only. */
+export type ShowcaseTier = "A" | "B" | "C";
+
+export interface ShowcaseLoop {
+  url: string;
+  poster: string;
+  alt: string;
+}
+
+export interface ShowcaseRoadmap {
+  started: { date: string; summary: string };
+  done: string[];
+  next: string[];
+  source: string;
+}
+
+/** Showcase card slots; every field but `tier` is optional. */
+export interface ShowcaseCardData {
+  tier: ShowcaseTier;
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  gif?: ShowcaseLoop;
+  video?: MediaAsset;
+  skills?: string[];
+  roadmap?: ShowcaseRoadmap;
+}
+
+/** A recorded measurement: where, when and how it was taken travel with the value. */
+export interface ProjectMeasure {
+  label: string;
+  value: string;
+  source: string;
+  measuredOn: string;
+  method: string;
+}
+
+/** Flagship case study: problem, approach, one decision, result. */
+export interface ProjectCaseStudy {
+  problem: string;
+  approach: string;
+  decision: string;
+  result: string;
+}
+
 export interface ProjectConfig {
   slug: string;
   repoName: string;
   /** GitHub owner/org — defaults to the portfolio account login (GITHUB_USER). */
   repoOwner?: string;
+  /** UTC calendar date (YYYY-MM-DD) from bot-owned github.createdAt. */
+  repoCreatedAt?: string;
   displayName: string;
   tagline: string;
   description: string;
   category: ProjectCategory;
+  /** Capability group; present on every listed entry. */
+  capability?: CapabilityId;
   type: ProjectType;
   featured: boolean;
+  /** One factual sentence shown first on lead cards. */
+  outcome?: string;
+  /** Recorded measurements; absent when none could be measured honestly. */
+  measured?: ProjectMeasure[];
+  /** Flagship case study shown first on the dossier. */
+  caseStudy?: ProjectCaseStudy;
   /**
    * Homepage orbit tier. Default: featured five → secondary orbit for the rest.
    * Set `catalog-only` to keep a project off the homepage rings (grid/dossier only).
@@ -156,6 +211,8 @@ export interface ProjectConfig {
   media: ProjectMedia;
   /** Hand-written card shown in place of activity/README on private entries. */
   showcase?: ProjectShowcase;
+  /** Showcase card slots: tier, loop, skills, roadmap (docs/showcase). */
+  showcaseCard?: ShowcaseCardData;
   /** Marks this entry as a component of the named parent: no dossier of its own. */
   parentSlug?: string;
   /** Marks archived work listed under "earlier work" on /projects: no dossier. */

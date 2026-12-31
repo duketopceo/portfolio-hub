@@ -1,45 +1,58 @@
 :root {
   /* Survey plate background */
-  --color-bg: #07090B;
-  --color-surface: #0B0F13;
-  --color-surface-2: #0F151B;
-  --color-surface-3: #151D24;
-  --color-border: rgba(228, 234, 240, 0.09);
-  --color-border-strong: rgba(228, 234, 240, 0.16);
-  --color-border-glass: rgba(228, 234, 240, 0.12);
-  --color-divider: rgba(228, 234, 240, 0.07);
+  --color-bg: #000000;
+  --color-surface: #070707;
+  --color-surface-2: #0E0E0E;
+  --color-surface-3: #161616;
+  --color-border: rgba(242, 239, 234, 0.09);
+  --color-border-strong: rgba(242, 239, 234, 0.16);
+  --color-border-glass: rgba(242, 239, 234, 0.12);
+  --color-divider: rgba(242, 239, 234, 0.07);
 
-  /* Text — starlight scale */
-  --color-text: #E9ECEF;
-  --color-text-muted: #9AA3AC;
-  --color-text-faint: #7E8A96;
+  /* Text: white is primary; the tint is a very slightly warm off-white for
+     secondary copy, lines and surfaces' edges; greys are muted. */
+  --color-text: #FFFFFF;
+  --color-tint: #F2EFEA;
+  --color-text-muted: #B8B8B8;
+  --color-text-faint: #9A9A9A;
 
-  /* Signal teal — live + interactive only */
-  --color-accent: #2DD4BF;
-  --color-accent-muted: rgba(45, 212, 191, 0.12);
-  --color-accent-subtle: rgba(45, 212, 191, 0.06);
-  --color-accent-glow: rgba(45, 212, 191, 0.15);
+  /* PALETTE (BRAND.md, 2026-11-15, owner decision): true black ground, white
+     and a warm-tinted off-white, greys, and at most TWO accents, used sparingly
+     where meaning needs them. No purple, violet, blue, teal or green anywhere.
+     heat   --color-heat    amber: highlight, live and active state
+     signal --color-signal  ember: alert, classification, failure
+     Mirrored in src/lib/palette.ts (a test fails on drift). */
 
-  /* Classification marks — dossier redaction / alert only */
+  /* Interactive: white, no hue */
+  --color-accent: #FFFFFF;
+  --color-accent-muted: rgba(255, 255, 255, 0.12);
+  --color-accent-subtle: rgba(255, 255, 255, 0.06);
+  --color-accent-glow: rgba(255, 255, 255, 0.15);
+
+  /* Accent 1, amber: highlight, live, active */
+  --color-heat: #FF9F1C;
+  --color-heat-muted: rgba(255, 159, 28, 0.16);
+
+  /* Accent 2, ember: alert, classification, failure */
   --color-signal: #FF5C1A;
   --color-signal-muted: rgba(255, 92, 26, 0.14);
-  --color-redact: #C9CDD2;
+  --color-redact: #C8C8C8;
 
   /* Chart overlays */
-  --chart-grid: rgba(228, 234, 240, 0.035);
-  --chart-grid-major: rgba(228, 234, 240, 0.06);
-  --chart-tick: rgba(228, 234, 240, 0.28);
+  --chart-grid: rgba(255, 255, 255, 0.035);
+  --chart-grid-major: rgba(255, 255, 255, 0.06);
+  --chart-tick: rgba(255, 255, 255, 0.28);
 
-  /* Status */
-  --color-live: #34D399;
+  /* Status: live is amber (green and teal retired) */
+  --color-live: var(--color-heat);
 
   /* Panel (replaces glass — solid, squared, hairline) */
-  --glass-bg: rgba(11, 15, 19, 0.88);
-  --glass-bg-hover: rgba(15, 21, 27, 0.94);
-  --glass-border: rgba(228, 234, 240, 0.10);
-  --glass-border-hover: rgba(45, 212, 191, 0.45);
+  --glass-bg: rgba(7, 7, 7, 0.88);
+  --glass-bg-hover: rgba(14, 14, 14, 0.94);
+  --glass-border: rgba(255, 255, 255, 0.10);
+  --glass-border-hover: rgba(255, 255, 255, 0.55);
   --glass-shadow: none;
-  --glass-shadow-hover: 0 0 0 1px rgba(45, 212, 191, 0.18);
+  --glass-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.25);
   --glass-blur: 0px;
 
   /* Type scale */
@@ -93,6 +106,8 @@
   --page-pad-x: clamp(1rem, 4vw, 3rem);
   --page-pad-y: clamp(2.5rem, 5vw, 5rem);
   --page-max: min(90rem, 100%);
+  /* Sticky site header: one bar plus its hairline (mirrored in lib/cosmos-layout.ts). */
+  --site-header-h: 3.6rem;
 
   /* Existing rail aliases */
   --cosmic-page-pad-x: var(--page-pad-x);

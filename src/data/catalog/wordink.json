@@ -6,6 +6,7 @@
     "tagline": "Speech-to-text dictation on Groq's inference API",
     "description": "AI-powered speech-to-text dictation — an alternative to hosted dictation tools, built on Groq's low-latency inference API.",
     "category": "apps",
+    "capability": "desktop-devtools",
     "type": "app",
     "featured": false,
     "techStack": [
@@ -23,6 +24,11 @@
     "media": {
       "release": "to-record",
       "demo": "to-record"
+    },
+    "showcaseCard": {
+      "tier": "A",
+      "thumbnail": "/media/thumbs/wordink.webp",
+      "thumbnailAlt": "The WordInk documentation page with its in-browser dictation demo."
     }
   },
   "github": {

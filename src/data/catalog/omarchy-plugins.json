@@ -3,9 +3,10 @@
   "order": 38,
   "curated": {
     "displayName": "Omarchy Plugins",
-    "tagline": "Umbrella catalog + subtree publisher for 11 bar plugins",
-    "description": "Authoring catalog and publish pipeline for the Omarchy plugin estate — hardware (fan, power), markets (ticker), AI-agent surfaces (agents, numbat, bumblebee, neo, pplx, wisp shell), and overlays (standby, nexus, connections). Each plugin subtree-publishes to its own repo for `omarchy plugin add`; most are listed on the official marketplace.",
+    "tagline": "Umbrella catalog + subtree publisher for the Omarchy plugin estate",
+    "description": "Authoring catalog and publish pipeline for the Omarchy plugin estate — hardware (fan, power), markets (ticker), AI-agent surfaces (agents, numbat, bumblebee, neo, pplx, wisp shell), clipboard and themes (copyq), network (nordvpn, connections, netline), navigation (homeindex), screenshots, and overlays (standby, nexus). Each plugin repo publishes from the estate for `omarchy plugin add`.",
     "category": "apps",
+    "capability": "desktop-devtools",
     "type": "library",
     "featured": false,
     "techStack": [
@@ -17,15 +18,27 @@
     ],
     "private": false,
     "highlights": [
-      "11 published plugins, one manifest-validated catalog",
-      "Subtree-publish keeps one-repo-per-plugin compatibility",
+      "17 plugin repos across bar widgets, overlays, and desktop helpers",
+      "One repo per plugin keeps subtree publishing and installs simple",
       "Toast correctness layer: severity gates, cooldowns, burst coalescing, DND",
       "275-test suite covering helpers and manifest schema"
     ],
-    "architecture": "Umbrella catalog → per-plugin subtrees → `omarchy plugin add` repos → marketplace listings",
+    "architecture": "Umbrella catalog → per-plugin subtrees → installable `omarchy plugin add` repos",
     "media": {
       "release": "to-record",
       "demo": "to-record"
+    },
+    "showcaseCard": {
+      "tier": "C",
+      "thumbnail": "/media/thumbs/omarchy-plugins.webp",
+      "thumbnailAlt": "The Bumblebee supply-chain exposure widget, one of the Omarchy bar plugins.",
+      "skills": [
+        "QML",
+        "TypeScript",
+        "Omarchy",
+        "Plugins",
+        "pytest"
+      ]
     }
   },
   "github": {

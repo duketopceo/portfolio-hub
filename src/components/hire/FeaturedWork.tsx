@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ProjectRow } from "@/components/design";
 import { mediaAsset, type ProjectConfig } from "@/lib/types";
 
 const poster = (p: ProjectConfig) => mediaAsset(p.media.release)?.poster;
 
-/** Featured-work strip for /hire. Poster when the release video has one, otherwise a
- *  typographic plate; never a placeholder thumbnail. */
+/** Four flagship proof rows for /hire. The poster/media is decorative; the
+ *  row itself carries the source-derived outcome and any measured evidence. */
 export function FeaturedWork({ projects }: { projects: ProjectConfig[] }) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   return (
@@ -20,13 +21,14 @@ export function FeaturedWork({ projects }: { projects: ProjectConfig[] }) {
         Featured work
       </h2>
       <ul className="hire-featured__list">
-        {projects.map((p) => {
+        {projects.map((p, index) => {
           const posterUrl = poster(p);
           return (
-            <li key={p.slug}>
+            <li key={p.slug} className="hire-featured__row">
               <Link
                 href={`/projects/${p.slug}`}
-                className="hire-featured__item"
+                className="hire-featured__media-link"
+                aria-label={`View ${p.displayName} case study`}
                 data-umami-event="survey-file-open"
                 data-umami-event-slug={p.slug}
                 data-umami-event-source="hire"
@@ -47,12 +49,10 @@ export function FeaturedWork({ projects }: { projects: ProjectConfig[] }) {
                     {p.displayName}
                   </span>
                 )}
-                <span className="hire-featured__name">{p.displayName}</span>
-                <span className="hire-featured__tagline">{p.tagline}</span>
-                {mediaAsset(p.media.release) && (
-                  <span className="hire-featured__film">Launch film</span>
-                )}
               </Link>
+              <div className="hire-featured__proof">
+                <ProjectRow project={p} rank={index + 1} />
+              </div>
             </li>
           );
         })}

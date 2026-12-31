@@ -9,6 +9,7 @@ export function makeNode(name: string, over: Partial<RepoNode> = {}): RepoNode {
   return {
     id: `node-${name}`,
     name,
+    createdAt: null,
     description: `${name} description`,
     homepageUrl: null,
     isFork: false,
@@ -57,6 +58,7 @@ export function makeEntry(
       repoName,
       owner: "duketopceo",
       node_id: opts.nodeId === undefined ? `node-${repoName}` : opts.nodeId,
+      createdAt: null,
       description: `${repoName} description`,
       topics: ["alpha", "zeta"],
       homepage: null,

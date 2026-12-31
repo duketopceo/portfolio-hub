@@ -10,7 +10,7 @@
 export interface RetiredSlug {
   from: string;
   to: string;
-  reason: "merged" | "removed" | "earlier" | "duplicate";
+  reason: "merged" | "removed" | "earlier" | "duplicate" | "renamed";
 }
 
 export const retiredSlugs: RetiredSlug[] = [
@@ -31,6 +31,7 @@ export const retiredSlugs: RetiredSlug[] = [
   { from: "a0-plugin-argus", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-omaseal", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-jev-compact", to: "/projects/agent-zero-plugins", reason: "merged" },
+  { from: "jev-compact", to: "/projects/keep-receipts", reason: "renamed" },
   { from: "a0-plugin-device-sync", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-durable", to: "/projects/agent-zero-plugins", reason: "merged" },
   { from: "a0-plugin-glitchtip", to: "/projects/agent-zero-plugins", reason: "merged" },
@@ -56,8 +57,9 @@ export const retiredSlugs: RetiredSlug[] = [
   { from: "nem-stock-pitch", to: "/projects", reason: "removed" },
   { from: "dayflow-screenshots", to: "/projects", reason: "removed" },
   { from: "server-cluster", to: "/projects", reason: "removed" },
-  { from: "omarchy-neo", to: "/projects", reason: "removed" },
+  { from: "omarchy-neo", to: "/projects/omarchy-plugins", reason: "merged" },
   { from: "bartlett-data-platform", to: "/projects", reason: "removed" },
+  { from: "bartlett-permits", to: "/projects", reason: "removed" },
   { from: "pace-grafana-dashboards", to: "/projects", reason: "removed" },
   { from: "luke-the-duke-show", to: "/projects", reason: "removed" },
   { from: "openclaw-macmini-hardened", to: "/projects", reason: "removed" },
@@ -65,6 +67,8 @@ export const retiredSlugs: RetiredSlug[] = [
   // Repos went private (2026-10-21 sync).
   { from: "pixel-tycoon", to: "/projects", reason: "removed" },
   { from: "republic-atlas", to: "/projects", reason: "removed" },
+  // Repository archived 2026-12-29; pulled from Portfolio Hub.
+  { from: "harbor-openrouter-ios-client", to: "/projects", reason: "removed" },
 ];
 
 /** Next.js `redirects()` entries for the retired slugs (308). */
@@ -93,6 +97,7 @@ export const siteRedirects: Array<{
   { source: "/demos/kurultai", destination: "/projects/kurultai#demo", permanent: true },
   { source: "/demos/dayflow", destination: "/projects/dayflow-linux#demo", permanent: true },
   { source: "/openrouter", destination: "/projects/openrouter", permanent: true },
+  { source: "/gravity", destination: "/projects", permanent: true },
   { source: "/now", destination: "/about#now", permanent: true },
   { source: "/contributions", destination: "/about#contributions", permanent: true },
   { source: "/contact", destination: "/hire#contact", permanent: true },

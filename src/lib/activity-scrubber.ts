@@ -3,6 +3,8 @@
  * Fail closed: if a title still looks sensitive, return the fallback label only.
  */
 
+import { workOrgNames } from "@/data/private-denylist";
+
 const EMAIL = /@[\w.-]+\.[a-z]{2,}/i;
 const GITHUB_TOKEN =
   /\b(ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{10,})\b/;
@@ -36,8 +38,13 @@ export function looksLikeSecret(text: string): boolean {
   return false;
 }
 
+function mentionsWorkOrg(text: string): boolean {
+  const t = text.toLowerCase();
+  return workOrgNames.some((org) => t.includes(org.toLowerCase()));
+}
+
 function isSensitive(text: string): boolean {
-  return looksLikeSecret(text) || BARTLETT.test(text);
+  return looksLikeSecret(text) || BARTLETT.test(text) || mentionsWorkOrg(text);
 }
 
 /**

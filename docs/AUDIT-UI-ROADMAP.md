@@ -28,11 +28,15 @@ Create a branded "lost in space" 404 page using the Cosmic Intelligence design s
 
 ### 1b. `src/app/loading.tsx`
 
-**Status: Done** — the route-level loading boundary exists.
+**Status: Superseded** — the route-level loading boundary was removed after it
+streamed a spinner shell ahead of the real page and caused a large first-paint
+layout shift. Stable server-rendered HTML is now the loading state; the
+homepage keeps its static first paint until engagement requests the live
+scene.
 
 Create a root-level loading skeleton for route transitions.
 
-- Subtle cosmic spinner or pulsing ring using `--color-accent` (teal)
+- Subtle cosmic spinner or pulsing ring using `--color-accent` (white)
 - Centered vertically and horizontally
 - Respect `prefers-reduced-motion` (static fallback)
 - Keep it lightweight — no heavy SVG animations

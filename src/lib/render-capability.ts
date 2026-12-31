@@ -17,6 +17,20 @@ export function shouldUseShader(renderer: string | null | undefined): boolean {
   return !SOFTWARE_RENDERER.test(renderer);
 }
 
+// Kept separate from SOFTWARE_RENDERER on purpose: this one never treats a
+// missing or unfamiliar string as software. Keep the shared names in sync.
+const NAMED_SOFTWARE_RENDERER = /llvmpipe|swiftshader|softpipe/i;
+
+/**
+ * True only for a renderer string that names a known CPU rasteriser. Unlike
+ * {@link shouldUseShader}, a missing or unfamiliar string (Apple, Adreno, a
+ * browser hiding the renderer) is NOT software: the live background starts
+ * and its frame-rate measurement decides whether to step down.
+ */
+export function isNamedSoftwareRenderer(renderer: string | null | undefined): boolean {
+  return !!renderer && NAMED_SOFTWARE_RENDERER.test(renderer);
+}
+
 /** Unmasked renderer string from a live WebGL context, or null. */
 export function readRendererString(
   gl: WebGLRenderingContext | WebGL2RenderingContext | null | undefined
@@ -63,16 +77,28 @@ export function framePolicy(opts: {
 export type PlanetQualityTier = "lite" | "full";
 
 /**
+ * Maximum canvas pixel density per detail tier. The stage is the largest
+ * persistent canvas on the page, so cap its drawing buffer rather than letting
+ * a 3x phone or 2x desktop multiply fragment work by 4-9x. Lite stops at CSS
+ * resolution; full keeps a small supersample for hairlines on desktop screens.
+ */
+export function sceneDprCap(quality: PlanetQualityTier): [number, number] {
+  return quality === "full" ? [1, 1.25] : [1, 1];
+}
+
+/**
  * Detail tier for the lit planet bodies. Phones and low-memory devices get
  * "lite": coarser sphere meshes, no ring shadow on the planet, a lower DPR
- * cap. The 3D scene still runs there; only the cost per frame changes.
+ * cap. Unknown memory is treated conservatively as lite; only a known
+ * `deviceMemory` above 4 GB may select "full".
  */
 export function planetQuality(opts: {
   coarsePointer: boolean;
   deviceMemory?: number;
 }): PlanetQualityTier {
-  const lowMemory = opts.deviceMemory !== undefined && opts.deviceMemory <= 4;
-  return opts.coarsePointer || lowMemory ? "lite" : "full";
+  const knownCapableMemory =
+    opts.deviceMemory !== undefined && opts.deviceMemory > 4;
+  return opts.coarsePointer || !knownCapableMemory ? "lite" : "full";
 }
 
 /** Chromium-only `navigator.deviceMemory` (GB, coarse), else undefined. */
@@ -82,13 +108,27 @@ export function readDeviceMemory(): number | undefined {
   return typeof v === "number" ? v : undefined;
 }
 
-/**
- * True when the visitor should get the static survey plate instead of the 3D
- * scene at all: Save-Data, or a device reporting 2 GB or less.
- */
-export function shouldSkipScene(opts: {
+export interface SceneSkipInput {
   saveData: boolean;
   deviceMemory?: number;
-}): boolean {
-  return opts.saveData || (opts.deviceMemory !== undefined && opts.deviceMemory <= 2);
+  /** Result of the one-time WebGL probe. */
+  webgl?: "gpu" | "software" | "none";
+  /** Explicit availability flag for hosts that probe WebGL themselves. */
+  webglAvailable?: boolean;
+  /** Host-owned first-frame watchdog result. */
+  firstFrameTimedOut?: boolean;
+}
+
+/**
+ * True when the visitor should get the static fallback instead of a scene
+ * canvas at all. This is the hard gate: Save-Data, a device reporting 2 GB or
+ * less, no usable WebGL context, or a host-managed first-frame timeout. The
+ * host owns the timeout and the fallback decision; this function only makes
+ * the combined policy deterministic and testable.
+ */
+export function shouldSkipScene(opts: SceneSkipInput): boolean {
+  if (opts.saveData) return true;
+  if (opts.deviceMemory !== undefined && opts.deviceMemory <= 2) return true;
+  if (opts.webgl === "none" || opts.webglAvailable === false) return true;
+  return opts.firstFrameTimedOut === true;
 }

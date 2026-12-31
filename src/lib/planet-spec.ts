@@ -15,6 +15,9 @@ export const PLANET_SURFACES = [
   "ice",
   "cratered",
   "terrain",
+  "scan",
+  "circuit",
+  "plates",
 ] as const;
 export type PlanetSurface = (typeof PLANET_SURFACES)[number];
 
@@ -99,9 +102,9 @@ export function mixHex(a: string, b: string, t: number): string {
   return rgbToHex(x.map((v, i) => v + (y[i] - v) * t) as Rgb);
 }
 
-const NIGHT = "#070A0D";
-const WHITE = "#F2F5F7";
-const GREY = "#7C858E";
+const NIGHT = "#070707";
+const WHITE = "#F2F2F2";
+const GREY = "#808080";
 
 /** Palette derived from the base colour; shaped per surface type. */
 export function derivePalette(base: string, surface: PlanetSurface): PlanetPalette {
@@ -114,6 +117,13 @@ export function derivePalette(base: string, surface: PlanetSurface): PlanetPalet
       return [mixHex(mixHex(base, GREY, 0.6), NIGHT, 0.45), mixHex(base, GREY, 0.55), mixHex(base, WHITE, 0.5)];
     case "terrain":
       return [mixHex(base, NIGHT, 0.6), mixHex(base, GREY, 0.2), mixHex(base, WHITE, 0.7)];
+    case "scan":
+    case "plates":
+      // Instrument and hull surfaces stay dark so their etched lines read.
+      return [mixHex(base, NIGHT, 0.85), mixHex(base, GREY, 0.4), mixHex(base, WHITE, 0.6)];
+    case "circuit":
+      // Conductive traces are brighter than the board they are etched on.
+      return [mixHex(base, NIGHT, 0.8), mixHex(base, GREY, 0.35), mixHex(base, WHITE, 0.8)];
     case "rocky":
     default:
       return [mixHex(base, NIGHT, 0.6), mixHex(base, GREY, 0.3), mixHex(base, WHITE, 0.45)];
@@ -127,6 +137,9 @@ const SURFACE_ATMOSPHERE: Record<PlanetSurface, number> = {
   terrain: 0.3,
   rocky: 0.12,
   cratered: 0,
+  scan: 0.16,
+  circuit: 0.14,
+  plates: 0.1,
 };
 
 /** Default surface when a spec does not choose one. */

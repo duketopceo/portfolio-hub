@@ -1,0 +1,1139 @@
+{
+  "version": 1,
+  "capturedAt": "2026-12-29",
+  "scope": {
+    "baseline": "Pre-rebuild source and prerendered production HTML",
+    "rule": "Every baseline control must survive unchanged, have an explicit successor, or have an approved removal. Unreachable source controls are retained.",
+    "projectsProtocol": "/projects keeps the baseline event names and payload meanings; homepage event renames do not apply there."
+  },
+  "capabilityGroups": [
+    {
+      "id": "evals-routing",
+      "navigatorDestination": "/projects?group=evals-routing"
+    },
+    {
+      "id": "retrieval-memory",
+      "navigatorDestination": "/projects?group=retrieval-memory"
+    },
+    {
+      "id": "agents-computer-use",
+      "navigatorDestination": "/projects?group=agents-computer-use"
+    },
+    {
+      "id": "desktop-devtools",
+      "navigatorDestination": "/projects?group=desktop-devtools"
+    },
+    {
+      "id": "platforms-web",
+      "navigatorDestination": "/projects?group=platforms-web"
+    },
+    {
+      "id": "mobile-apps",
+      "navigatorDestination": "/projects?group=mobile-apps"
+    },
+    {
+      "id": "hardware-sim",
+      "navigatorDestination": "/projects?group=hardware-sim"
+    }
+  ],
+  "newEvents": [
+    {
+      "event": "group-select",
+      "kind": "group",
+      "properties": {
+        "group": "capability ID"
+      },
+      "destination": "/projects?group={group}",
+      "trigger": "Activate a capability group in the homepage navigator"
+    },
+    {
+      "event": "moon-open",
+      "kind": "moon",
+      "properties": {
+        "slug": "project slug",
+        "group": "capability ID"
+      },
+      "destination": "/projects/{slug}",
+      "trigger": "Activate a project moon in the homepage navigator"
+    },
+    {
+      "event": "preview-open",
+      "kind": "preview",
+      "properties": {
+        "slug": "project slug",
+        "group": "capability ID"
+      },
+      "destination": "in-place project preview",
+      "trigger": "Open a project preview from the homepage navigator"
+    }
+  ],
+  "preservedProjectsProtocol": {
+    "surface": "/projects",
+    "unchanged": true,
+    "events": [
+      {
+        "event": "catalog-search",
+        "properties": {},
+        "trigger": "Apply the catalog search query in place",
+        "view": "list"
+      },
+      {
+        "event": "catalog-filter",
+        "properties": {
+          "group": "capability ID or all"
+        },
+        "trigger": "Apply a capability group in place",
+        "view": "list"
+      },
+      {
+        "event": "catalog-status",
+        "properties": {
+          "status": "all | live | released | experiment"
+        },
+        "trigger": "Apply a project status in place",
+        "view": "list"
+      },
+      {
+        "event": "lead-card-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "video | dossier"
+        },
+        "trigger": "Open a flagship card",
+        "view": "list"
+      },
+      {
+        "event": "survey-file-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "dossier"
+        },
+        "trigger": "Open a showcase-eligible archive card",
+        "view": "list"
+      },
+      {
+        "event": "gravity-group",
+        "properties": {
+          "group": "capability ID"
+        },
+        "trigger": "Filter the registry and scroll to #project-catalog",
+        "view": "map"
+      },
+      {
+        "event": "gravity-lead-open",
+        "properties": {
+          "slug": "project slug"
+        },
+        "trigger": "Open a registry-map flagship dossier",
+        "view": "map"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "id": "home.cta.resume",
+      "surface": "/",
+      "control": "Hero résumé CTA",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "home-cta",
+        "properties": {
+          "target": "resume"
+        },
+        "destination": "/resume",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "home-cta",
+        "properties": {
+          "target": "resume"
+        },
+        "destination": "/resume"
+      }
+    },
+    {
+      "id": "home.cta.github",
+      "surface": "/",
+      "control": "Hero GitHub CTA",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "home-cta",
+        "properties": {
+          "target": "github"
+        },
+        "destination": "https://github.com/duketopceo",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "home-cta",
+        "properties": {
+          "target": "github"
+        },
+        "destination": "https://github.com/duketopceo"
+      }
+    },
+    {
+      "id": "home.cta.all-projects",
+      "surface": "/",
+      "control": "All-projects CTA below selected work",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "home-cta",
+        "properties": {
+          "target": "all-projects"
+        },
+        "destination": "/projects",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "home-cta",
+        "properties": {
+          "target": "all-projects"
+        },
+        "destination": "/projects"
+      }
+    },
+    {
+      "id": "home.cta.hire",
+      "surface": "/",
+      "control": "Closing work-with-me CTA",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "home-cta",
+        "properties": {
+          "target": "hire"
+        },
+        "destination": "/hire",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "retired",
+        "approvedRemoval": true,
+        "note": "U5 replaced the closing hire CTA with email, résumé, and About actions."
+      }
+    },
+    {
+      "id": "home.cta.about",
+      "surface": "/",
+      "control": "Contact about CTA",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "home-cta",
+        "properties": {
+          "target": "about"
+        },
+        "destination": "/about",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "home-cta",
+        "properties": {
+          "target": "about"
+        },
+        "destination": "/about"
+      }
+    },
+    {
+      "id": "home.proof",
+      "surface": "/",
+      "control": "Hero measured-proof link",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "home-proof",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}#evidence",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "home-proof",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}#evidence"
+      }
+    },
+    {
+      "id": "home.email",
+      "surface": "/",
+      "control": "Hero email CTA",
+      "source": "src/app/page.tsx",
+      "baseline": {
+        "event": "contact-email",
+        "properties": {
+          "source": "home"
+        },
+        "destination": "mailto:hello@luke-the-duke.com",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "contact-email",
+        "properties": {
+          "source": "home"
+        },
+        "destination": "mailto:hello@luke-the-duke.com"
+      }
+    },
+    {
+      "id": "home.gravity.group",
+      "surface": "/",
+      "control": "Landing-map capability group",
+      "source": "src/components/GravityMap.tsx",
+      "baseline": {
+        "event": "gravity-group",
+        "properties": {
+          "group": "capability ID"
+        },
+        "destination": "/projects?group={group}",
+        "renderedInBaseline": true,
+        "trigger": "Activate a group on the landing map"
+      },
+      "migration": {
+        "status": "renamed",
+        "successorMode": "single",
+        "successors": [
+          {
+            "event": "group-select",
+            "properties": {
+              "group": "capability ID"
+            },
+            "destination": "/projects?group={group}",
+            "trigger": "Activate a capability group in the homepage navigator"
+          }
+        ]
+      }
+    },
+    {
+      "id": "home.gravity.lead",
+      "surface": "/",
+      "control": "Landing-map flagship lead",
+      "source": "src/components/GravityMap.tsx",
+      "baseline": {
+        "event": "gravity-lead-open",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}",
+        "renderedInBaseline": true,
+        "trigger": "Activate a flagship lead on the landing map"
+      },
+      "migration": {
+        "status": "renamed",
+        "successorMode": "alternatives",
+        "successors": [
+          {
+            "event": "moon-open",
+            "properties": {
+              "slug": "project slug",
+              "group": "capability ID"
+            },
+            "destination": "/projects/{slug}",
+            "trigger": "Activate a project moon to open its dossier"
+          },
+          {
+            "event": "preview-open",
+            "properties": {
+              "slug": "project slug",
+              "group": "capability ID"
+            },
+            "destination": "in-place project preview",
+            "trigger": "Open a project preview without leaving the homepage"
+          }
+        ]
+      }
+    },
+    {
+      "id": "home.flagship-card",
+      "surface": "/",
+      "control": "Flagship card figure",
+      "source": "src/components/ProjectCard.tsx",
+      "baseline": {
+        "event": "lead-card-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "video | dossier"
+        },
+        "destination": "/projects/{slug} or /projects/{slug}#video when kind=video",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "retired",
+        "approvedRemoval": true,
+        "note": "U5 replaced homepage lead cards with editorial ProjectRow entries; /projects keeps its preserved protocol."
+      }
+    },
+    {
+      "id": "home.signal.project",
+      "surface": "/",
+      "control": "Current-activity project link",
+      "source": "src/components/design/ActivityLedger.tsx",
+      "baseline": {
+        "event": "signal-project",
+        "properties": {
+          "slug": "project slug",
+          "state": "moving | quiet"
+        },
+        "destination": "Project dossier or activity destination supplied by the signal row",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "signal-project",
+        "properties": {
+          "slug": "project slug",
+          "state": "moving | quiet"
+        },
+        "destination": "Project dossier or activity destination supplied by the signal row"
+      }
+    },
+    {
+      "id": "home.signal.more",
+      "surface": "/",
+      "control": "More-moving activity link",
+      "source": "src/components/design/ActivityLedger.tsx",
+      "baseline": {
+        "event": "signal-more-moving",
+        "properties": {},
+        "destination": "summary.moreHref",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "signal-more-moving",
+        "properties": {},
+        "destination": "summary.moreHref"
+      }
+    },
+    {
+      "id": "projects.search",
+      "surface": "/projects",
+      "control": "Catalog search input",
+      "source": "src/components/FilterBar.tsx",
+      "baseline": {
+        "event": "catalog-search",
+        "properties": {},
+        "destination": "in-place catalog query",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "catalog-search",
+        "properties": {},
+        "destination": "in-place catalog query"
+      }
+    },
+    {
+      "id": "projects.group-filter",
+      "surface": "/projects",
+      "control": "Catalog capability pill",
+      "source": "src/components/FilterBar.tsx",
+      "baseline": {
+        "event": "catalog-filter",
+        "properties": {
+          "group": "capability ID or all"
+        },
+        "destination": "in-place catalog group filter",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "catalog-filter",
+        "properties": {
+          "group": "capability ID or all"
+        },
+        "destination": "in-place catalog group filter"
+      }
+    },
+    {
+      "id": "projects.status-filter",
+      "surface": "/projects",
+      "control": "Catalog status pill",
+      "source": "src/components/FilterBar.tsx",
+      "baseline": {
+        "event": "catalog-status",
+        "properties": {
+          "status": "all | live | released | experiment"
+        },
+        "destination": "in-place catalog status filter",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "catalog-status",
+        "properties": {
+          "status": "all | live | released | experiment"
+        },
+        "destination": "in-place catalog status filter"
+      }
+    },
+    {
+      "id": "projects.flagship-card",
+      "surface": "/projects",
+      "control": "Flagship card figure in the registry",
+      "source": "src/components/FilterBar.tsx and src/components/ProjectCard.tsx",
+      "baseline": {
+        "event": "lead-card-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "video | dossier"
+        },
+        "destination": "/projects/{slug} or /projects/{slug}#video when kind=video",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "lead-card-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "video | dossier"
+        },
+        "destination": "/projects/{slug} or /projects/{slug}#video when kind=video"
+      }
+    },
+    {
+      "id": "projects.archive-card",
+      "surface": "/projects",
+      "control": "Showcase-eligible archive card figure in the registry",
+      "source": "src/components/FilterBar.tsx and src/components/ProjectCard.tsx",
+      "baseline": {
+        "event": "survey-file-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "dossier"
+        },
+        "destination": "/projects/{slug}",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "survey-file-open",
+        "properties": {
+          "slug": "project slug",
+          "kind": "dossier"
+        },
+        "destination": "/projects/{slug}"
+      }
+    },
+    {
+      "id": "projects.gravity.group",
+      "surface": "/projects",
+      "control": "Registry-map capability group",
+      "source": "src/components/GravityMap.tsx",
+      "baseline": {
+        "event": "gravity-group",
+        "properties": {
+          "group": "capability ID"
+        },
+        "destination": "in-place /projects?group={group} filter, then #project-catalog",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "gravity-group",
+        "properties": {
+          "group": "capability ID"
+        },
+        "destination": "in-place /projects?group={group} filter, then #project-catalog"
+      }
+    },
+    {
+      "id": "projects.gravity.lead",
+      "surface": "/projects",
+      "control": "Registry-map flagship lead",
+      "source": "src/components/GravityMap.tsx",
+      "baseline": {
+        "event": "gravity-lead-open",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "gravity-lead-open",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}"
+      }
+    },
+    {
+      "id": "sphere.dot",
+      "surface": "/projects/sphere",
+      "control": "Project sphere dot",
+      "source": "src/components/sphere/ProjectSphere.tsx",
+      "baseline": {
+        "event": "sphere-dot-open",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "sphere-dot-open",
+        "properties": {
+          "slug": "project slug"
+        },
+        "destination": "/projects/{slug}"
+      }
+    },
+    {
+      "id": "dossier.media-play",
+      "surface": "/projects/{slug}",
+      "control": "Release or demo video play button",
+      "source": "src/components/dossier/ProjectMedia.tsx",
+      "baseline": {
+        "event": "media-play",
+        "properties": {
+          "kind": "release | demo",
+          "slug": "project slug"
+        },
+        "destination": "in-place video playback",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "media-play",
+        "properties": {
+          "kind": "release | demo",
+          "slug": "project slug"
+        },
+        "destination": "in-place video playback"
+      }
+    },
+    {
+      "id": "dossier.demo.external",
+      "surface": "/projects/{slug}",
+      "control": "External-open link in an embeddable demo",
+      "source": "src/components/DemoEmbed.tsx",
+      "baseline": {
+        "event": "demo-open-external",
+        "properties": {
+          "url": "absolute demo URL"
+        },
+        "destination": "external demo URL",
+        "renderedInBaseline": false,
+        "trigger": "Open the demo on its host"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "demo-open-external",
+        "properties": {
+          "url": "absolute demo URL"
+        },
+        "destination": "external demo URL",
+        "note": "Defined in DemoEmbed but not present in baseline prerendered dossier HTML; retain the component contract."
+      }
+    },
+    {
+      "id": "dossier.demo.embed",
+      "surface": "/projects/{slug}",
+      "control": "Load-embed button in an embeddable demo",
+      "source": "src/components/DemoEmbed.tsx",
+      "baseline": {
+        "event": "demo-embed-load",
+        "properties": {
+          "url": "absolute demo URL"
+        },
+        "destination": "external demo URL",
+        "renderedInBaseline": false,
+        "trigger": "Load the demo iframe"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "demo-embed-load",
+        "properties": {
+          "url": "absolute demo URL"
+        },
+        "destination": "external demo URL",
+        "note": "Defined in DemoEmbed but not present in baseline prerendered dossier HTML; retain the component contract."
+      }
+    },
+    {
+      "id": "dossier.demo.launch",
+      "surface": "/projects/{slug}",
+      "control": "Launch card for a non-embeddable demo",
+      "source": "src/components/DemoEmbed.tsx",
+      "baseline": {
+        "event": "demo-launch",
+        "properties": {
+          "url": "absolute demo URL"
+        },
+        "destination": "external demo URL",
+        "renderedInBaseline": false,
+        "trigger": "Open the non-embeddable demo"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "demo-launch",
+        "properties": {
+          "url": "absolute demo URL"
+        },
+        "destination": "external demo URL",
+        "note": "Defined in DemoEmbed but not present in baseline prerendered dossier HTML; retain the component contract."
+      }
+    },
+    {
+      "id": "dossier.footer.resume",
+      "surface": "/projects/{slug}",
+      "control": "Dossier footer résumé link",
+      "source": "src/components/dossier/DossierFooterNav.tsx",
+      "baseline": {
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf",
+          "from": "dossier-footer"
+        },
+        "destination": "/resume.pdf",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf",
+          "from": "dossier-footer"
+        },
+        "destination": "/resume.pdf"
+      }
+    },
+    {
+      "id": "resume.format.json",
+      "surface": "/resume",
+      "control": "JSON résumé-format link",
+      "source": "src/components/ResumeDocument.tsx",
+      "baseline": {
+        "event": "resume-download",
+        "properties": {
+          "format": "json"
+        },
+        "destination": "/resume.json",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-download",
+        "properties": {
+          "format": "json"
+        },
+        "destination": "/resume.json"
+      }
+    },
+    {
+      "id": "resume.format.markdown",
+      "surface": "/resume",
+      "control": "MARKDOWN résumé-format link",
+      "source": "src/components/ResumeDocument.tsx",
+      "baseline": {
+        "event": "resume-download",
+        "properties": {
+          "format": "markdown"
+        },
+        "destination": "/resume.md",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-download",
+        "properties": {
+          "format": "markdown"
+        },
+        "destination": "/resume.md"
+      }
+    },
+    {
+      "id": "resume.format.pdf",
+      "surface": "/resume",
+      "control": "PDF résumé-format link",
+      "source": "src/components/ResumeDocument.tsx",
+      "baseline": {
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf"
+        },
+        "destination": "/resume.pdf",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf"
+        },
+        "destination": "/resume.pdf"
+      }
+    },
+    {
+      "id": "hire.hero.resume",
+      "surface": "/hire",
+      "control": "Hire hero PDF résumé CTA",
+      "source": "src/app/hire/page.tsx",
+      "baseline": {
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf"
+        },
+        "destination": "/resume.pdf",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf"
+        },
+        "destination": "/resume.pdf"
+      }
+    },
+    {
+      "id": "hire.hero.email",
+      "surface": "/hire",
+      "control": "Hire hero email CTA",
+      "source": "src/app/hire/page.tsx",
+      "baseline": {
+        "event": "contact-email",
+        "properties": {
+          "source": "hire"
+        },
+        "destination": "mailto:hello@luke-the-duke.com",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "contact-email",
+        "properties": {
+          "source": "hire"
+        },
+        "destination": "mailto:hello@luke-the-duke.com"
+      }
+    },
+    {
+      "id": "hire.featured-project",
+      "surface": "/hire",
+      "control": "Hire featured-work card",
+      "source": "src/components/hire/FeaturedWork.tsx",
+      "baseline": {
+        "event": "survey-file-open",
+        "properties": {
+          "slug": "project slug",
+          "source": "hire"
+        },
+        "destination": "/projects/{slug}",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "survey-file-open",
+        "properties": {
+          "slug": "project slug",
+          "source": "hire"
+        },
+        "destination": "/projects/{slug}"
+      }
+    },
+    {
+      "id": "hire.contact.email",
+      "surface": "/hire#contact",
+      "control": "Contact-registry email",
+      "source": "src/app/hire/page.tsx",
+      "baseline": {
+        "event": "contact-email",
+        "properties": {
+          "source": "contact"
+        },
+        "destination": "mailto:hello@luke-the-duke.com",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "contact-email",
+        "properties": {
+          "source": "contact"
+        },
+        "destination": "mailto:hello@luke-the-duke.com"
+      }
+    },
+    {
+      "id": "hire.close.email",
+      "surface": "/hire",
+      "control": "Hire closing email CTA",
+      "source": "src/app/hire/page.tsx",
+      "baseline": {
+        "event": "contact-email",
+        "properties": {
+          "source": "hire-close"
+        },
+        "destination": "mailto:hello@luke-the-duke.com",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "contact-email",
+        "properties": {
+          "source": "hire-close"
+        },
+        "destination": "mailto:hello@luke-the-duke.com"
+      }
+    },
+    {
+      "id": "hire.close.resume-view",
+      "surface": "/hire",
+      "control": "Hire closing web-résumé CTA",
+      "source": "src/app/hire/page.tsx",
+      "baseline": {
+        "event": "resume-view",
+        "properties": {
+          "from": "hire"
+        },
+        "destination": "/resume",
+        "renderedInBaseline": true
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-view",
+        "properties": {
+          "from": "hire"
+        },
+        "destination": "/resume"
+      }
+    },
+    {
+      "id": "not-found.lifecycle",
+      "surface": "404 routes",
+      "control": "Not-found page mount",
+      "source": "src/components/NotFoundPing.tsx",
+      "baseline": {
+        "event": "not-found",
+        "properties": {
+          "path": "location.pathname"
+        },
+        "destination": "in-place lifecycle event",
+        "renderedInBaseline": false,
+        "trigger": "Client mount after a 404 response"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "not-found",
+        "properties": {
+          "path": "location.pathname"
+        },
+        "destination": "in-place lifecycle event"
+      }
+    },
+    {
+      "id": "planet.orbit-marker",
+      "surface": "PlanetNode consumer (currently unmounted)",
+      "control": "Orbit marker",
+      "source": "src/components/planet/PlanetNode.tsx",
+      "baseline": {
+        "event": "orbit-marker",
+        "properties": {
+          "slug": "project slug",
+          "tier": "tier string"
+        },
+        "destination": "consumer-defined project destination",
+        "renderedInBaseline": false,
+        "trigger": "Activate an orbit marker when a consumer mounts PlanetNode"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "orbit-marker",
+        "properties": {
+          "slug": "project slug",
+          "tier": "tier string"
+        },
+        "destination": "consumer-defined project destination",
+        "note": "No current production call site; retained because an unreachable control is not an approved removal."
+      }
+    },
+    {
+      "id": "global.outbound-link",
+      "surface": "all pages",
+      "control": "External link without an explicit data-umami-event",
+      "source": "src/components/UmamiOutbound.tsx",
+      "baseline": {
+        "event": "outbound-link",
+        "properties": {
+          "url": "external host",
+          "from": "location.pathname"
+        },
+        "destination": "external URL",
+        "renderedInBaseline": false,
+        "trigger": "Delegated click on an external anchor lacking an explicit event"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "outbound-link",
+        "properties": {
+          "url": "external host",
+          "from": "location.pathname"
+        },
+        "destination": "external URL"
+      }
+    },
+    {
+      "id": "global.pdf-fallback",
+      "surface": "all pages",
+      "control": "PDF link without an explicit data-umami-event",
+      "source": "src/components/UmamiOutbound.tsx",
+      "baseline": {
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf",
+          "from": "location.pathname"
+        },
+        "destination": "linked PDF",
+        "renderedInBaseline": false,
+        "trigger": "Delegated click on an internal PDF anchor lacking an explicit event"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "resume-download",
+        "properties": {
+          "format": "pdf",
+          "from": "location.pathname"
+        },
+        "destination": "linked PDF"
+      }
+    },
+    {
+      "id": "global.scroll-depth",
+      "surface": "/projects/* and /demos/*",
+      "control": "Deep-page scroll thresholds",
+      "source": "src/components/UmamiOutbound.tsx",
+      "baseline": {
+        "event": "scroll-depth",
+        "properties": {
+          "depth": "25 | 50 | 75 | 100",
+          "page": "location.pathname"
+        },
+        "destination": "in-place lifecycle event",
+        "renderedInBaseline": false,
+        "trigger": "Cross each scroll threshold once per deep-page mount"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "scroll-depth",
+        "properties": {
+          "depth": "25 | 50 | 75 | 100",
+          "page": "location.pathname"
+        },
+        "destination": "in-place lifecycle event"
+      }
+    },
+    {
+      "id": "global.section-view",
+      "surface": "/projects/* and /demos/*",
+      "control": "Dossier section impression observer",
+      "source": "src/components/UmamiOutbound.tsx",
+      "baseline": {
+        "event": "dossier-section-view",
+        "properties": {
+          "page": "location.pathname",
+          "section": "data-umami-section value"
+        },
+        "destination": "in-place lifecycle event",
+        "renderedInBaseline": false,
+        "trigger": "A data-umami-section element enters the viewport once"
+      },
+      "migration": {
+        "status": "survives",
+        "event": "dossier-section-view",
+        "properties": {
+          "page": "location.pathname",
+          "section": "data-umami-section value"
+        },
+        "destination": "in-place lifecycle event"
+      }
+    }
+  ],
+  "retiredControls": [
+    {
+      "id": "legacy.live-site",
+      "event": "live-site",
+      "documentedProperties": {
+        "url": "live deployment URL"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": "outbound-link",
+      "note": "Documented but absent from baseline source; external live links now use delegated outbound-link."
+    },
+    {
+      "id": "legacy.live-demo",
+      "event": "live-demo",
+      "documentedProperties": {
+        "url": "live demo URL"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": "outbound-link",
+      "note": "Documented but absent from baseline source; external demo links now use delegated outbound-link."
+    },
+    {
+      "id": "legacy.github-repo",
+      "event": "github-repo",
+      "documentedProperties": {
+        "url": "repository URL"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": "outbound-link",
+      "note": "Documented but absent from baseline source; repository links now use delegated outbound-link."
+    },
+    {
+      "id": "legacy.intro-choice",
+      "event": "intro-choice",
+      "documentedProperties": {
+        "destination": "intro destination"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": null,
+      "note": "Documented first-visit overlay is not present in baseline source; no replacement control exists."
+    },
+    {
+      "id": "legacy.intro-dismiss",
+      "event": "intro-dismiss",
+      "documentedProperties": {
+        "destination": "intro destination"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": null,
+      "note": "Documented first-visit overlay is not present in baseline source; no replacement control exists."
+    },
+    {
+      "id": "legacy.catalog-view",
+      "event": "catalog-view",
+      "documentedProperties": {
+        "view": "registry or open-prs"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": null,
+      "note": "Documented Open PRs view toggle is not present in baseline source; no replacement control exists."
+    },
+    {
+      "id": "legacy.catalog-sort",
+      "event": "catalog-sort",
+      "documentedProperties": {
+        "sort": "recent, name, or stars"
+      },
+      "status": "removed-before-baseline",
+      "approvedRemoval": true,
+      "replacement": null,
+      "note": "Documented sort control is not present in baseline source; no replacement control exists."
+    }
+  ]
+}

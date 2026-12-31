@@ -15,6 +15,7 @@ vi.mock("@/lib/github", () => ({
   getEnrichedProjects: async () => [],
 }));
 vi.mock("@/components/FilterBar", () => ({ default: () => null }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock("@/components/ConstellationNav", () => ({ default: () => null }));
 
 const FIVE = ["pace-server", "argus", "tallyline", "kurultai", "orchestral"];
@@ -60,7 +61,17 @@ describe("U3 catalog restructure", () => {
   });
 
   it("components resolve under their parents", () => {
-    expect(componentsOf("omarchy-plugins").length).toBe(10);
+    expect(componentsOf("omarchy-plugins").length).toBe(16);
+    expect(componentsOf("omarchy-plugins").map((p) => p.slug)).toEqual(
+      expect.arrayContaining([
+        "omarchy-copyq",
+        "omarchy-homeindex",
+        "omarchy-neo",
+        "omarchy-netline",
+        "omarchy-nordvpn",
+        "omarchy-screenshots",
+      ])
+    );
     expect(componentsOf("agent-zero-plugins").length).toBe(7);
     expect(componentsOf("wisp").map((p) => p.slug)).toEqual(["omarchy-wisp"]);
     expect(componentsOf("kate").map((p) => p.slug)).toEqual(["kate-ios"]);
@@ -77,7 +88,7 @@ describe("U3 catalog restructure", () => {
       "cairn",
       "rts-skyrim",
       "portfolio-hub",
-      "jev-compact",
+      "keep-receipts",
       "pinetree-solari-demo",
       "scooter-ios",
     ]) {
@@ -116,6 +127,7 @@ describe("U3 catalog restructure", () => {
 
   it("redirect targets: components to parent, earlier to #earlier-work, removed to /projects", () => {
     const row = (from: string) => retiredSlugs.find((r) => r.from === from);
+    expect(row("jev-compact")?.to).toBe("/projects/keep-receipts");
     expect(row("omarchy-fan")?.to).toBe("/projects/omarchy-plugins");
     expect(row("a0-plugin-notion")?.to).toBe("/projects/agent-zero-plugins");
     expect(row("trading-bot")?.to).toBe("/projects#earlier-work");
