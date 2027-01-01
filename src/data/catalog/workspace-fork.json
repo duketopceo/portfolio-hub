@@ -1,0 +1,110 @@
+{
+  "slug": "workspace-fork",
+  "order": 83,
+  "curated": {
+    "displayName": "Workspace Fork",
+    "tagline": "A self-hosted fork of an open-source team tool, kept close to a fast-moving upstream",
+    "description": "A self-hosted fork of a large open-source team tool. The product is upstream's work. Mine is the layer that lets one company run it: sign-in and department access, model routing, storage, staged features, and a patch system that keeps the fork mergeable while upstream keeps shipping. The upstream project, the company and the deployment details are withheld.",
+    "category": "apps",
+    "capability": "retrieval-memory",
+    "type": "platform",
+    "featured": false,
+    "outcome": "A company can run a large open-source tool on its own servers without drifting away from upstream.",
+    "measured": [
+      {
+        "label": "Upstream code changes",
+        "value": "15 numbered patches",
+        "source": "Patch directory on the fork's main branch",
+        "measuredOn": "2027-01-01",
+        "method": "Count of numbered patch files; fork-only deployment code sits outside them"
+      }
+    ],
+    "caseStudy": {
+      "problem": "A large open-source tool covers most of what a company needs, but not its sign-in, access rules or hosting. Upstream changes constantly, so a casual fork stops merging within weeks.",
+      "approach": "I kept the changes small and visible. One branch is an exact copy of upstream. Every edit to upstream code is a numbered patch, and CI fails if a patch no longer applies or the code differs from it. Everything else lives in a separate deployment folder.",
+      "decision": "Every company-specific behaviour could have been written into the product, or kept outside it. I kept it outside wherever possible: a sign-in gate in front, separate services beside it, and a numbered patch only when nothing else works. It is slower for a single feature and far cheaper for every upstream update after that.",
+      "result": "The fork runs on the company's own servers with its own sign-in gate and CI. The staff pilot has not opened yet."
+    },
+    "planetVisual": {
+      "size": "sm",
+      "shape": "sphere",
+      "color": "#FFFFFF",
+      "surface": "terrain",
+      "seed": 77,
+      "tilt": -17,
+      "rotationSpeed": 0.05,
+      "palette": [
+        "#202020",
+        "#949494",
+        "#F0F0F0"
+      ],
+      "moons": [
+        {
+          "label": "Rust",
+          "kind": "stack"
+        },
+        {
+          "label": "PostgreSQL",
+          "kind": "stack"
+        }
+      ]
+    },
+    "techStack": [
+      "Rust",
+      "TypeScript",
+      "PostgreSQL",
+      "Redis",
+      "Docker",
+      "GitHub Actions"
+    ],
+    "private": true,
+    "siteOnly": true,
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    },
+    "showcase": {
+      "whatItIs": "An open-source team tool, adapted to run on one company's own servers.",
+      "whoItsFor": "Staff who would otherwise spread their work across several hosted tools.",
+      "whatLukeBuilt": "The fork layer, not the product: the sign-in gate, department access, self-hosted storage, model routing, staged features, recovery drills, and the patch and CI system. AI coding agents write much of it under rules I set, with an independent review before each merge.",
+      "stack": [
+        "Rust",
+        "TypeScript",
+        "PostgreSQL",
+        "Redis",
+        "Docker",
+        "GitHub Actions"
+      ],
+      "status": "Running on self-hosted servers. The staff pilot has not opened yet.",
+      "problem": "Upstream ships every day. Without strict limits, a company fork becomes impossible to update.",
+      "approach": "Keep upstream code changes few, numbered and checked, and keep company behaviour outside the product's core. Rules can be tightened by anyone working on the fork, and loosened only by me.",
+      "architecture": "A reverse proxy and a sign-in gate sit in front of the product. The gate checks the session and the person's department before a request goes further. Internal tools connect beside the product instead of through edits to it. An upstream mirror branch feeds an integration branch, where CI replays the numbered patches, tests the code each change touches against real Postgres and Redis, and scans for secrets and company details.",
+      "outcomes": "Incidents become checks: a mistake that causes trouble once gets a CI test, so it cannot come back unnoticed."
+    },
+    "highlights": [
+      "Every edit to upstream code is a numbered patch that CI replays",
+      "Sign-in gate with department-level access in front of the whole product",
+      "An unknown feature setting stops the service from starting",
+      "Automated scan keeps company names, hosts and secrets out of the fork's files"
+    ],
+    "architecture": "Reverse proxy → sign-in gate → Rust services → Postgres, Redis and object storage",
+    "businessContext": "Running the tool in-house keeps documents and agent activity on company servers and avoids another per-seat product.",
+    "scopeAndScale": "A large, active upstream codebase carried with 15 numbered patches.",
+    "engineeringDecisions": [
+      "Exact upstream mirror branch, never edited by hand",
+      "Company behaviour connected beside the product, not through core edits",
+      "Feature settings refuse an unknown name, so a typo cannot pass unnoticed",
+      "Recovery drills run in a sandbox with names that cannot collide with live services"
+    ],
+    "finishLine": "Open a small staff pilot, then widen it by department.",
+    "showcaseCard": {
+      "tier": "C",
+      "thumbnail": "/media/thumbs/workspace-fork.webp",
+      "thumbnailAlt": "Generated line diagram: an upstream line with a parallel fork joined to it by small patches."
+    }
+  },
+  "github": {
+    "repoName": "workspace-fork",
+    "owner": "duketopceo"
+  }
+}

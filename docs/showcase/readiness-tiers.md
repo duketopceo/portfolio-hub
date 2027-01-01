@@ -68,6 +68,8 @@ Private entries are tiered, but the evidence lines use only what the catalog mar
 | `blip` | C | Public Omarchy bar widget, 535 commits, Mac SSH gateway; no release asset in catalog. | Bar popout showing an iMessage thread synced through the Mac gateway. |
 | `keytypist` | C | Public terminal tool, 2 commits, install.sh. | TUI predicting the next key as a sentence is typed. |
 | `fivebyfive` | C | Public firmware, 2 commits; hardware only. | Keys and knobs lighting a layer change on the board. |
+| `operations-app` | C | Private internal app; nothing a stranger can run. | Line diagram of separate dashboards becoming one app. |
+| `workspace-fork` | C | Private self-hosted fork; nothing a stranger can run. | Line diagram of upstream, fork and patches. |
 | `pace-gallery` | C | Public static grid of component cards, 2 commits. | Scroll of the component grid with hover states. |
 
 ## Data model

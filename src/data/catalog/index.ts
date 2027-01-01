@@ -57,26 +57,28 @@ import entry54 from "./omaseal.json";
 import entry55 from "./open-computer.json";
 import entry56 from "./openrouter-usage.json";
 import entry57 from "./openrouter.json";
-import entry58 from "./optimezer.json";
-import entry59 from "./orchestral.json";
-import entry60 from "./pace-gallery.json";
-import entry61 from "./pace-server.json";
-import entry62 from "./personal-blog.json";
-import entry63 from "./pinetree-solari-demo.json";
-import entry64 from "./portfolio-hub.json";
-import entry65 from "./project-atlas.json";
-import entry66 from "./quiz-the-best.json";
-import entry67 from "./reactor-sim.json";
-import entry68 from "./rts-skyrim.json";
-import entry69 from "./scooter-ios.json";
-import entry70 from "./series65-study-app.json";
-import entry71 from "./skyguard-ai.json";
-import entry72 from "./snapdex.json";
-import entry73 from "./tallyline.json";
-import entry74 from "./trading-bot.json";
-import entry75 from "./void-sleep.json";
-import entry76 from "./wisp.json";
-import entry77 from "./wordink.json";
+import entry58 from "./operations-app.json";
+import entry59 from "./optimezer.json";
+import entry60 from "./orchestral.json";
+import entry61 from "./pace-gallery.json";
+import entry62 from "./pace-server.json";
+import entry63 from "./personal-blog.json";
+import entry64 from "./pinetree-solari-demo.json";
+import entry65 from "./portfolio-hub.json";
+import entry66 from "./project-atlas.json";
+import entry67 from "./quiz-the-best.json";
+import entry68 from "./reactor-sim.json";
+import entry69 from "./rts-skyrim.json";
+import entry70 from "./scooter-ios.json";
+import entry71 from "./series65-study-app.json";
+import entry72 from "./skyguard-ai.json";
+import entry73 from "./snapdex.json";
+import entry74 from "./tallyline.json";
+import entry75 from "./trading-bot.json";
+import entry76 from "./void-sleep.json";
+import entry77 from "./wisp.json";
+import entry78 from "./wordink.json";
+import entry79 from "./workspace-fork.json";
 
 /** Raw catalog entries; `src/data/projects.ts` validates them with the zod schema. */
 export const catalogEntries: readonly unknown[] = [
@@ -158,4 +160,6 @@ export const catalogEntries: readonly unknown[] = [
   entry75,
   entry76,
   entry77,
+  entry78,
+  entry79,
 ];

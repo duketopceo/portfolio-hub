@@ -60,14 +60,14 @@ describe("capability groups", () => {
 describe("capability orbit catalog contract", () => {
   const listed = listedProjects();
 
-  it("has exactly 35 listed projects across seven capability groups", () => {
+  it("has exactly 37 listed projects across seven capability groups", () => {
     expect(CAPABILITY_IDS).toHaveLength(7);
-    expect(listed).toHaveLength(35);
+    expect(listed).toHaveLength(37);
     const counts = CAPABILITY_IDS.map(
       (id) => listed.filter((project) => project.capability === id).length
     );
-    expect(counts).toEqual([4, 5, 6, 6, 5, 3, 6]);
-    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(35);
+    expect(counts).toEqual([4, 6, 6, 6, 6, 3, 6]);
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(37);
   });
 
   it("places every listed project exactly once and excludes components and earlier work", () => {
@@ -85,13 +85,13 @@ describe("capability orbit catalog contract", () => {
     }
   });
 
-  it("has nine private-source fixtures with baseline group distribution", () => {
-    expect(listed.filter((project) => project.private)).toHaveLength(9);
+  it("has eleven private-source fixtures with baseline group distribution", () => {
+    expect(listed.filter((project) => project.private)).toHaveLength(11);
     const privateCounts = CAPABILITY_IDS.map(
       (id) => listed.filter((project) => project.capability === id && project.private).length
     );
-    expect(privateCounts).toEqual([0, 0, 1, 1, 2, 3, 2]);
-    expect(privateCounts.reduce((sum, count) => sum + count, 0)).toBe(9);
+    expect(privateCounts).toEqual([0, 1, 1, 1, 3, 3, 2]);
+    expect(privateCounts.reduce((sum, count) => sum + count, 0)).toBe(11);
   });
 
   it("keeps all four ranking pins listed in a valid capability group", () => {

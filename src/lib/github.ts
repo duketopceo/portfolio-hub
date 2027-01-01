@@ -341,7 +341,7 @@ export async function getEnrichedProjects(): Promise<EnrichedProject[]> {
         return {
           ...withDeploy,
           githubUrl: null,
-          private: false,
+          private: withDeploy.private,
           repo: null,
           lastUpdated: "",
           language: null,

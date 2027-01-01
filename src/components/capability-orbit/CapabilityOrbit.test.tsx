@@ -406,13 +406,13 @@ describe("CapabilityOrbit", () => {
     vi.restoreAllMocks();
   });
 
-  it("server-renders seven groups and all 35 repository links with no canvas", () => {
+  it("server-renders seven groups and all 37 repository links with no canvas", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToString(<CapabilityOrbit data={dto} />);
     expect(host.querySelectorAll("[data-fallback-group]")).toHaveLength(7);
     expect(
       host.querySelectorAll('a[data-focus-key^="repository:"]'),
-    ).toHaveLength(35);
+    ).toHaveLength(37);
     expect(host.querySelectorAll('[data-tree="fallback"]')).toHaveLength(1);
     expect(host.querySelectorAll("canvas")).toHaveLength(0);
     expect(host.querySelector('[data-tree="scene"]')).toBeNull();
@@ -606,7 +606,7 @@ describe("CapabilityOrbit", () => {
       expect(fallbackTree()?.hasAttribute("inert")).toBe(false);
       expect(
         container.querySelectorAll('a[data-focus-key^="repository:"]'),
-      ).toHaveLength(35);
+      ).toHaveLength(37);
     } finally {
       consoleError.mockRestore();
     }
@@ -668,7 +668,7 @@ describe("CapabilityOrbit", () => {
       expect(fallbackTree()?.hidden).toBe(false);
       expect(
         container.querySelectorAll('a[data-focus-key^="repository:"]'),
-      ).toHaveLength(35);
+      ).toHaveLength(37);
     } finally {
       vi.useRealTimers();
     }
@@ -727,7 +727,7 @@ describe("CapabilityOrbit", () => {
     );
     expect(
       container.querySelectorAll('a[data-focus-key^="repository:"]'),
-    ).toHaveLength(35);
+    ).toHaveLength(37);
     expect(
       container.querySelectorAll('[data-tree="scene"] canvas'),
     ).toHaveLength(0);

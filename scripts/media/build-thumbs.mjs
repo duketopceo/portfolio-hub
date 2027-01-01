@@ -74,6 +74,8 @@ const SPECS = {
   fivebyfive: { kind: "poster", label: "generated poster" },
   "pace-gallery": { kind: "poster", label: "generated poster" },
   blip: { kind: "poster", label: "generated poster" },
+  "operations-app": { kind: "poster", label: "generated poster" },
+  "workspace-fork": { kind: "poster", label: "generated poster" },
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
