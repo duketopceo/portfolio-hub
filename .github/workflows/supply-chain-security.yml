@@ -28,7 +28,7 @@ jobs:
             --format=sarif
             --output=osv-results.sarif
             ./
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always() && hashFiles('osv-results.sarif') != ''
         with:
           sarif_file: osv-results.sarif
@@ -111,7 +111,7 @@ jobs:
           output: 'trivy-results.sarif'
           severity: 'HIGH,CRITICAL'
           exit-code: '1'  # BLOCKER: HIGH/CRITICAL fails
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always() && steps.docker.outputs.present == 'true'
         with:
           sarif_file: 'trivy-results.sarif'
