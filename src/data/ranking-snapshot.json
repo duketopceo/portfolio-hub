@@ -352,6 +352,26 @@
         "lastPush": null,
         "hasRelease": false
       }
+    },
+    {
+      "slug": "operations-app",
+      "score": 51,
+      "inputs": {
+        "stars": 0,
+        "commits": 0,
+        "lastPush": null,
+        "hasRelease": false
+      }
+    },
+    {
+      "slug": "workspace-fork",
+      "score": 49,
+      "inputs": {
+        "stars": 0,
+        "commits": 0,
+        "lastPush": null,
+        "hasRelease": false
+      }
     }
   ]
 }

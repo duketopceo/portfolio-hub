@@ -114,7 +114,7 @@ describe("FilterBar, the archive", () => {
   });
 
   it("names no private project and states the real private count, including in the map", async () => {
-    expect(privateListedCount).toBe(9);
+    expect(privateListedCount).toBe(11);
     await mount(ranked);
     expect(container.textContent).toContain(
       `Plus ${privateListedCount} private and client projects, details on request.`

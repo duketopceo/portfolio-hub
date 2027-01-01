@@ -503,6 +503,36 @@ const pinetree: Motif = () => (
   </g>
 );
 
+const operationsApp: Motif = () => (
+  <g>
+    {[32, 76, 120].map((y) => (
+      <g key={y}>
+        {box(36, y, 64, 30)}
+        {path(`M44 ${y + 10} h36 M44 ${y + 20} h24`, "rule")}
+        {path(`M100 ${y + 15} C132 ${y + 15} 136 91 164 91`, "rule")}
+      </g>
+    ))}
+    {box(168, 40, 116, 102, "line")}
+    {path("M168 56 H284 M190 56 V142", "rule")}
+    {[70, 84, 98].map((y) => dot(179, y, 2.4, "dim", `n${y}`))}
+    {path("M204 116 l8 8 l16 -18", "line")}
+  </g>
+);
+
+const workspaceFork: Motif = () => (
+  <g>
+    {path("M36 60 H284", "rule")}
+    {path("M84 60 C100 60 100 120 120 120 H284", "line")}
+    {[56, 84, 128, 172, 216, 260].map((x) => dot(x, 60, 3, "dim", `u${x}`))}
+    {[150, 194, 238].map((x) => (
+      <g key={x}>
+        {path(`M${x} 64 V110`, "rule")}
+        {box(x - 7, 113, 14, 14, "line")}
+      </g>
+    ))}
+  </g>
+);
+
 export const SLUG_MOTIFS: Record<string, Motif> = {
   orchestral,
   argus,
@@ -539,4 +569,6 @@ export const SLUG_MOTIFS: Record<string, Motif> = {
   "luke-agents": lukeAgents,
   "personal-blog": blog,
   "pinetree-solari-demo": pinetree,
+  "operations-app": operationsApp,
+  "workspace-fork": workspaceFork,
 };

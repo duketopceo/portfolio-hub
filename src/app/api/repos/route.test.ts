@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 describe("GET /api/repos", () => {
-  it("omits all nine private entries and their repository metadata", async () => {
+  it("omits all eleven private entries and their repository metadata", async () => {
     vi.stubEnv("ACTIVITY_USE_FIXTURES", "1");
 
     const response = await GET();
@@ -33,7 +33,7 @@ describe("GET /api/repos", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(body.count).toBe(body.projects.length);
-    expect(privateProjects).toHaveLength(9);
+    expect(privateProjects).toHaveLength(11);
 
     for (const project of privateProjects) {
       expect(slugs.has(project.slug), project.slug).toBe(false);

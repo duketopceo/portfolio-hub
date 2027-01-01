@@ -38,6 +38,8 @@ const PRIVATE_FIXTURES = [
   "rts-skyrim",
   "scooter-ios",
   "homelab",
+  "operations-app",
+  "workspace-fork",
 ] as const;
 
 /**
@@ -121,15 +123,15 @@ describe("capability orbit DTO", () => {
     expect(new Set(dto.groups.map((group) => group.visual.surface)).size).toBe(7);
   });
 
-  it("contains exactly 35 listed projects once, with baseline group counts", () => {
-    expect(listed).toHaveLength(35);
-    expect(allMoons).toHaveLength(35);
-    expect(new Set(allMoons.map((moon) => moon.slug)).size).toBe(35);
+  it("contains exactly 37 listed projects once, with baseline group counts", () => {
+    expect(listed).toHaveLength(37);
+    expect(allMoons).toHaveLength(37);
+    expect(new Set(allMoons.map((moon) => moon.slug)).size).toBe(37);
     expect(new Set(allMoons.map((moon) => moon.slug))).toEqual(
       new Set(listed.map((project) => project.slug))
     );
-    expect(dto.groups.map((group) => group.count)).toEqual([4, 5, 6, 6, 5, 3, 6]);
-    expect(dto.groups.reduce((sum, group) => sum + group.count, 0)).toBe(35);
+    expect(dto.groups.map((group) => group.count)).toEqual([4, 6, 6, 6, 6, 3, 6]);
+    expect(dto.groups.reduce((sum, group) => sum + group.count, 0)).toBe(37);
   });
 
   it("preserves rank order within each group and excludes components and earlier work", () => {
@@ -158,13 +160,14 @@ describe("capability orbit DTO", () => {
     expect(dto.groups.map((group) => group.publicMoonCount)).toEqual([4, 5, 5, 5, 3, 0, 4]);
     expect(
       dto.groups.map((group) => group.moons.filter((moon) => moon.private).length)
-    ).toEqual([0, 0, 1, 1, 2, 3, 2]);
-    expect(allMoons.filter((moon) => moon.private)).toHaveLength(9);
+    ).toEqual([0, 1, 1, 1, 3, 3, 2]);
+    expect(allMoons.filter((moon) => moon.private)).toHaveLength(11);
     expect(allMoons.filter((moon) => !moon.private)).toHaveLength(26);
   });
 
   it("uses public-scope-correct registry labels and group-filtered hrefs", () => {
     const groupsWithPrivate = new Set([
+      "retrieval-memory",
       "agents-computer-use",
       "desktop-devtools",
       "platforms-web",
@@ -324,7 +327,7 @@ describe("closed DTO schemas", () => {
 });
 
 describe("private fixture serialization", () => {
-  it("covers all nine private fixtures and no others", () => {
+  it("covers all eleven private fixtures and no others", () => {
     const actual = allMoons
       .filter((moon) => moon.private)
       .map((moon) => moon.slug)

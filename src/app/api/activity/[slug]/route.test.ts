@@ -30,10 +30,10 @@ afterEach(() => {
 });
 
 describe("GET /api/activity/[slug]", () => {
-  it("keeps the 200 JSON contract with a private-safe empty payload for all nine private fixtures", async () => {
+  it("keeps the 200 JSON contract with a private-safe empty payload for all eleven private fixtures", async () => {
     vi.stubEnv("ACTIVITY_USE_FIXTURES", "1");
 
-    expect(privateProjects).toHaveLength(9);
+    expect(privateProjects).toHaveLength(11);
     for (const project of privateProjects) {
       const response = await requestFor(project.slug);
       const body = (await response.json()) as TimelineResponse;

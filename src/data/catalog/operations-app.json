@@ -1,0 +1,128 @@
+{
+  "slug": "operations-app",
+  "order": 82,
+  "curated": {
+    "displayName": "Operations App",
+    "tagline": "One Rust app replacing a company's separate internal dashboards, rewritten page by page",
+    "description": "A company operations app that brings several departments' work behind one sign-in. The server is Rust (Axum, SQLx, Postgres), the interface is SolidJS, and a Tauri shell puts it on the desktop. It rewrites separate internal dashboards without changing them: each one stays in service, read-only to this project, until its replacement matches it. Company and system names are withheld.",
+    "category": "apps",
+    "capability": "platforms-web",
+    "type": "platform",
+    "featured": false,
+    "outcome": "Separate internal dashboards are being rewritten into one access-controlled Rust app, tracked page by page against the originals.",
+    "measured": [
+      {
+        "label": "Rewrite scope",
+        "value": "69 pages, 435 endpoints",
+        "source": "Parity checklists for three dashboard rewrites",
+        "measuredOn": "2027-01-01",
+        "method": "Sum of every listed row, including rows deliberately left out of the rewrite; this is scope, not completed work"
+      },
+      {
+        "label": "Access-checked routes",
+        "value": "193",
+        "source": "Protected route table on the integration branch",
+        "measuredOn": "2027-01-01",
+        "method": "Count of route entries that declare a required permission"
+      },
+      {
+        "label": "Rust tests",
+        "value": "616",
+        "source": "Rust workspace on the integration branch",
+        "measuredOn": "2027-01-01",
+        "method": "Count of test attributes in the source; not a pass rate"
+      }
+    ],
+    "caseStudy": {
+      "problem": "Each department had its own dashboard, with its own code, sign-in rules and version of the same numbers. Every fix had to be made several times, and nobody could see one honest picture across them.",
+      "approach": "I chose a port over a redesign: list everything each old dashboard does, rebuild it as it is, then compare the two. The list is a file in the repository. CI rejects any row marked done unless it names a check that exists in the code.",
+      "decision": "The first version copies each dashboard's prepared data instead of recalculating it from the raw business records. Recalculating would remove a dependency sooner, but any mismatch could then come from the page or from the maths. Copying first isolates the page; the calculations move second.",
+      "result": "The app is deployed and the first department's pages are in it. The other rewrites are in progress: no row on the three remaining checklists is marked done yet, and the app is not in daily use. The originals have not been touched."
+    },
+    "planetVisual": {
+      "size": "sm",
+      "shape": "sphere",
+      "color": "#FFFFFF",
+      "surface": "terrain",
+      "seed": 76,
+      "tilt": 14,
+      "rotationSpeed": 0.06,
+      "palette": [
+        "#1B1B1B",
+        "#7C7C7C",
+        "#E4E4E4"
+      ],
+      "moons": [
+        {
+          "label": "Rust",
+          "kind": "stack"
+        },
+        {
+          "label": "SolidJS",
+          "kind": "stack"
+        }
+      ]
+    },
+    "techStack": [
+      "Rust",
+      "Axum",
+      "SQLx",
+      "PostgreSQL",
+      "SolidJS",
+      "TypeScript",
+      "Tauri",
+      "GitHub Actions"
+    ],
+    "private": true,
+    "siteOnly": true,
+    "media": {
+      "release": "n/a",
+      "demo": "n/a"
+    },
+    "showcase": {
+      "whatItIs": "One internal app for several departments, replacing separate dashboards one page at a time.",
+      "whoItsFor": "Staff who need their own work in front of them, and a very small IT team that has to maintain all of it.",
+      "whatLukeBuilt": "The architecture, the access rules and the rewrite process. I direct AI coding agents that write most of the code, under rules that CI enforces, with an independent review before each merge.",
+      "stack": [
+        "Rust",
+        "Axum",
+        "SQLx",
+        "PostgreSQL",
+        "SolidJS",
+        "TypeScript",
+        "Tauri",
+        "GitHub Actions"
+      ],
+      "status": "Deployed, with the first department's pages in place. Three dashboard rewrites in progress. Not in daily use yet.",
+      "problem": "Separate dashboards meant repeated fixes, different access rules and several versions of the same number.",
+      "approach": "Port first, redesign later. Each original is kept as a read-only reference, its pages, tabs, drill-downs, endpoints and actions are listed, and each row stays open until it names a check. Practice data is labelled on screen so it cannot pass for the real thing.",
+      "architecture": "One Rust server image runs as a web process or as a background worker. The web process serves the SolidJS interface and the API. Each protected route declares the permission it needs, and a CI check looks for routes that do not. The worker is designed to copy source data into Postgres through read-only connections, so pages never query another team's database. The desktop app is a thin Tauri shell around the same web app. Dashboard actions that would change data stay switched off until the pages around them are proven.",
+      "outcomes": "The app is live behind company sign-in, and the remaining work is a visible list instead of a guess. Writing that list showed how much each dashboard really did before any of it was rebuilt."
+    },
+    "highlights": [
+      "Rewrite tracked as 69 pages and 435 endpoints, each row open until it names a check",
+      "Every protected route declares the permission it needs, checked in CI",
+      "Original dashboards stay untouched and in service throughout the rewrite",
+      "\"View as\" lets an administrator see the app as another role without gaining access"
+    ],
+    "architecture": "SolidJS web and Tauri desktop → Rust/Axum server → Postgres ← Rust worker ← read-only source systems",
+    "businessContext": "Department dashboards grew separately, so the same number could differ between two screens. One app with one set of access rules is cheaper to maintain and easier to trust.",
+    "scopeAndScale": "32 Rust crates and 25 append-only database migrations. Three dashboard rewrites cover 69 pages, 435 endpoints and 159 actions that change data; a fourth dashboard is already in the app.",
+    "engineeringDecisions": [
+      "Port before redesign, so a different number is a bug to explain and not a matter of taste",
+      "Read-only source access, enforced by the database login as well as the code",
+      "Rule for every ported calculation: run the original and the new one on the same made-up rows",
+      "Agents may tighten a project rule but never loosen one; repeated mistakes become automated checks"
+    ],
+    "finishLine": "Finish the three remaining rewrites, connect their read-only data, then retire each old dashboard once its replacement matches.",
+    "showcaseCard": {
+      "tier": "C",
+      "thumbnail": "/media/thumbs/operations-app.webp",
+      "thumbnailAlt": "Generated line diagram: several separate panels feeding one app window."
+    }
+  },
+  "github": {
+    "repoName": "operations-app",
+    "owner": "duketopceo"
+  }
+}

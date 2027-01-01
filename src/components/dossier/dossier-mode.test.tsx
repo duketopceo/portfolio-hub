@@ -140,8 +140,8 @@ describe("dossier mode", () => {
     expect(mocks.enrichProjectActivity).not.toHaveBeenCalled();
   });
 
-  it("applies the private publication boundary to all nine private fixtures", async () => {
-    expect(privateProjects).toHaveLength(9);
+  it("applies the private publication boundary to all eleven private fixtures", async () => {
+    expect(privateProjects).toHaveLength(11);
 
     for (const project of privateProjects) {
       const html = await dossier(project.slug);

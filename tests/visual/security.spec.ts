@@ -6,10 +6,12 @@ const PRIVATE_REPOS = {
   kate: "duketopceo/kate",
   khan: "duketopceo/Khan",
   "luke-agents": "duketopceo/luke-agents",
+  "operations-app": "duketopceo/operations-app",
   "pace-server": "duketopceo/Pace-Server",
   "personal-blog": "duketopceo/Luke-the-Duke-Blogger",
   "rts-skyrim": "duketopceo/RTS-Skyrim",
   "scooter-ios": "duketopceo/scooter-ios",
+  "workspace-fork": "duketopceo/workspace-fork",
 } as const;
 
 const PRIVATE_SLUGS = Object.keys(PRIVATE_REPOS) as Array<
@@ -75,7 +77,7 @@ test.describe("production security boundaries", () => {
     }
   });
 
-  test("all nine private dossiers render no activity, README, SHOWCASE, or repository metadata", async ({
+  test("all eleven private dossiers render no activity, README, SHOWCASE, or repository metadata", async ({
     request,
   }) => {
     for (const slug of PRIVATE_SLUGS) {

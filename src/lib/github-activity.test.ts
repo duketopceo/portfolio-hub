@@ -19,8 +19,8 @@ describe("github-activity fixtures", () => {
     expect(data.repos[0].condensed.showcase.length).toBeGreaterThan(0);
   });
 
-  it("returns a private-safe empty timeline for all nine private fixtures", async () => {
-    expect(privateProjects).toHaveLength(9);
+  it("returns a private-safe empty timeline for all eleven private fixtures", async () => {
+    expect(privateProjects).toHaveLength(11);
 
     for (const project of privateProjects) {
       const data = await getProjectActivityTimeline(project.slug, {
