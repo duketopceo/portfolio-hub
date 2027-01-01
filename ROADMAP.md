@@ -6,7 +6,7 @@ Plan: `docs/plans/2026-10-11-001-program-roadmap-plan.md` (full detail). Summary
 
 | ID | Unit | Status | Difficulty | Horizon |
 |---|---|---|---|---|
-| U1 | Regenerate favicons/OG from the new reticle logo | proposed | easy | Now |
+| U1 | Regenerate favicons/OG from the new reticle logo | done (2026-12-29) | easy | Now |
 | U2 | Delete dead `/podcast` guards and `docs/PODCAST-DEPLOY.md` | proposed | easy | Now |
 | U3 | Catalog schema validation test for `projects.ts` | proposed | medium | Now |
 | U4 | Decide and act on orphan APIs (`/api/activity`, repo summary) | proposed | easy | Next |

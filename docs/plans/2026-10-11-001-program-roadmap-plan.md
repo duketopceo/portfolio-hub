@@ -14,7 +14,7 @@ units below avoid those files until #65 merges.
 ## Now
 
 ### U1. Regenerate favicons and OG image from the reticle logo
-- Status: proposed. Evidence: `public/brand/favicon-*.png` still carry the older mark; header already uses the reticle.
+- Status: done 2026-12-29. Evidence: `public/brand/favicon-*.png` and `src/app/favicon.ico` carried the older orbit mark; both now use the header reticle, and `public/brand/og-image.png` carries the Luke Kimball name and role. Shipped `favicon.svg` with PNG/ICO fallbacks and added asset-shape tests.
 - Difficulty: easy. Pure asset regeneration with resvg from `assets/brand/logo.svg`.
 - Feasibility: needs owner logo sign-off; no technical blocker.
 - Simpler alternative: ship only `favicon.svg` (Next supports it via `icon`) and delete the 16/32/ico set except `.ico` fallback.
